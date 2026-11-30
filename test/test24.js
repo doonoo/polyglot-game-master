@@ -35,7 +35,7 @@ const EXPECTED = {
   renderDaily:["features3", "features4", "notify"],
   renderExtras:["island", "boss", "feedback", "keyboard", "anim", "voice", "juice", "langs", "mc", "mcgames", "mcgames2", "cards", "dialog", "levelup"],
   renderGame:["twoplayer", "leo", "mobile"],
-  renderHud:["custom", "anim", "juice", "gym", "cards", "dialog"],
+  renderHud:["custom", "anim", "juice", "gym", "cards", "dialog", "levelup"],
   renderMenu:["custom", "timer", "langs", "langmodes", "mc", "uisize", "twoplayer", "gym", "cards", "dialog", "menumerge", "leo", "firstrun", "levelup"],
   runJuice:["gym"],
   runTurn:["twoplayer"],

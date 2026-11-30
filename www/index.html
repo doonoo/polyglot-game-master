@@ -20817,14 +20817,17 @@ if(window.__PGM_TEST) window.__fr = {frOpen, frClose, frMaybe, frIsNew, frChoose
    - A lesson card that was already shown (same lesson, or a review refresher) folds to one line,
      and with a clock running every lesson folds (tap it to open), so the question and the answer
      bar fit on one screen.
-   - With a clock running (Brisk, Blitz, Time Attack), the answer box gets the focus after a right
-     answer, so the keyboard is already up for the next question. */
+   - With a clock running (any clock, 2.20: Relaxed too), the answer box gets the focus after a right
+     answer, so the keyboard is already up for the next question; after a miss the screen still goes
+     straight to the next question and the right answer shows as one line on top of it (#mobMiss),
+     so nobody scrolls while the clock runs. */
 const MOB_Q = "(max-width: 760px)";
 const mobOn = () => { try{ return matchMedia(MOB_Q).matches; }catch(e){ return false; } };
 Object.assign(I18N.en, {mobDet:"Details", mobHide:"Hide", mobLesson:"Lesson"});
 Object.assign(I18N.es, {mobDet:"Detalles", mobHide:"Ocultar", mobLesson:"Lección"});
 const mobT = k => t("mob" + k.charAt(0).toUpperCase() + k.slice(1));
 let mobLastLesson = "", mobOpenJ = false;
+const mobTimed = () => !!(S && ((S.clock && S.clock !== "off") || (S.current && S.current.plan && S.current.plan.boss)));
 (() => {
   const c = document.createElement("style");
   c.textContent = `@media ${MOB_Q}{
@@ -20835,12 +20838,14 @@ let mobLastLesson = "", mobOpenJ = false;
   #ansDock #answer{min-height:2.6em;max-height:30vh}
   #ansDock .keys{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
   #ansDock .actions{margin-top:6px}
-  #feed > section{scroll-margin-top:calc(var(--mob-hud,64px) + 6px)}
+  #feed > section{scroll-margin-top:calc(var(--mob-hud,64px) + 14px)}
   .judge.jmini .ans, .judge.jmini .fbnotes{display:none}
   .judge.jmini{padding-top:10px;padding-bottom:10px}
   .lesson.lmini .in > :not(h3){display:none}
   .lesson.lmini .in h3{margin:0;font-size:1rem}
   .lesson.lmini .in{padding-top:6px;padding-bottom:8px}
+  .mobmiss{padding:6px 14px;background:#FFE3E6;color:#8A1027;font-weight:700;font-size:.9rem;border-bottom:2px solid #E5384F;overflow-wrap:anywhere}
+  .mobmiss[hidden]{display:none}
   .mobtog{display:inline-block;margin-top:6px;border:0;background:none;color:var(--violet);font:inherit;font-size:.85rem;font-weight:700;padding:4px 0;cursor:pointer}
   }
   .mobtog{display:none}
@@ -20900,7 +20905,7 @@ renderGame = wrap("renderGame", "mobile", renderGame, orig => function(fresh){
     let lessonNew = false;
     if(lc && !lc.hidden && c && c.lesson){
       const key = (c.lesson.title || "") + "|" + (c.lesson.body || "").slice(0, 80);
-      const timed = ["brisk", "blitz", "attack"].includes(S.clock);
+      const timed = mobTimed();
       if(fresh){ lessonNew = !timed && key !== mobLastLesson && !(c.plan && c.plan.kind === "srs"); mobLastLesson = key; lc.dataset.mobOpen = lessonNew ? "1" : ""; }
       const mini = lc.dataset.mobOpen !== "1";
       lc.classList.toggle("lmini", mini);
@@ -20913,10 +20918,20 @@ renderGame = wrap("renderGame", "mobile", renderGame, orig => function(fresh){
       }
     }
     // where the turn starts: the answer after a miss, else the new lesson, else the question
-    if(fresh && !S.event && (!j || j.correct) && c && !$("challengeCard").hidden){
+    const timed = mobTimed();
+    let miss = $("mobMiss");
+    if(fresh){
+      // on the clock a miss doesn't stop the run: the right answer rides on top of the next question
+      const show = timed && j && !j.correct && j.answer && c && !$("challengeCard").hidden;
+      if(show){
+        if(!miss){ miss = document.createElement("div"); miss.id = "mobMiss"; miss.className = "mobmiss"; $("challengeCard").querySelector(".ch-head").after(miss); }
+        const ans = String(j.answer), al = typeof xlSpace === "function" ? xlSpace(ans) : ans;
+        miss.innerHTML = `<span aria-hidden="true">✗</span> <b></b>`; miss.querySelector("b").textContent = al; miss.hidden = false;
+      } else if(miss) miss.hidden = true;
+    }
+    if(fresh && !S.event && (!j || j.correct || timed) && c && !$("challengeCard").hidden){
       const target = lessonNew ? lc : $("challengeCard");
       target.scrollIntoView({block:"start"});
-      const timed = ["brisk", "blitz", "attack"].includes(S.clock);
       const a = $("answer");
       if(timed && j && a && a.offsetParent && !a.closest("[hidden]")) try{ a.focus({preventScroll:true}); }catch(e){}
     }
@@ -20925,31 +20940,31 @@ renderGame = wrap("renderGame", "mobile", renderGame, orig => function(fresh){
 });
 addEventListener("resize", () => { try{ if(mobOn()) mobHud(); }catch(e){} });
 
-/* ===================== Level Up (2.19): quick wins in every run, progress that lasts =====================
-   Fast:  every run has a stage bar. 5 right answers clear a stage (a streak of 3+ fills it twice as fast);
-          each stage = 1 ⭐ with a pop, a sound and sometimes a sticker. Misses never take progress away.
-          Card Clash gives a ⭐ per foe beaten, Dialogues up to 3 ⭐ for a finished talk, islands 2 ⭐ when conquered.
+/* ===================== Level Up (2.19–2.20): quick wins in every run, progress that lasts =====================
+   Fast:  whatever a mode works through (syllabus concepts, words, rounds, foes, scenes; read through progress(),
+          never changed) is cut into chapters of 3–5 steps. The top bar shows the chapter's steps; each chapter
+          cleared = 1 ⭐ with a slim banner, a sound and every second time a sticker.
    Long:  a player level from lifetime XP (titles every few levels, Leo gets a crown at 20), a rank per mode
           from the stars earned in it (Bronze → Crown), and a 96-sticker book with rarities.
    Profile: profile.lu = {lvl, stars, mstar:{mode:stars}, stk:{emoji:count}, stc, init}. Nothing is recorded in
-   two-player games. applyResult runs twice per turn (preview clone, then S), so profile writes check st === S. */
+   two-player games. applyResult runs twice per turn (preview clone, then S); only the pass on S counts. */
 Object.assign(I18N.en, {
-  luLv:"Lv {n}", luStage:"Stage {n}", luBoost:"⚡×2", luClear:"Stage {n} clear! +1 ⭐", luFoeStar:"+1 ⭐",
+  luCh:"Ch {n}/{d}", luChClear:"Chapter {n} clear!", luChNext:"chapter {n} next", luAllClear:"All chapters clear!", luFoeClear:"Foe {n} down!",
   luUp:"LEVEL UP!", luLevel:"Level {n}", luToNext:"{x} / {y} XP to level {n}", luStarsTot:"{n} stars", luStk:"{n} / {d} stickers",
   luBook:"Sticker book", luNewStk:"New sticker!", luDupStk:"Sticker ×{n}", luClose:"Close",
   luRunStars:"stars this run", luRank:"{rank} rank", luNextRank:"{n} ⭐ to {rank}", luTopRank:"Top rank!",
-  luBookNote:"Clear stages, level up and win battles to fill your book. Shiny ones are rare!",
+  luBookNote:"Clear chapters, level up and win battles to fill your book. Shiny ones are rare!",
   luRare0:"Common", luRare1:"Rare", luRare2:"Epic", luRare3:"Legendary",
   luP0:"Animals", luP1:"Snacks", luP2:"Nature", luP3:"Sports", luP4:"Travel", luP5:"Ocean", luP6:"Magic", luP7:"Legends",
   luT0:"Cub", luT1:"Explorer", luT2:"Adventurer", luT3:"Word Knight", luT4:"Hero", luT5:"Champion", luT6:"Star Speaker", luT7:"Legend", luT8:"Polyglot Master",
   luR1:"Bronze", luR2:"Silver", luR3:"Gold", luR4:"Diamond", luR5:"Crown"
 });
 Object.assign(I18N.es, {
-  luLv:"Nv {n}", luStage:"Fase {n}", luBoost:"⚡×2", luClear:"¡Fase {n} superada! +1 ⭐", luFoeStar:"+1 ⭐",
+  luCh:"Cap. {n}/{d}", luChClear:"¡Capítulo {n} superado!", luChNext:"sigue el capítulo {n}", luAllClear:"¡Todos los capítulos superados!", luFoeClear:"¡Rival {n} vencido!",
   luUp:"¡SUBES DE NIVEL!", luLevel:"Nivel {n}", luToNext:"{x} / {y} XP para el nivel {n}", luStarsTot:"{n} estrellas", luStk:"{n} / {d} pegatinas",
   luBook:"Álbum de pegatinas", luNewStk:"¡Pegatina nueva!", luDupStk:"Pegatina ×{n}", luClose:"Cerrar",
   luRunStars:"estrellas en esta partida", luRank:"Rango {rank}", luNextRank:"{n} ⭐ para {rank}", luTopRank:"¡Rango máximo!",
-  luBookNote:"Supera fases, sube de nivel y gana batallas para llenar tu álbum. ¡Las brillantes son raras!",
+  luBookNote:"Supera capítulos, sube de nivel y gana batallas para llenar tu álbum. ¡Las brillantes son raras!",
   luRare0:"Común", luRare1:"Rara", luRare2:"Épica", luRare3:"Legendaria",
   luP0:"Animales", luP1:"Comida", luP2:"Naturaleza", luP3:"Deportes", luP4:"Viajes", luP5:"Océano", luP6:"Magia", luP7:"Leyendas",
   luT0:"Cachorro", luT1:"Explorador", luT2:"Aventurero", luT3:"Caballero de palabras", luT4:"Héroe", luT5:"Campeón", luT6:"Estrella", luT7:"Leyenda", luT8:"Maestro políglota",
@@ -20957,7 +20972,6 @@ Object.assign(I18N.es, {
 });
 
 /* ---------- data ---------- */
-const LU_STAGE = 5;
 const LU_PAGES = [
   {r:0, s:["🐶","🐱","🐭","🐹","🐰","🦊","🐻","🐼","🐨","🐯","🐮","🐷"]},
   {r:0, s:["🍎","🍌","🍉","🍇","🍓","🍒","🍕","🍔","🌮","🍩","🍪","🧁"]},
@@ -21009,10 +21023,20 @@ function luGive(minR){
   return {e:pick.e, r:pick.r, n:p.stk[pick.e]};
 }
 
-/* ---------- the run: stages and stars ---------- */
+/* ---------- the run: chapters of whatever the mode is working through ----------
+   The syllabus (or words, rounds, foes, scenes) is untouched; it is only read through progress()
+   and cut into small chapters, so a clear comes every few concepts instead of once per level. */
+const luChSize = d => d <= 4 ? 1 : d <= 12 ? 3 : d <= 40 ? 4 : 5;
+function luProg(st){
+  if(st !== S) return null;
+  let p; try{ p = progress(); }catch(e){ return null; }
+  if(!p || !(p.d > 0) || (st.mode === 9 && !(st.custom && st.custom.rounds))) return null;   // a Custom game with no set length has no chapters
+  const cs = luChSize(p.d), chs = Math.ceil(p.d / cs);
+  return {n:Math.min(p.n, p.d), d:p.d, cs, chs, ch:Math.floor(Math.min(p.n, p.d) / cs), label:p.label, key:st.mode + "|" + st.level + "|" + p.d + "|" + (st.cycles || 0) + "|" + (st.island || "")};
+}
 function luAward(st, n, sticker){
   st.lu.stars += n;
-  if(st !== S || luTP()) return null;
+  if(luTP()) return null;
   const p = luP(), k = luModeKey(st.mode);
   p.stars += n; p.mstar[k] = (p.mstar[k] || 0) + n;
   let got = null;
@@ -21021,119 +21045,106 @@ function luAward(st, n, sticker){
   return got;
 }
 applyResult = wrap("applyResult", "levelup", applyResult, orig => function(st, correct, plan){
-  const foe0 = st && st.card ? st.card.foe : 0, was = st && st.status;
+  const before = luProg(st);
   orig(st, correct, plan);
-  if(!st || !plan) return;
-  const L = st.lu = st.lu || {pts:0, stage:0, stars:0, got:[], ev:null, n:0};
+  if(!st || !plan || st !== S) return;   // the preview pass on a clone changes nothing here
+  const L = st.lu = st.lu || {stars:0, got:[], ev:null, n:0};
   L.got = L.got || []; L.n++; L.ev = null;
-  if(st.mode === 11){
-    const ko = st.card ? st.card.foe - foe0 : 0;
-    if(ko > 0){
-      const won = st.status === "conquered";
-      if(st === S && !luTP()) profile.lu.stc = (+profile.lu.stc || 0) + 1;
-      const got = luAward(st, ko, won ? 1 : (profile.lu.stc % 2 ? null : 0));
-      L.ev = {id:L.n, foe:true, got:got && got.e};
-    }
-    return;
+  const now = luProg(st);
+  let cleared = 0, chapter = 0, total = 0;
+  if(before && now && before.key === now.key && now.n >= before.n){ cleared = now.ch - before.ch; chapter = now.ch; total = now.chs; }
+  else if(before && st.event){ cleared = before.chs - before.ch; chapter = before.chs; total = before.chs; }   // the level / syllabus round was finished and reset in one go
+  else if(before && now && st.status !== "playing" && now.n >= before.n){ cleared = now.ch - before.ch; chapter = now.ch; total = now.chs; }
+  if(cleared > 0){
+    if(!luTP()) profile.lu.stc = (+profile.lu.stc || 0) + cleared;
+    const won = st.status === "conquered";
+    const got = luAward(st, cleared, won ? 1 : (profile.lu.stc % 2 === 0 ? 0 : null));
+    L.ev = {id:L.n, ch:chapter, of:total, got:got && got.e, all:chapter >= total};
   }
-  if(st.mode === 12){
-    if(was === "playing" && st.status === "conquered"){
-      const s = st.hp >= 5 ? 3 : st.hp >= 3 ? 2 : 1;
-      luAward(st, s, s === 3 ? 1 : 0);
-    }
-    return;
-  }
-  if(correct){
-    const gain = st.stats.streak >= 3 ? 2 : 1;
-    L.pts += gain;
-    if(L.pts >= LU_STAGE){
-      L.pts -= LU_STAGE; L.stage++;
-      if(st === S && !luTP()) profile.lu.stc = (+profile.lu.stc || 0) + 1;
-      // a sticker on every second stage you clear (all runs counted), so one is never far away
-      const got = luAward(st, 1, (profile.lu.stc % 2 === 0) ? 0 : null);
-      L.ev = {id:L.n, stage:L.stage, got:got && got.e};
-    }
-  }
-  if(st.mode === 6 && was === "playing" && st.status === "conquered") luAward(st, 2, 1);
 });
 
+/* ---------- banners: slim, under the top bar, never over the question or the answer box ---------- */
+let luQ = [], luBusy = false;
+function luBanner(html, kind, ms){ luQ.push({html, kind, ms}); luNext(); }
+function luNext(){
+  if(luBusy || !luQ.length) return;
+  const b = luQ.shift(); luBusy = true;
+  let el = $("luBan");
+  if(!el){ el = document.createElement("div"); el.id = "luBan"; el.className = "luban"; el.setAttribute("role", "status"); document.body.appendChild(el); }
+  el.className = "luban " + (b.kind || ""); el.innerHTML = b.html; el.hidden = false;
+  el.classList.remove("go"); void el.offsetWidth; el.classList.add("go");
+  setTimeout(() => { el.hidden = true; luBusy = false; luNext(); }, window.__PGM_TEST ? 0 : b.ms);
+}
+
 /* ---------- player level ---------- */
-let luQueue = [];
 function luCheckLevel(){
   if(luTP()) return;
   const p = luP(), now = luLevelOf(profile.xp || 0);
   if(now <= p.lvl) return;
   for(let L = p.lvl + 1; L <= now; L++){
-    const got = luGive(L % 5 === 0 ? 3 : L % 3 === 0 ? 1 : 0);
-    luQueue.push({L, got});
+    const got = luGive(L % 5 === 0 ? 3 : L % 3 === 0 ? 1 : 0), ti = luTitle(L);
+    luBanner(`<span class="lb-leo">${typeof lionSVG === "function" ? lionSVG("cheer", {crown:L >= 20}) : "🦁"}</span><span class="lb-t"><b>${esc(t("luUp"))}</b><small>${esc(t("luLevel", {n:L}))} · ${ti.ico} ${esc(ti.name)}</small></span>` +
+      (got ? `<span class="lb-stk r${got.r}">${got.e}</span>` : ""), "lvl", 1700);
+    setTimeout(() => { try{ Sound.levelUp(); }catch(e){} confetti(90); }, 0);
   }
   p.lvl = now; saveProfile();
-  luShowNext();
-}
-function luShowNext(){
-  if(luShowNext.busy || !luQueue.length) return;
-  const q = luQueue.shift(); luShowNext.busy = true;
-  let pop = $("luPop");
-  if(!pop){ pop = document.createElement("div"); pop.id = "luPop"; pop.className = "lupop"; pop.setAttribute("role", "status"); document.body.appendChild(pop); }
-  const ti = luTitle(q.L), crown = q.L >= 20;
-  pop.innerHTML = `<div class="lp-in"><div class="lp-leo">${typeof lionSVG === "function" ? lionSVG("cheer", {crown}) : "🦁"}</div><b class="lp-big">${esc(t("luUp"))}</b><span class="lp-lv">${esc(t("luLevel", {n:q.L}))} · ${ti.ico} ${esc(ti.name)}</span>` +
-    (q.got ? `<span class="lp-stk r${q.got.r}"><i>${q.got.e}</i> ${esc(q.got.n > 1 ? t("luDupStk", {n:q.got.n}) : t("luNewStk"))}</span>` : "") + `</div>`;
-  pop.hidden = false; pop.classList.remove("go"); void pop.offsetWidth; pop.classList.add("go");
-  try{ Sound.levelUp(); setTimeout(() => Sound.unlocked(), 700); }catch(e){}
-  confetti(140);
-  setTimeout(() => { pop.hidden = true; luShowNext.busy = false; luShowNext(); }, window.__PGM_TEST ? 0 : 2600);
 }
 recordAnswer = wrap("recordAnswer", "levelup", recordAnswer, orig => function(){
   const r = orig.apply(this, arguments);
-  setTimeout(luCheckLevel, 900);   // after the answer card and its toasts
+  setTimeout(luCheckLevel, 700);
   return r;
 });
 
-/* ---------- in game: the stage bar ---------- */
+/* ---------- in game: the top bar shows the chapter's steps ---------- */
 let luShown = -1;
-function renderLuBar(){
-  let bar = $("luBar");
-  const on = S && S.status === "playing" && S.mode !== 11 && S.mode !== 12 && !$("game").hidden;
-  if(!on){ if(bar) bar.hidden = true; return; }
-  if(!bar){ bar = document.createElement("div"); bar.id = "luBar"; bar.className = "lubar"; bar.setAttribute("aria-live", "polite"); $("challengeCard").querySelector(".ch-head").after(bar); }
-  const L = S.lu || {pts:0, stage:0, stars:0}, lv = luTP() ? 0 : luP().lvl;
-  const boost = S.stats.streak >= 3;
-  bar.hidden = false;
-  bar.innerHTML = (lv ? `<span class="lu-lv">🦁 ${esc(t("luLv", {n:lv}))}</span>` : "") +
-    `<span class="lu-st">🎁 ${esc(t("luStage", {n:L.stage + 1}))}</span>` +
-    `<span class="lu-bar" role="img" aria-label="${L.pts} / ${LU_STAGE}">${Array.from({length:LU_STAGE}, (_, i) => `<i class="${i < L.pts ? "on" : ""}"></i>`).join("")}</span>` +
-    (boost ? `<span class="lu-boost">${esc(t("luBoost"))}</span>` : "") +
-    `<span class="lu-stars">⭐ ${L.stars}</span>`;
-  const ev = L.ev;
-  if(ev && ev.id !== luShown && S.judgement && S.judgement.correct){
-    luShown = ev.id;
-    const pop = document.createElement("span");
-    pop.className = "lu-pop";
-    pop.textContent = "🎉 " + t("luClear", {n:ev.stage}) + (ev.got ? " · " + ev.got : "");
-    bar.appendChild(pop); setTimeout(() => pop.remove(), 1900);
-    bar.classList.remove("flash"); void bar.offsetWidth; bar.classList.add("flash");
-    try{ Sound.star(Math.min(2, (ev.stage - 1) % 3)); if(ev.got) setTimeout(() => Sound.loot(), 350); }catch(e){}
-    confetti(50);
+function luHud(){
+  if(!S || $("game").hidden) return;
+  const bar = $("hudBar") && $("hudBar").parentElement; if(!bar) return;
+  let seg = $("luSeg");
+  if(!seg){ seg = document.createElement("div"); seg.id = "luSeg"; seg.className = "luseg"; bar.after(seg); }
+  const P = luProg(S), L = S.lu || {stars:0};
+  // the mode line: level and stars first (the run's XP still shows on the end screen)
+  const lv = luTP() ? 0 : luP().lvl, m = $("hudMode");
+  m.textContent = m.textContent.replace(/^⭐ [\d,]+ · /, "");
+  m.textContent = (lv ? "🦁" + lv + " · " : "") + "⭐" + L.stars + " · " + m.textContent;
+  if(!P){ seg.hidden = true; bar.hidden = false; return; }
+  bar.hidden = true; seg.hidden = false;
+  let cells, lab;
+  if(P.cs === 1){ cells = Array.from({length:P.d}, (_, i) => i < P.n ? 2 : i === P.n ? 1 : 0); lab = P.label; }
+  else {
+    const start = Math.min(P.ch, P.chs - 1) * P.cs, size = Math.min(P.cs, P.d - start), inCh = P.n - start;
+    cells = Array.from({length:size}, (_, i) => i < inCh ? 2 : i === inCh ? 1 : 0);
+    lab = t("luCh", {n:Math.min(P.ch + 1, P.chs), d:P.chs}) + " · " + P.n + "/" + P.d;
+  }
+  $("hudProg").textContent = lab;
+  const fresh = L.ev && L.ev.id !== luShown;
+  seg.innerHTML = cells.map((c, i) => `<i class="${c === 2 ? "on" : c === 1 ? "cur" : ""}" style="--i:${i}"></i>`).join("") + `<b aria-hidden="true">${P.cs === 1 ? "🏆" : "🎁"}</b>`;
+  seg.setAttribute("role", "img"); seg.setAttribute("aria-label", P.label);
+  if(fresh){
+    luShown = L.ev.id;
+    const ev = L.ev;
+    seg.classList.remove("burst"); void seg.offsetWidth; seg.classList.add("burst");
+    const head = ev.all ? t("luAllClear") : t(P.cs === 1 && S.mode === 11 ? "luFoeClear" : "luChClear", {n:ev.ch});
+    luBanner(`<span class="lb-big">${ev.all ? "🏆" : "🎉"}</span><span class="lb-t"><b>${esc(head)}</b><small>+1 ⭐${ev.all || ev.ch >= ev.of ? "" : " · " + esc(t("luChNext", {n:ev.ch + 1}))}</small></span>` + (ev.got ? `<span class="lb-stk">${ev.got}</span>` : ""), "ch", 1400);
+    try{ Sound.star(Math.min(2, (ev.ch - 1) % 3)); if(ev.got) setTimeout(() => Sound.loot(), 350); }catch(e){}
+    confetti(60);
   }
 }
-/* Card Clash: a star pops with every foe beaten */
-function luCardStar(){
-  const L = S && S.mode === 11 && S.lu, ev = L && L.ev;
-  if(!ev || !ev.foe || ev.id === luShown) return;
-  luShown = ev.id;
-  setTimeout(() => { try{ Sound.star(2); }catch(e){} toast("⭐ " + t("luFoeStar") + (ev.got ? " · " + ev.got + " " + t("luNewStk") : ""), "badge"); }, 900);
+renderHud = wrap("renderHud", "levelup", renderHud, orig => function(){ orig(); try{ luHud(); }catch(e){} });
+
+/* ---------- the game screen takes the mode's colour ---------- */
+function luTheme(){
+  const m = S && !$("game").hidden ? MODES.find(x => x.id === (S.mode === 2 ? 1 : S.mode)) : null;
+  document.body.style.setProperty("--gmc", m ? m.color : "transparent");
+  document.body.classList.toggle("lugame", !!m);
 }
-renderExtras = wrap("renderExtras", "levelup", renderExtras, orig => function(fresh){
-  orig(fresh);
-  renderLuBar(); luCardStar();
-});
+renderExtras = wrap("renderExtras", "levelup", renderExtras, orig => function(fresh){ orig(fresh); try{ luTheme(); }catch(e){} });
 
 /* ---------- end of a run: stars, rank, stickers ---------- */
 showOver = wrap("showOver", "levelup", showOver, orig => function(){
   orig();
   if(!S) return;
-  if($("luBar")) $("luBar").hidden = true;
-  const L = S.lu || {stars:0, got:[]};
+    const L = S.lu || {stars:0, got:[]};
   let html = `<div class="wide luover"><b>${"⭐".repeat(Math.min(L.stars, 5))}${L.stars > 5 ? " ×" + L.stars : ""}${L.stars ? "" : "☆"}</b><small>${L.stars} ${esc(t("luRunStars"))}`;
   if(!luTP()){
     const ms = luP().mstar[luModeKey(S.mode)] || 0, rk = luRank(ms);
@@ -21194,28 +21205,6 @@ function luBook(){
 (() => {
   const css = document.createElement("style");
   css.textContent = `
-.lubar{position:relative;display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;padding:6px 14px;background:linear-gradient(90deg,var(--violet-deep,#3B2DA8),var(--violet,#5B4BD6));color:#fff;font-weight:800;font-size:.85rem}
-.lubar .lu-lv{background:rgba(255,255,255,.18);border-radius:999px;padding:1px 9px}
-.lubar .lu-bar{order:5;flex:1 1 8rem;display:flex;gap:4px}
-.lubar .lu-bar i{flex:1;height:12px;border-radius:4px;background:rgba(255,255,255,.22);transition:background .3s,transform .3s}
-.lubar .lu-bar i.on{background:linear-gradient(180deg,#FFE066,#F2B01E);transform:scaleY(1.15);box-shadow:0 0 6px rgba(255,214,92,.8)}
-.lubar .lu-boost{color:#FFE066;animation:luBlink 1s steps(2) infinite}
-.lubar .lu-stars{background:#F2B01E;color:#1C1A33;border-radius:999px;padding:1px 9px}
-.lubar.flash{animation:luFlash .7s ease-out}
-.lubar .lu-pop{position:absolute;left:50%;top:-4px;transform:translateX(-50%);font-weight:900;color:#FFE066;text-shadow:0 2px 0 #000;white-space:nowrap;pointer-events:none;animation:luPopUp 1.8s ease-out forwards;font-size:1rem}
-@keyframes luPopUp{0%{opacity:0;transform:translate(-50%,8px) scale(.7)}15%{opacity:1;transform:translate(-50%,-10px) scale(1.15)}100%{opacity:0;transform:translate(-50%,-34px)}}
-@keyframes luFlash{0%{filter:brightness(1.8)}100%{filter:none}}
-@keyframes luBlink{50%{opacity:.35}}
-.lupop{position:fixed;inset:0;display:grid;place-items:center;z-index:90;pointer-events:none}
-.lupop[hidden]{display:none}
-.lupop .lp-in{display:flex;flex-direction:column;align-items:center;gap:6px;background:linear-gradient(160deg,#5B4BD6,#2D1B69);color:#fff;border:4px solid #FFD45C;border-radius:24px;padding:18px 26px;box-shadow:0 10px 0 rgba(0,0,0,.25),0 0 40px rgba(255,212,92,.6);max-width:90vw;text-align:center}
-.lupop.go .lp-in{animation:luZoom 2.6s ease-out forwards}
-.lupop .lp-leo svg{width:96px;height:96px}
-.lupop .lp-big{font-family:"Bricolage Grotesque",sans-serif;font-size:2rem;color:#FFE066;text-shadow:0 3px 0 #000;letter-spacing:.04em}
-.lupop .lp-lv{font-weight:800}
-.lupop .lp-stk{display:flex;align-items:center;gap:8px;font-weight:800;background:rgba(255,255,255,.15);border-radius:999px;padding:4px 12px}
-.lupop .lp-stk i{font-style:normal;font-size:1.8rem}
-@keyframes luZoom{0%{opacity:0;transform:scale(.4) rotate(-6deg)}12%{opacity:1;transform:scale(1.08) rotate(2deg)}20%{transform:scale(1)}85%{opacity:1}100%{opacity:0;transform:scale(.95) translateY(-20px)}}
 .lucard{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:linear-gradient(135deg,#5B4BD6,#2D1B69);color:#fff;border:0;border-radius:18px;padding:10px 14px;margin:0 0 12px;box-shadow:var(--shadow);cursor:pointer}
 .lucard .lc-leo{flex:none}
 .lucard .lc-leo svg{width:58px;height:58px}
@@ -21246,13 +21235,43 @@ function luBook(){
 .r2{border-color:#B44BD6 !important}.lubook h3 small.r2{background:#B44BD6;color:#fff}
 .r3{border-color:#F2B01E !important}.lubook h3 small.r3{background:#F2B01E;color:#1C1A33}
 .lubook h3 small.r0{background:var(--line)}
-.lubook .lb-s.r2:not(.no),.lubook .lb-s.r3:not(.no),.lupop .lp-stk.r3{box-shadow:0 0 10px rgba(242,176,30,.7);animation:luShine 2.4s ease-in-out infinite}
+.lubook .lb-s.r2:not(.no),.lubook .lb-s.r3:not(.no),.luban .lb-stk.r3{box-shadow:0 0 10px rgba(242,176,30,.7);animation:luShine 2.4s ease-in-out infinite}
 @keyframes luShine{50%{filter:brightness(1.25)}}
-@media (prefers-reduced-motion: reduce){.lubar .lu-pop,.lupop.go .lp-in,.lubar .lu-boost,.lubook .lb-s{animation:none}}`;
+.luseg{display:flex;align-items:center;gap:4px;height:14px}
+.luseg[hidden]{display:none}
+.luseg i{flex:1;height:10px;border-radius:5px;background:var(--line);transition:background .3s}
+.luseg i.on{background:linear-gradient(180deg,#FFE066,#F2B01E);box-shadow:0 0 6px rgba(242,176,30,.6);animation:luPip .45s cubic-bezier(.2,1.6,.4,1) both;animation-delay:calc(var(--i) * 40ms)}
+.luseg i.cur{background:var(--violet-soft,#ECE9FF);box-shadow:inset 0 0 0 2px var(--violet,#5B4BD6);animation:luCur 1.2s ease-in-out infinite}
+.luseg b{font-size:.95rem;line-height:1}
+.luseg.burst b{animation:luGift .6s cubic-bezier(.2,1.6,.4,1)}
+@keyframes luPip{from{transform:scaleY(.2)}to{transform:none}}
+@keyframes luCur{50%{opacity:.55}}
+@keyframes luGift{0%{transform:scale(1)}40%{transform:scale(1.7) rotate(-12deg)}100%{transform:none}}
+.luban{position:fixed;left:50%;top:calc(var(--mob-hud,64px) + env(safe-area-inset-top,0px) + 6px);z-index:14;transform:translateX(-50%);pointer-events:none;display:flex;align-items:center;gap:10px;max-width:calc(100vw - 20px);padding:6px 14px;border-radius:16px;background:linear-gradient(135deg,#5B4BD6,#2D1B69);color:#fff;border:3px solid #FFD45C;box-shadow:0 6px 0 rgba(0,0,0,.25)}
+.luban[hidden]{display:none}
+.luban.go{animation:luSlide var(--ms,1.4s) ease-out forwards}
+.luban.lvl{--ms:1.7s;background:linear-gradient(135deg,#F2B01E,#E5384F)}
+.luban .lb-t{display:flex;flex-direction:column;min-width:0}
+.luban b{font-family:"Bricolage Grotesque",sans-serif;font-size:1.05rem;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.luban small{font-weight:700;opacity:.95;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.luban .lb-big{font-size:1.6rem}
+.luban .lb-leo svg{width:44px;height:44px;display:block}
+.luban .lb-stk{font-size:1.6rem;background:rgba(255,255,255,.2);border-radius:10px;padding:0 6px}
+@keyframes luSlide{0%{opacity:0;transform:translate(-50%,-30px) scale(.9)}12%{opacity:1;transform:translate(-50%,0) scale(1.04)}20%{transform:translate(-50%,0)}82%{opacity:1}100%{opacity:0;transform:translate(-50%,-16px)}}
+body.lugame #game{background:radial-gradient(120% 60% at 50% 0%,color-mix(in srgb,var(--gmc) 45%,transparent),transparent 70%)}
+body.lugame #challengeCard:not(.boss) .ch-head{background:linear-gradient(90deg,var(--ink),color-mix(in srgb,var(--gmc) 60%,var(--ink)))}
+body.lugame #challengeCard{border-color:color-mix(in srgb,var(--gmc) 50%,var(--ink))}
+@media (max-width:760px){.ch-head .game{font-size:.95rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}.ch-head .listen span{display:none}.ch-head{padding:8px 12px}}
+@media (prefers-reduced-motion: reduce){.luban.go,.luseg i,.luseg b,.lubook .lb-s{animation:none}}
+.toasts .toast:nth-last-child(n+3){display:none}
+.toast{max-width:92vw;text-align:center}
+.toast.badge{max-width:92vw;min-width:0;white-space:normal;overflow:visible;text-overflow:clip;font-size:1.05rem;border-radius:999px;padding:7px 16px}
+@media (max-width:760px){#game:not([hidden]) ~ .toasts,.toasts{padding-top:calc(env(safe-area-inset-top,0px) + var(--mob-hud,64px) + 4px)}.toast,.toast.badge{font-size:.9rem;padding:4px 12px}}
+body.noanim .luseg i,body.noanim .luseg b,body.noanim .lubook .lb-s{animation:none}`;
   document.head.appendChild(css);
 })();
 
-if(window.__PGM_TEST) window.__lu = {luLevelOf, luNeed, luRank, luGive, luP, luBook, LU_ALL, LU_STAGE, luCheckLevel};
+if(window.__PGM_TEST) window.__lu = {luLevelOf, luNeed, luRank, luGive, luP, luBook, LU_ALL, luCheckLevel, luChSize};
 
 function sail(id){
   const old = S;

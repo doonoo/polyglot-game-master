@@ -9,14 +9,17 @@
    - A lesson card that was already shown (same lesson, or a review refresher) folds to one line,
      and with a clock running every lesson folds (tap it to open), so the question and the answer
      bar fit on one screen.
-   - With a clock running (Brisk, Blitz, Time Attack), the answer box gets the focus after a right
-     answer, so the keyboard is already up for the next question. */
+   - With a clock running (any clock, 2.20: Relaxed too), the answer box gets the focus after a right
+     answer, so the keyboard is already up for the next question; after a miss the screen still goes
+     straight to the next question and the right answer shows as one line on top of it (#mobMiss),
+     so nobody scrolls while the clock runs. */
 const MOB_Q = "(max-width: 760px)";
 const mobOn = () => { try{ return matchMedia(MOB_Q).matches; }catch(e){ return false; } };
 Object.assign(I18N.en, {mobDet:"Details", mobHide:"Hide", mobLesson:"Lesson"});
 Object.assign(I18N.es, {mobDet:"Detalles", mobHide:"Ocultar", mobLesson:"Lección"});
 const mobT = k => t("mob" + k.charAt(0).toUpperCase() + k.slice(1));
 let mobLastLesson = "", mobOpenJ = false;
+const mobTimed = () => !!(S && ((S.clock && S.clock !== "off") || (S.current && S.current.plan && S.current.plan.boss)));
 (() => {
   const c = document.createElement("style");
   c.textContent = `@media ${MOB_Q}{
@@ -27,12 +30,14 @@ let mobLastLesson = "", mobOpenJ = false;
   #ansDock #answer{min-height:2.6em;max-height:30vh}
   #ansDock .keys{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
   #ansDock .actions{margin-top:6px}
-  #feed > section{scroll-margin-top:calc(var(--mob-hud,64px) + 6px)}
+  #feed > section{scroll-margin-top:calc(var(--mob-hud,64px) + 14px)}
   .judge.jmini .ans, .judge.jmini .fbnotes{display:none}
   .judge.jmini{padding-top:10px;padding-bottom:10px}
   .lesson.lmini .in > :not(h3){display:none}
   .lesson.lmini .in h3{margin:0;font-size:1rem}
   .lesson.lmini .in{padding-top:6px;padding-bottom:8px}
+  .mobmiss{padding:6px 14px;background:#FFE3E6;color:#8A1027;font-weight:700;font-size:.9rem;border-bottom:2px solid #E5384F;overflow-wrap:anywhere}
+  .mobmiss[hidden]{display:none}
   .mobtog{display:inline-block;margin-top:6px;border:0;background:none;color:var(--violet);font:inherit;font-size:.85rem;font-weight:700;padding:4px 0;cursor:pointer}
   }
   .mobtog{display:none}
@@ -92,7 +97,7 @@ renderGame = wrap("renderGame", "mobile", renderGame, orig => function(fresh){
     let lessonNew = false;
     if(lc && !lc.hidden && c && c.lesson){
       const key = (c.lesson.title || "") + "|" + (c.lesson.body || "").slice(0, 80);
-      const timed = ["brisk", "blitz", "attack"].includes(S.clock);
+      const timed = mobTimed();
       if(fresh){ lessonNew = !timed && key !== mobLastLesson && !(c.plan && c.plan.kind === "srs"); mobLastLesson = key; lc.dataset.mobOpen = lessonNew ? "1" : ""; }
       const mini = lc.dataset.mobOpen !== "1";
       lc.classList.toggle("lmini", mini);
@@ -105,10 +110,20 @@ renderGame = wrap("renderGame", "mobile", renderGame, orig => function(fresh){
       }
     }
     // where the turn starts: the answer after a miss, else the new lesson, else the question
-    if(fresh && !S.event && (!j || j.correct) && c && !$("challengeCard").hidden){
+    const timed = mobTimed();
+    let miss = $("mobMiss");
+    if(fresh){
+      // on the clock a miss doesn't stop the run: the right answer rides on top of the next question
+      const show = timed && j && !j.correct && j.answer && c && !$("challengeCard").hidden;
+      if(show){
+        if(!miss){ miss = document.createElement("div"); miss.id = "mobMiss"; miss.className = "mobmiss"; $("challengeCard").querySelector(".ch-head").after(miss); }
+        const ans = String(j.answer), al = typeof xlSpace === "function" ? xlSpace(ans) : ans;
+        miss.innerHTML = `<span aria-hidden="true">✗</span> <b></b>`; miss.querySelector("b").textContent = al; miss.hidden = false;
+      } else if(miss) miss.hidden = true;
+    }
+    if(fresh && !S.event && (!j || j.correct || timed) && c && !$("challengeCard").hidden){
       const target = lessonNew ? lc : $("challengeCard");
       target.scrollIntoView({block:"start"});
-      const timed = ["brisk", "blitz", "attack"].includes(S.clock);
       const a = $("answer");
       if(timed && j && a && a.offsetParent && !a.closest("[hidden]")) try{ a.focus({preventScroll:true}); }catch(e){}
     }

@@ -66,28 +66,34 @@ function start(mode, level){
   }
   P.profile.clock = "off";
 
-  /* ---------- stage bar in Practice ---------- */
+  /* ---------- chapters in Practice ---------- */
   const stars0 = P.profile.lu.stars, m0 = P.profile.lu.mstar[1] || 0;
   start(1);
-  if(!$("luBar") || $("luBar").hidden) fail("no stage bar in Practice");
-  let rights = 0, turns = 0, ptsBefore = 0;
-  while(P.S.status === "playing" && (!P.S.lu || P.S.lu.stage < 2) && turns < 60){
-    const pts = P.S.lu ? P.S.lu.pts + P.S.lu.stage * LU.LU_STAGE : 0;
-    const wrongTurn = turns === 2;
-    answer(!wrongTurn);
-    const L = P.S.lu, now = L.pts + L.stage * LU.LU_STAGE;
-    if(P.S.judgement.correct){ rights++; if(now <= pts) fail("right answer added nothing"); if(P.S.stats.streak >= 3 && now - pts !== 2) fail("no streak boost", now - pts); }
-    else if(now !== pts) fail("a miss changed stage progress", pts, now);
+  if(!$("luSeg") || $("luSeg").hidden) fail("no chapter steps in the top bar");
+  if(!/Ch 1\//.test($("hudProg").textContent)) fail("chapter label", $("hudProg").textContent);
+  const syl0 = P.S.syllabus.slice();
+  let turns = 0;
+  while(P.S.status === "playing" && (!P.S.lu || P.S.lu.stars < 2) && turns < 120){
+    const n0 = P.S.done.filter(Boolean).length, s0 = P.S.lu ? P.S.lu.stars : 0;
+    answer(turns % 7 !== 2);
+    const n1 = P.S.done.filter(Boolean).length, cs = w.__lu.luChSize(P.S.syllabus.length);
+    if(Math.floor(n1 / cs) > Math.floor(n0 / cs) && P.S.lu.stars !== s0 + 1) fail("chapter cleared without a star", n0, n1, s0, P.S.lu.stars);
+    if(Math.floor(n1 / cs) === Math.floor(n0 / cs) && P.S.lu.stars !== s0) fail("star without a chapter", n0, n1);
+    if(P.S.lu.stars > s0 && !$("luBan")) fail("no chapter banner");
     turns++; next();
     if(errs.length){ fail("script error", errs.splice(0).join(" // ")); break; }
   }
-  if(!P.S.lu || P.S.lu.stage < 2) fail("two stages not cleared", JSON.stringify(P.S.lu), rights);
+  if(!P.S.lu || P.S.lu.stars < 2) fail("two chapters not cleared", JSON.stringify(P.S.lu), turns);
   else {
-    if(P.S.lu.stars !== P.S.lu.stage) fail("stars ≠ stages", P.S.lu.stars, P.S.lu.stage);
+    if(JSON.stringify(P.S.syllabus) !== JSON.stringify(syl0)) fail("syllabus changed");
     if(P.profile.lu.stars !== stars0 + P.S.lu.stars) fail("profile stars", P.profile.lu.stars, stars0, P.S.lu.stars);
     if((P.profile.lu.mstar[1] || 0) !== m0 + P.S.lu.stars) fail("mode stars", JSON.stringify(P.profile.lu.mstar));
-    if(!/Stage 3/.test($("luBar").textContent)) fail("bar does not show the next stage", $("luBar").textContent);
+    if(!/Ch 3\//.test($("hudProg").textContent)) fail("bar does not show chapter 3", $("hudProg").textContent);
+    if(!/^🦁\d+ · ⭐2 · /.test($("hudMode").textContent)) fail("mode line", $("hudMode").textContent);
   }
+  // Vocab: 50 words in chapters of 5
+  start(5);
+  if(!/Ch 1\/10/.test($("hudProg").textContent)) fail("vocab chapters", $("hudProg").textContent);
 
   /* ---------- Card Clash: a star per foe beaten ---------- */
   start(11);
@@ -97,7 +103,7 @@ function start(mode, level){
   answer(true);
   if(!P.S.judgement.correct) fail("Card Clash right cards rejected");
   else if(!P.S.lu || P.S.lu.stars !== ks + 1) fail("no star for beating a foe", JSON.stringify(P.S.lu));
-  if($("luBar") && !$("luBar").hidden) fail("stage bar shows in Card Clash");
+  if(!/Foe/.test($("hudProg").textContent)) fail("Card Clash keeps its foe label", $("hudProg").textContent);
 
   /* ---------- player level, menu card, ranks, book ---------- */
   if(LU.luLevelOf(0) !== 1 || LU.luLevelOf(LU.luNeed(2)) !== 2 || LU.luLevelOf(LU.luNeed(2) - 1) !== 1) fail("level curve");
@@ -108,7 +114,7 @@ function start(mode, level){
   if(P.profile.lu.lvl !== lv0 + 3) fail("level up", lv0, P.profile.lu.lvl);
   const own1 = Object.values(P.profile.lu.stk).reduce((a, b) => a + b, 0);
   if(own1 < own0 + 3) fail("no sticker per level", own0, own1);
-  if(!$("luPop")) fail("no level-up pop");
+  if(!$("luBan")) fail("no level-up banner");
 
   d.querySelector('#modes [data-mode="11"]').click();
   if(!$("luCard") || !/Level/.test($("luCard").textContent)) fail("no player card in the menu", $("luCard") && $("luCard").textContent);
@@ -119,7 +125,27 @@ function start(mode, level){
   else if($("luBook").querySelectorAll(".lb-s").length !== LU.LU_ALL.length) fail("sticker slots", $("luBook").querySelectorAll(".lb-s").length);
   if(new Set(LU.LU_ALL.map(s => s.e)).size !== LU.LU_ALL.length) fail("duplicate stickers");
   const r = LU.luRank(12); if(r.i !== 1 || !r.next || r.next.need !== 13) fail("rank math", JSON.stringify(r));
+  /* ---------- phone + any clock: a miss shows the right answer on the next question, no scrolling ---------- */
+  {
+    const dom2 = new JSDOM(html, {runScripts:"dangerously", pretendToBeVisual:true, url:"https://example.test/", beforeParse(w2){ w2.__PGM_TEST = true; w2.matchMedia = () => ({matches:true, addEventListener(){}, removeEventListener(){}}); w2.scrollTo = () => {}; w2.HTMLElement.prototype.scrollIntoView = function(){ w2.__scrolled = this.id; }; w2.HTMLCanvasElement.prototype.getContext = () => new Proxy({}, {get:() => () => ({addColorStop(){}})}); }});
+    const w2 = dom2.window, d2 = w2.document, P2 = w2.__pgm;
+    await sleep(300);
+    P2.profile.clock = "relax";
+    P2.setup.target = "Spanish"; P2.setup.native = "English"; d2.getElementById("targetSel").value = "Spanish";
+    w2.__pickMode(1); P2.setup.level = "A1"; P2.setup.mode = 1; d2.getElementById("startBtn").click();
+    let tries = 0;
+    while(tries++ < 10){
+      const ch = P2.S.current.challenge;
+      if(ch.k === "p"){ d2.getElementById("giveUpBtn").click(); }
+      else { const wrong = Array.isArray(ch.opts) ? ch.opts.find(o => !P2.gradeLocal(P2.S, ch, o, false).correct) : "zzz qqq"; d2.getElementById("answer").value = wrong || "zzz qqq"; d2.getElementById("submitBtn").click(); }
+      if(P2.S.judgement && !P2.S.judgement.correct && P2.S.judgement.answer) break;
+    }
+    const mm = d2.getElementById("mobMiss");
+    if(!mm || mm.hidden || !mm.textContent.trim()) fail("no missed-answer strip on the phone with a clock");
+    if(w2.__scrolled !== "challengeCard") fail("phone with a clock did not go to the next question after a miss", w2.__scrolled);
+    dom2.window.close();
+  }
   if(errs.length) fail("errors", errs.join(" // "));
-  console.log(fails ? `test26: ${fails} failure(s)` : "test26: level up, stages, stars, stickers and the Card Clash clock OK");
+  console.log(fails ? `test26: ${fails} failure(s)` : "test26: level up, chapters, stars, stickers and the Card Clash clock OK");
   process.exit(fails ? 1 : 0);
 })();
