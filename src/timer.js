@@ -42,7 +42,7 @@ function renderClock(){
   $("clockChips").innerHTML = CLOCKS.map(k => `<button class="lv ck" role="radio" aria-checked="${c === k}" data-clock="${k}"><span aria-hidden="true">${CK_ICO[k]}</span> ${esc(t("ck_" + k))}</button>`).join("");
   const best = profile.attackBest[setup.mode];
   $("clockNote").textContent = t("ckn_" + c) + (c === "attack" && best ? " " + t("atkBest", {b:best}) + "." : "");
-  $("clockGroup").hidden = setup.mode === 9;   // Custom Game has its own timer
+  $("clockGroup").hidden = [9, 10, 12].includes(setup.mode);   // Custom has its own timer; Grammar Gym and Dialogues play untimed
 }
 renderMenu = wrap("renderMenu", "timer", renderMenu, orig => function(){ orig(); renderClock(); });
 $("clockChips").addEventListener("click", e => {

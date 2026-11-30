@@ -58,7 +58,7 @@ const cardLinkable = w => !CARD_STOP.has(w) && (w.length > 2 || /[\u3400-\u9fff]
 freshState = wrap("freshState", "cards", freshState, orig => function(o){
   const st = orig(o);
   if(o.mode === 11){
-    st.hp = st.maxHp = CARD_HEARTS; st.clock = "off";
+    st.hp = st.maxHp = CARD_HEARTS;   // 2.19: the chosen Clock runs here too (it used to be forced off)
     const f = CARD_FOES[0], max = Math.round(f.hp * cardScale(st.level));
     st.card = {foe:0, hp:max, max, chain:0, best:0, dealt:0, last:[], redo:[], ev:null};
     st.syllabus = [t("m11n")]; st.done = [false];
@@ -211,6 +211,11 @@ showOver = wrap("showOver", "cards", showOver, orig => function(){
   orig();
   if(!S || S.mode !== 11) return;
   const c = S.card, won = S.status === "conquered";
+  if($("cardBar")) $("cardBar").hidden = true;
+  if(S.timeUp){   // Time Attack ran out: keep the clock's result, add the battle line
+    $("overText").insertAdjacentHTML("beforeend", "<br>" + esc(t("kOver", {f:Math.min(c.foe, CARD_FOES.length), d:CARD_FOES.length, dmg:c.dealt, c:c.best})));
+    return;
+  }
   $("overTitle").textContent = won ? t("kWinT") : t("kLoseT");
   $("overEmoji").textContent = won ? "🃏" : "💀";
   $("overText").textContent = t("kOver", {f:Math.min(c.foe, CARD_FOES.length), d:CARD_FOES.length, dmg:c.dealt, c:c.best});
@@ -249,7 +254,6 @@ renderMenu = wrap("renderMenu", "cards", renderMenu, orig => function(){
   orig();
   let how = $("cardHow");
   if(setup.mode === 11){
-    if($("clockGroup")) $("clockGroup").hidden = true;
     if(!how){ how = document.createElement("p"); how.id = "cardHow"; how.className = "note"; $("levelGroup").appendChild(how); }
     how.hidden = false; how.textContent = t("kHow");
   } else if(how) how.hidden = true;
