@@ -7,13 +7,13 @@
 Object.assign(I18N.en, {
   fr_title:"Welcome! What do you want to learn?", fr_note:"You can change the course or the app language from the menu any time.",
   fr_go_title:"Start with Practice", fr_go_note:"Each lesson explains one rule, then you practise it with quick games. When you want more, there are 10 other modes in the menu.",
-  fr_go:"▶ Start with Practice", fr_menu:"Show me the menu", fr_back:"← Pick another course", fr_badge:"Start here",
+  fr_go:"▶ Start with Practice", fr_menu:"Show me the menu", fr_kids:"for kids", fr_back:"← Pick another course", fr_badge:"Start here",
   fr_es:"Learn Spanish", fr_en:"Aprender inglés (en español)", fr_xl:"Learn {l} (taught in English)"
 });
 Object.assign(I18N.es, {
   fr_title:"¡Bienvenido! ¿Qué quieres aprender?", fr_note:"Puedes cambiar el curso o el idioma de la app desde el menú cuando quieras.",
   fr_go_title:"Empieza con Práctica", fr_go_note:"Cada lección explica una regla y luego la practicas con juegos rápidos. Cuando quieras más, hay otros 10 modos en el menú.",
-  fr_go:"▶ Empezar con Práctica", fr_menu:"Ver el menú", fr_back:"← Elegir otro curso", fr_badge:"Empieza aquí",
+  fr_go:"▶ Empezar con Práctica", fr_menu:"Ver el menú", fr_kids:"para niños", fr_back:"← Elegir otro curso", fr_badge:"Empieza aquí",
   fr_es:"Learn Spanish (in English)", fr_en:"Aprender inglés", fr_xl:"Aprender {l} (en inglés)"
 });
 const FR_KEY = "pgm-firstrun", FR_GAME = "pgm-firstgame";
@@ -77,7 +77,7 @@ function frRender(){
   } else {
     $("frTitle").textContent = t("fr_go_title"); $("frNote").textContent = t("fr_go_note");
     $("frCourses").hidden = true; $("frCourses").innerHTML = "";
-    $("frBtns").innerHTML = `<button class="primary" id="frGo">${esc(t("fr_go"))}</button><button class="ghost" id="frSkip">${esc(t("fr_menu"))}</button><button class="ghost" id="frBack">${esc(t("fr_back"))}</button>`;
+    $("frBtns").innerHTML = `<button class="primary" id="frGo">${esc(t("fr_go"))}</button>${typeof ppOpen === "function" ? `<button class="ghost" id="frParty">🎈 ${esc(t("pp_name"))} · ${esc(t("fr_kids"))}</button>` : ""}<button class="ghost" id="frSkip">${esc(t("fr_menu"))}</button><button class="ghost" id="frBack">${esc(t("fr_back"))}</button>`;
   }
 }
 function frOpen(){ frPick = null; frRender(); $("frSheet").hidden = false; setTimeout(() => { const b = document.querySelector("#frSheet .frcourse"); if(b) b.focus(); }, 30); }
@@ -99,6 +99,7 @@ document.addEventListener("click", e => {
   const c = e.target.closest("[data-frcourse]");
   if(c) return frChoose(c.dataset.frcourse);
   if(e.target.closest("#frGo")) return frStart();
+  if(e.target.closest("#frParty")){ $("frSheet").hidden = true; frSet(FR_KEY); return ppOpen(); }
   if(e.target.closest("#frBack")){ frPick = null; return frRender(); }
   if(e.target.closest("#frSkip") || e.target.id === "frSheet") return frClose();
 });
