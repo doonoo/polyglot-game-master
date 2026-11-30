@@ -13,7 +13,7 @@ Object.assign(I18N.en, {
   fnChest:"Daily chest", fnChestGo:"Tap to open!", fnChestDone:"Next chest tomorrow", fnChestGot:"+{n} 🪙",
   fnDenNote:"Earn 🪙 with right answers, chapters, level-ups and the daily chest.",
   fnClassic:"Classic", fnSpace:"Space", fnOcean:"Ocean", fnJungle:"Jungle", fnCandy:"Candy Land", fnArcade:"Neon Arcade", fnSnow:"Snow Day",
-  fnParty:"Party hat", fnCap:"Cap", fnWizard:"Wizard hat", fnTop:"Top hat", fnCowboy:"Cowboy hat", fnPirate:"Pirate hat", fnChef:"Chef hat", fnViking:"Viking helmet", fnFlowers:"Flower crown", fnPhones:"Headphones", fnAstro:"Space helmet", fnRoyal:"Royal crown",
+  fnParty:"Party hat", fnCap:"Cap", fnTop:"Top hat", fnCowboy:"Cowboy hat", fnPirate:"Pirate hat", fnChef:"Chef hat", fnViking:"Viking helmet", fnFlowers:"Flower crown", fnPhones:"Headphones", fnAstro:"Space helmet", fnRoyal:"Royal crown",
   fnShades:"Cool shades", fnStars:"Star glasses", fnHearts:"Heart glasses", fnStache:"Mustache", fnBow:"Bow tie",
   fnFire:"ON FIRE!", fnBlaze:"BLAZING!"
 });
@@ -23,7 +23,7 @@ Object.assign(I18N.es, {
   fnChest:"Cofre diario", fnChestGo:"¡Toca para abrir!", fnChestDone:"Otro cofre mañana", fnChestGot:"+{n} 🪙",
   fnDenNote:"Gana 🪙 con aciertos, capítulos, subidas de nivel y el cofre diario.",
   fnClassic:"Clásico", fnSpace:"Espacio", fnOcean:"Océano", fnJungle:"Selva", fnCandy:"Mundo dulce", fnArcade:"Arcade neón", fnSnow:"Día de nieve",
-  fnParty:"Gorro de fiesta", fnCap:"Gorra", fnWizard:"Sombrero de mago", fnTop:"Chistera", fnCowboy:"Sombrero vaquero", fnPirate:"Sombrero pirata", fnChef:"Gorro de chef", fnViking:"Casco vikingo", fnFlowers:"Corona de flores", fnPhones:"Auriculares", fnAstro:"Casco espacial", fnRoyal:"Corona real",
+  fnParty:"Gorro de fiesta", fnCap:"Gorra", fnTop:"Chistera", fnCowboy:"Sombrero vaquero", fnPirate:"Sombrero pirata", fnChef:"Gorro de chef", fnViking:"Casco vikingo", fnFlowers:"Corona de flores", fnPhones:"Auriculares", fnAstro:"Casco espacial", fnRoyal:"Corona real",
   fnShades:"Gafas de sol", fnStars:"Gafas de estrella", fnHearts:"Gafas de corazón", fnStache:"Bigote", fnBow:"Pajarita",
   fnFire:"¡EN LLAMAS!", fnBlaze:"¡IMPARABLE!"
 });
@@ -32,7 +32,6 @@ Object.assign(I18N.es, {
 const FN_HATS = {
   party:{p:60, n:"fnParty", svg:`<path d="M76 62 L102 4 L126 60Z" fill="#FF5C8A" stroke="#7A2E4E" stroke-width="3" stroke-linejoin="round"/><path d="M90 32 L114 34 M83 47 L120 48" stroke="#FFE07A" stroke-width="6"/><circle cx="102" cy="6" r="8" fill="#FFE07A" stroke="#7A2E4E" stroke-width="3"/>`},
   cap:{p:80, n:"fnCap", svg:`<path d="M60 64 Q62 22 100 20 Q138 22 140 64Z" fill="#E5384F" stroke="#7A1027" stroke-width="3"/><path d="M118 58 Q158 52 176 66 Q150 74 118 66Z" fill="#B3122E" stroke="#7A1027" stroke-width="3"/><circle cx="100" cy="20" r="6" fill="#B3122E"/><path d="M100 22 L100 60" stroke="#B3122E" stroke-width="3"/>`},
-  wizard:{p:150, n:"fnWizard", svg:`<ellipse cx="100" cy="60" rx="50" ry="10" fill="#4B2C8F" stroke="#2D1B69" stroke-width="3"/><path d="M70 60 L110 -2 L130 58Z" fill="#5B4BD6" stroke="#2D1B69" stroke-width="3" stroke-linejoin="round"/><path d="M100 30 l3 6 6 1 -5 4 1 6 -5-3 -5 3 1-6 -5-4 6-1Z M114 46 l2 4 4 1 -3 3 1 4 -4-2 -4 2 1-4 -3-3 4-1Z" fill="#FFE07A"/>`},
   top:{p:120, n:"fnTop", svg:`<ellipse cx="100" cy="60" rx="50" ry="9" fill="#1C1A33"/><rect x="70" y="6" width="60" height="54" rx="6" fill="#1C1A33"/><rect x="70" y="42" width="60" height="10" fill="#E5384F"/><rect x="76" y="10" width="8" height="30" rx="4" fill="#fff" opacity=".18"/>`},
   cowboy:{p:140, n:"fnCowboy", svg:`<path d="M30 56 Q100 80 170 56 Q160 74 100 76 Q40 74 30 56Z" fill="#8B5A2B" stroke="#5A3517" stroke-width="3"/><path d="M66 62 Q66 20 100 26 Q134 20 134 62Z" fill="#A86B35" stroke="#5A3517" stroke-width="3"/><path d="M68 52 Q100 60 132 52" stroke="#5A3517" stroke-width="6" fill="none"/><path d="M100 50 l3 5 5 1 -4 3 1 5 -5-3 -5 3 1-5 -4-3 5-1Z" fill="#FFE07A"/>`},
   pirate:{p:160, n:"fnPirate", svg:`<path d="M40 62 Q100 34 160 62 Q150 14 100 14 Q50 14 40 62Z" fill="#1C1A33" stroke="#000" stroke-width="2"/><path d="M40 62 Q100 44 160 62" stroke="#FFE07A" stroke-width="4" fill="none"/><circle cx="100" cy="34" r="9" fill="#fff"/><circle cx="96.5" cy="33" r="2.2"/><circle cx="103.5" cy="33" r="2.2"/><path d="M88 46 L112 40 M88 40 L112 46" stroke="#fff" stroke-width="3"/>`},
@@ -61,7 +60,9 @@ function fnP(){
   const f = profile.fun;
   f.own = f.own && typeof f.own === "object" ? f.own : {};
   f.coins = Math.max(0, +f.coins || 0);
-  if(!f.init){ f.init = true; f.coins += 100; saveProfile(); }   // enough for a first hat right away
+  if(!f.init){ f.init = true; f.coins += 100; saveProfile(); }
+  if(f.own["hat:wizard"]){ delete f.own["hat:wizard"]; f.coins += 150; if(f.hat === "wizard") f.hat = ""; saveProfile(); }   // 2.22: the wizard hat was taken out; refunded
+  if(f.hat && !FN_HATS[f.hat]) f.hat = "";   // enough for a first hat right away
   return f;
 }
 /* coins: called from levelup.js (right answers, chapters, level-ups) */
@@ -166,10 +167,15 @@ function funShop(tab){
   };
   let body;
   if(fnTab === "worlds") body = `<div class="fs-grid">${card("world", "", {p:0}, t("fnClassic"), "🦁")}${Object.entries(FN_WORLDS).map(([id, w]) => card("world", id, w, t(w.n), w.ico)).join("")}</div>`;
+  else if(fnTab === "monsters"){
+    const got = (profile.lu && profile.lu.mon) || {}, all = LU_MONS.map(m => [m, false]).concat(LU_BOSSES.map(m => [m, true]));
+    const n = all.filter(([m]) => got[m[0]]).length;
+    body = `<p class="note">${esc(t("luMonNote"))} <b>${n} / ${all.length}</b></p><div class="lb-grid fs-mons">` + all.map(([m, boss]) => { const c = got[m[0]] || 0; return `<span class="lb-s ${boss ? "r3" : "r0"}${c ? "" : " no"}" title="${c ? esc(m[1]) : "?"}">${c ? m[0] : "❔"}${c ? `<small>${c > 1 ? "×" + c : ""}</small><em>${esc(m[1])}</em>` : ""}</span>`; }).join("") + `</div>`;
+  }
   else body = `<div class="fs-grid">${Object.entries(FN_HATS).map(([id, h]) => card("hat", id, h, t(h.n))).join("")}${Object.entries(FN_FACES).map(([id, h]) => card("face", id, h, t(h.n))).join("")}</div>`;
   ov.innerHTML = `<div class="lb-in"><div class="lb-head"><b>🎩 ${esc(t("fnDen"))}</b><span class="fs-coins">🪙 ${f.coins.toLocaleString("en-US")}</span><button class="ghost" data-fnclose>✕ <span>${esc(t("luClose"))}</span></button></div>` +
     `<div class="fs-hero">${leo}</div><p class="note">${esc(t("fnDenNote"))}</p>` +
-    `<div class="fs-tabs" role="tablist">${[["closet", "🎩", t("fnCloset")], ["worlds", "🌍", t("fnWorlds")], ["stickers", "🎴", t("fnStickers")]].map(([k, i, l]) => `<button type="button" role="tab" aria-selected="${fnTab === k}" data-fntab="${k}">${i} ${esc(l)}</button>`).join("")}</div>${body}</div>`;
+    `<div class="fs-tabs" role="tablist">${[["closet", "🎩", t("fnCloset")], ["worlds", "🌍", t("fnWorlds")], ["monsters", "👾", t("luMonBook")], ["stickers", "🎴", t("fnStickers")]].map(([k, i, l]) => `<button type="button" role="tab" aria-selected="${fnTab === k}" data-fntab="${k}">${i} ${esc(l)}</button>`).join("")}</div>${body}</div>`;
   ov.hidden = false;
 }
 function fnPreview(kind, id){
@@ -235,8 +241,10 @@ renderExtras = wrap("renderExtras", "fun", renderExtras, orig => function(fresh)
 .fnshop .fs-hero{display:grid;place-items:center}
 .fnshop .fs-hero svg{width:120px;height:120px}
 .fnshop .fs-coins{font-weight:800;color:var(--gold-deep,#C98A00)}
-.fnshop .fs-tabs{display:flex;gap:6px;margin:8px 0 10px}
-.fnshop .fs-tabs button{flex:1;border:2px solid var(--line);background:var(--bg2);border-radius:999px;padding:6px 8px;font:inherit;font-weight:800;color:var(--ink)}
+.fnshop .fs-tabs{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 10px}
+.fnshop .fs-mons .lb-s{aspect-ratio:auto;padding:6px 2px 4px;display:flex;flex-direction:column;align-items:center}
+.fnshop .fs-mons .lb-s em{font-style:normal;font-size:.62rem;font-weight:800;color:var(--muted)}
+.fnshop .fs-tabs button{flex:1 1 40%;border:2px solid var(--line);background:var(--bg2);border-radius:999px;padding:6px 8px;font:inherit;font-weight:800;color:var(--ink)}
 .fnshop .fs-tabs button[aria-selected=true]{background:var(--violet,#5B4BD6);border-color:var(--violet,#5B4BD6);color:#fff}
 .fnshop .fs-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(7.2rem,1fr));gap:8px}
 .fnshop .fs-it{display:flex;flex-direction:column;align-items:center;gap:2px;border:2px solid var(--line);background:var(--card);color:var(--ink);border-radius:14px;padding:8px 6px;font:inherit;text-align:center}
