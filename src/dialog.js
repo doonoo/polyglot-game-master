@@ -12,7 +12,8 @@ Object.assign(I18N.en, {
   "game.Dialogue":"Dialogue", dTask:"Your turn. Say it in {l}:", dScene:"Scene {n}/{d}", dLv:"Level",
   dWinT:"Conversation complete!", dLoseT:"Out of hearts", dOver:"Scenes finished: {n} of {d} · replies right: {r} of {a}",
   dHow:"Each scene is a short conversation. Read what the other person says, then answer in the language you're learning: the line under the chat tells you what to say. Tap a bubble to hear it. 5 hearts.",
-  dMeaning:"Show meaning", dYou:"You"
+  dMeaning:"Show meaning", dYou:"You",
+  dBuild:"Build It", dTaskT:"Your turn. Build your reply in {l} from the tiles (watch out for traps):", dTaskG:"Your turn. Fill the gap in your reply. You mean: “{m}”"
 });
 Object.assign(I18N.es, {
   m12n:"Diálogos", m12d:"Conversaciones reales: una cafetería, un hotel, una entrevista… Responde cada frase para seguir la charla.",
@@ -20,6 +21,8 @@ Object.assign(I18N.es, {
   dWinT:"¡Conversación completa!", dLoseT:"Sin corazones", dOver:"Escenas terminadas: {n} de {d} · respuestas correctas: {r} de {a}",
   dHow:"Cada escena es una conversación corta. Lee lo que dice la otra persona y responde en el idioma que aprendes: la línea bajo el chat te dice qué decir. Toca una burbuja para oírla. 5 corazones.",
   dMeaning:"Ver significado", dYou:"Tú"
+,
+  dBuild:"Constrúyelo", dTaskT:"Te toca. Arma tu respuesta en {l} con las fichas (¡cuidado con las trampas!):", dTaskG:"Te toca. Rellena el hueco de tu respuesta. Quieres decir: “{m}”"
 });
 const DLG_HEARTS = 5;
 const dlgYs = sc => sc.lines.map((l, i) => l.w === "y" ? i : -1).filter(i => i >= 0);
@@ -68,18 +71,53 @@ generate = wrap("generate", "dialog", generate, orig => function(st, plan){
   const others = [];
   for(const s2 of [sc].concat(dlgScenes(sc.lv).filter(s => s !== sc))) for(const i of dlgYs(s2)) if(!(s2 === sc && i === ys[ti])) others.push(dlgTx(s2.lines[i], code));
   ch.mcx = {s:[y.x && y.x[code] ? canon(y.x[code]) : ""].filter(Boolean).concat(others), w:[]};
-  if(st.mc) try{ mcBuild(st, ch); }catch(e){} else delete ch.mcx;
+  // 2.24.1: not every reply is typed. Build It 🧱 = word tiles with one trap word (from the planted mistake),
+  // Gap Fill 🧩 = the reply with its key word blanked, pick the word (the planted mistake's word is a choice).
+  const roll = plan.dv != null ? plan.dv : Math.random();
+  if(roll >= .45 && roll < .72){ ch.dvar = "tiles"; ch.task = t("dTaskT", {l:langLabel(st.target)}); ch.hint = ""; delete ch.mcx; }
+  else if(roll >= .72 && dlgGap(st, ch, y, code, others)) delete ch.mcx;
+  else if(st.mc) try{ mcBuild(st, ch); }catch(e){} else delete ch.mcx;
+  ch.dlg.dvar = ch.dvar || "";
   const lesson = ti === 0 ? {title:sc.ico + " " + (sc.t[ui] || sc.t.en), body:(sc.note && (sc.note[ui] || sc.note.en)) || "", words:[]} : null;
   return {challenge:ch, lesson, spotlight:null, _k:"dlg|" + sc.id + "|" + ti, plan};
 });
+/* Gap Fill: blank the word the planted mistake gets wrong (else the longest word); the mistake's word and
+   words from the level's other replies are the wrong choices, each checked so exactly one choice is right */
+function dlgGap(st, ch, y, code, others){
+  const R = canon(String(y[code])).split(" ").filter(Boolean), X = y.x && y.x[code] ? canon(y.x[code]).split(" ").filter(Boolean) : [];
+  const bare = w => w.replace(/^[¿¡«"(]+|[.,!?;:»")]+$/g, "");
+  let k = -1, trap = "";
+  if(X.length === R.length) for(let i = 0; i < R.length; i++) if(norm(bare(R[i]), code, true) !== norm(bare(X[i]), code, true)){ k = i; trap = bare(X[i]); break; }
+  if(k < 0){ let best = 0; R.forEach((w, i) => { const b = bare(w); if(b.length > best && b.length >= 3){ best = b.length; k = i; } }); }
+  if(k < 0) return false;
+  const word = bare(R[k]); if(!word) return false;
+  const pre = R[k].slice(0, R[k].indexOf(word)), post = R[k].slice(R[k].indexOf(word) + word.length);
+  const shown = R.map((w, i) => i === k ? pre + "___" + post : w).join(" ");
+  const full = ch.acc[0];
+  const fits = w => { const s2 = R.map((x, i) => i === k ? pre + w + post : x).join(" "); return variantsOf({acc:[full], k:"s", al:code}).some(v => norm(v, code, true) === norm(s2, code, true)); };
+  const pool = [trap].concat(shuffle(others.join(" ").split(" ").map(bare))).filter(w => w && w.length >= 2);
+  const wrong = [];
+  for(const w of pool){
+    if(wrong.length >= 3) break;
+    if(norm(w, code, true) === norm(word, code, true) || wrong.some(x => norm(x, code, true) === norm(w, code, true)) || fits(w)) continue;
+    wrong.push(w);
+  }
+  if(wrong.length < 2) return false;
+  const m = Object.assign({}, ch, {dvar:"gap", target:shown, acc:[word, full], answerKey:ans0(full), opts:shuffle([word].concat(wrong)), hint:"",
+    task:t("dTaskG", {m:ch.target})});
+  if(m.opts.filter(o => gradeLocal(st, m, o, false).correct).length !== 1) return false;
+  Object.assign(ch, m);
+  return true;
+}
+const ans0 = full => canon(String(full).split("|")[0]);
 /* Mandarin / Arabic typing: word tiles (the reply's words plus a couple of decoys) */
 tileItems = wrap("tileItems", "dialog", tileItems, orig => function(ch){
-  if(S && S.mode === 12 && ch && ch.dlg && (ch.al === "zh" || ch.al === "ar") && !Array.isArray(ch.opts)){
+  if(S && S.mode === 12 && ch && ch.dlg && (ch.al === "zh" || ch.al === "ar" || ch.dvar === "tiles") && !Array.isArray(ch.opts)){
     const words = canon(ch.acc[0]).split(" ").filter(Boolean), have = new Set(words), dec = [];
     const sc = dlgFind(ch.dlg.sid), y = sc && sc.lines[dlgYs(sc)[ch.dlg.ti]];
     if(y && y.x && y.x[ch.al]) for(const w of canon(y.x[ch.al]).split(" ")) if(!have.has(w) && !dec.includes(w)){ dec.push(w); break; }
     for(const s2 of dlgScenes(ch.dlg.lv)) for(const i of dlgYs(s2)) for(const w of dlgTx(s2.lines[i], ch.al).split(" "))
-      if(dec.length < 3 && w && !have.has(w) && !dec.includes(w) && Math.random() < 0.3) dec.push(w);
+      if(dec.length < (ch.dvar === "tiles" && ch.al !== "zh" && ch.al !== "ar" ? 1 : 3) && w && !have.has(w) && !dec.includes(w) && Math.random() < 0.3) dec.push(w);
     return {mode:"words", items:shuffle(words.concat(dec)), keepScreen:true};
   }
   return orig.apply(this, arguments);
@@ -124,7 +162,8 @@ function renderDlg(){
     d.hist.map((l, i) => `<button class="db ${l.w}" data-dlgsay="${i}" dir="auto"><span class="dt">${esc(tx(l.tx))}</span>` +
       (l.r ? `<small class="dr" dir="ltr">${esc(l.r)}</small>` : "") +
       (l.w === "n" ? `<small class="dm${show ? "" : " hide"}" dir="auto">${esc(l.tr)}</small>` : "") + `</button>`).join("");
-  $("chIco").textContent = "💬"; $("chGame").textContent = t("m12n");
+  $("chIco").textContent = ch.dvar === "tiles" ? "🧱" : ch.dvar === "gap" ? "🧩" : "💬";
+  $("chGame").textContent = ch.dvar === "tiles" ? t("m12n") + " · " + t("dBuild") : ch.dvar === "gap" ? t("m12n") + " · " + t("game.Gap Fill") : t("m12n");
   $("chTarget").parentElement.hidden = false;
 }
 renderExtras = wrap("renderExtras", "dialog", renderExtras, orig => function(fresh){

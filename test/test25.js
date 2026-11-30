@@ -15,6 +15,7 @@ const COURSES = [["Spanish","English","es","en"],["English","Spanish","en","es"]
 const LV = ["A1","A2","B1","B2"];
 const PUN = /[.,!?¿¡;:。，！？、،؟"«»“”…]/g;
 
+const VAR = {};
 (async () => {
   await sleep(300);
   const P = w.__pgm, D = w.__dlg;
@@ -87,7 +88,10 @@ const PUN = /[.,!?¿¡;:。，！？、،؟"«»“”…]/g;
         else { const n = box.querySelectorAll(".db").length; if(n !== ch.dlg.hist.length) fail(L, lv, "bubbles", n, ch.dlg.hist.length); if(ch.dlg.ti > 0 && n <= bubbles && ch.dlg.ti) {} bubbles = n; }
         if(!ch.target) fail(L, lv, "no prompt");
         if(Array.isArray(ch.opts)){ opts++; if(ch.opts.length < 3) fail(L, lv, "too few options", ch.opts.length); if(ch.opts.filter(o => P.gradeLocal(P.S, ch, o, false).correct).length !== 1) fail(L, lv, "options must have exactly one right answer", ch.opts); }
-        if(!mc && (code === "zh" || code === "ar")){ const t = d.querySelectorAll("#tiles .tile[data-i]"); if(!t.length) fail(L, lv, "no word tiles"); }
+        if(!Array.isArray(ch.opts) && ((!mc && (code === "zh" || code === "ar")) || ch.dvar === "tiles")){ const t = d.querySelectorAll("#tiles .tile[data-i]"); if(!t.length) fail(L, lv, "no word tiles", ch.dvar); }
+        if(ch.dvar) VAR[ch.dvar] = (VAR[ch.dvar] || 0) + 1;
+        if(ch.dvar === "gap" && (!/___/.test(ch.target) || !Array.isArray(ch.opts))) fail(L, lv, "gap round without a gap", ch.target);
+        if(ch.dvar === "tiles"){ opts++; if(Array.isArray(ch.opts)) fail(L, lv, "tiles round with options"); }
         const a0 = P.S.stats.answered; answer(true);
         if(P.S.stats.answered !== a0 + 1){ fail(L, lv, "turn did not advance"); break; }
         if(!P.S.judgement.correct) fail(L, lv, "right reply rejected", ch.answerKey);
@@ -97,7 +101,7 @@ const PUN = /[.,!?¿¡;:。，！？、،؟"«»“”…]/g;
         if(P.S.status === "playing" && $("nextBtn") && !$("nextBtn").hidden) $("nextBtn").click();
       }
       if(P.S.status !== "conquered" || turns !== 6) fail(L, lv, mc ? "mc" : "typing", "run should end after 6 replies", P.S.status, turns);
-      if(mc && opts < 4) fail(L, lv, "multiple choice rarely used", opts);
+      if(mc && opts < 4) fail(L, lv, "tap rounds rarely used", opts);
       await sleep(5);
       if(!/Conversation complete|Conversación completa/.test($("overTitle").textContent)) fail(L, lv, "win title", $("overTitle").textContent);
     }
@@ -141,6 +145,33 @@ const PUN = /[.,!?¿¡;:。，！？、،؟"«»“”…]/g;
     if($("modesMore").hidden) fail("More modes should stay open while Custom is picked");
   }
   if(!d.querySelector('#modes [data-mode="12"]')) fail("Dialogues should be in the main list");
+  /* every reply of every scene in every course, forced to Gap Fill and Build It */
+  {
+    const M = w.__mg2; let gaps = 0, falls = 0;
+    for(const [L, N, code] of [["Spanish","English","es"],["English","Spanish","en"],["French","English","fr"],["Portuguese","English","pt"],["Mandarin Chinese","English","zh"],["Arabic","English","ar"]]){
+      for(const sc of D.DLG){
+        startDlg(L, N, sc.lv);
+        if(!P.S || P.S.mode !== 12) continue;
+        const ys = D.dlgYs(sc);
+        for(let ti = 0; ti < ys.length; ti++){
+          const st = JSON.parse(JSON.stringify(P.S));
+          const g = M.gen(st, {kind:"dlg", sid:sc.id, ti, dv:0.9}).challenge;
+          if(g.dvar !== "gap"){ falls++; continue; }
+          gaps++;
+          const right = g.opts.filter(o => P.gradeLocal(st, g, o, false).correct);
+          if(right.length !== 1) fail(L, sc.id, ti, "gap options", JSON.stringify(g.opts), right);
+          if(!/___/.test(g.target)) fail(L, sc.id, ti, "no gap", g.target);
+          const x = sc.lines[ys[ti]].x && sc.lines[ys[ti]].x[code];
+          const tl = M.gen(st, {kind:"dlg", sid:sc.id, ti, dv:0.5}).challenge;
+          if(tl.dvar !== "tiles" || Array.isArray(tl.opts)) fail(L, sc.id, ti, "tiles round", tl.dvar);
+        }
+      }
+    }
+    if(falls > gaps / 4) fail("gap rounds often impossible", gaps, falls);
+    console.log("forced gap rounds:", gaps, "fell back:", falls);
+  }
+  if(!(VAR.tiles > 10) || !(VAR.gap > 10)) fail("Build It / Gap Fill rounds rarely made", JSON.stringify(VAR));
+  console.log("reply rounds:", JSON.stringify(VAR));
   if(errs.length) fail("errors", errs.join(" // "));
   console.log(fails ? `test25: ${fails} failure(s)` : `test25: Dialogues OK (${D.DLG.length} scenes, ${checked} replies checked), menu OK`);
   process.exit(fails ? 1 : 0);

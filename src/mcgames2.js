@@ -1,6 +1,6 @@
 /* ===================== More mini-games (2.11) =====================
    Seven tap games that join the rotation, each built from a base round like mcgames.js:
-   - Gap Fill 🧩       (from Cloze Combat): pick the missing word.            Practice, Level Select, Islands
+   - Gap Fill 🧩       (from Cloze Combat): pick the missing word.            Practice, Level Select, Islands, Survivor
    - Order Up 🔀       (from Syntax Scramble): pick the sentence in the right order. + Survivor
    - Meaning Check ⚖️  (from Reverse Mine): does it mean this? yes / no.        Practice, Level Select, Vocab, Islands
    - Number Pick 🔢    (from the number games): digits shown, pick the words.  Numbers
@@ -27,7 +27,7 @@ const MG2T = {
 };
 const mg2T = st => MG2T[LANG_CODE[st.native]] || MG2T.en;
 const MG2_BASE = {"Gap Fill":"Cloze Combat", "Order Up":"Syntax Scramble", "Meaning Check":"Reverse Mine"};
-const MG2_MODES = {1:["Gap Fill", "Order Up", "Meaning Check"], 2:["Gap Fill", "Order Up", "Meaning Check"], 3:["Order Up"], 5:["Meaning Check"],
+const MG2_MODES = {1:["Gap Fill", "Order Up", "Meaning Check"], 2:["Gap Fill", "Order Up", "Meaning Check"], 3:["Order Up", "Gap Fill"], 5:["Meaning Check"],
   6:["Gap Fill", "Order Up", "Meaning Check"], 4:["Number Pick", "Number Match"], 7:["Who's Doing It?", "Tense Detective"]};
 gamesFor = wrap("gamesFor", "mcgames2", gamesFor, orig => function(st){
   const g = orig.apply(this, arguments);
@@ -109,9 +109,11 @@ function mg2Wrap(orig){
       if(name === "Gap Fill" && ch.game === "Cloze Combat") ok = mg2Gap(st, ch);
       else if(name === "Order Up" && ch.game === "Syntax Scramble" && ch.k !== "w") ok = mg2Order(st, ch);
       else if(name === "Meaning Check" && ch.game === "Reverse Mine") ok = mg2Mean(st, ch, mcx);
-      if(ok){ delete ch.mcx; if(res._k) res._k = res._k.replace(/^[^|]*/, ch.game); }
+      if(ok){ delete ch.mcx; if(res._k) res._k = res._k.replace(/^[^|]*/, ch.game); if(st.mode === 3) ch.hint = ""; }
       else { if(ch.game === "Gap Fill") ch.game = "Cloze Combat"; delete ch.opts; delete ch.info; }
     }catch(e){}
+    // Survivor never shows a typed gap: if Gap Fill couldn't be made, play an ordinary Survivor round
+    if(st.mode === 3 && ch.game === "Cloze Combat"){ args[1] = Object.assign({}, plan, {game:undefined, mcg:false}); return orig.apply(this, args); }
     return res;
   };
 }

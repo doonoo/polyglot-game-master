@@ -4526,7 +4526,8 @@ function genSentence(st, plan, c, review, res){
     const T = canon(it[1]), n = T.split(" ").length;
     combos.push({g:"Classic Mine", it}, {g:"Reverse Mine", it});
     if(n >= 3 && n <= 10) combos.push({g:"Syntax Scramble", it});
-    if(it[2] && !surv && blank(T, it[2])) combos.push({g:"Cloze Combat", it});
+    // Survivor has no typed gaps, but Gap Fill (a tap round made from one, 2.24.1) may use them
+    if(it[2] && (!surv || (plan.mcg && plan.game === "Cloze Combat")) && blank(T, it[2])) combos.push({g:"Cloze Combat", it});
     if(it[3] && !(surv && it[3][0] === "~")) combos.push({g:"Error Hunter", it});
   }
   if(st.mode === 8){
@@ -13414,7 +13415,7 @@ function absorb(res, answer, rolls, prevPlan){
   S.current = {
     plan,
     lesson:{title:String(lesson.title||""), body:String(lesson.body||""), words:Array.isArray(lesson.words) ? lesson.words.filter(w => w && w.w).slice(0,12) : []},
-    challenge:{game:String(ch.game || (plan && plan.game) || ""), boss: plan && plan.boss ? String(ch.boss || "") : "", task:String(ch.task||""), target:String(ch.target), hint: S.mode === 3 ? "" : String(ch.hint||""), answerKey:String(ch.answerKey||""), speak:String(ch.speak||""), acc:ch.acc||[], al:ch.al||"", k:ch.k||"s", nn:!!ch.nn, why:String(ch.why||""), cw:ch.cw||[], wk:ch.wk||"", wm:ch.wm||"", pairs:Array.isArray(ch.pairs) ? ch.pairs : null, opts:Array.isArray(ch.opts) ? ch.opts : null, optm:Array.isArray(ch.optm) ? ch.optm : null, strict:!!ch.strict, double:!!ch.double, parts:Array.isArray(ch.parts) ? ch.parts : null, info:ch.info && typeof ch.info === "object" ? ch.info : null, card:ch.card && typeof ch.card === "object" ? ch.card : null, dlg:ch.dlg && typeof ch.dlg === "object" ? ch.dlg : null}
+    challenge:{game:String(ch.game || (plan && plan.game) || ""), boss: plan && plan.boss ? String(ch.boss || "") : "", task:String(ch.task||""), target:String(ch.target), hint: S.mode === 3 ? "" : String(ch.hint||""), answerKey:String(ch.answerKey||""), speak:String(ch.speak||""), acc:ch.acc||[], al:ch.al||"", k:ch.k||"s", nn:!!ch.nn, why:String(ch.why||""), cw:ch.cw||[], wk:ch.wk||"", wm:ch.wm||"", pairs:Array.isArray(ch.pairs) ? ch.pairs : null, opts:Array.isArray(ch.opts) ? ch.opts : null, optm:Array.isArray(ch.optm) ? ch.optm : null, strict:!!ch.strict, double:!!ch.double, parts:Array.isArray(ch.parts) ? ch.parts : null, info:ch.info && typeof ch.info === "object" ? ch.info : null, card:ch.card && typeof ch.card === "object" ? ch.card : null, dlg:ch.dlg && typeof ch.dlg === "object" ? ch.dlg : null, dvar:String(ch.dvar||"")}
   };
   S.lastGame = S.current.challenge.game;
   if(plan && plan.scene) S.recentScenes = (S.recentScenes || []).concat(plan.scene).slice(-20);
@@ -18355,7 +18356,7 @@ generate = wrap("generate", "mc", generate, orig => function(st){
 });
 
 /* ---------- playing: options instead of the text box ---------- */
-const mcLive = () => { const ch = S && S.current && S.current.challenge; return !!(ch && Array.isArray(ch.opts) && ch.game !== "Word Duel" && (S.mc || MCG.has(ch.game))); };
+const mcLive = () => { const ch = S && S.current && S.current.challenge; return !!(ch && Array.isArray(ch.opts) && ch.game !== "Word Duel" && (S.mc || MCG.has(ch.game) || ch.dvar === "gap")); };
 tileItems = wrap("tileItems", "mc", tileItems, orig => function(ch){
   if(ch && S && S.current && ch === S.current.challenge && mcLive()) return {mode:"pick", items:ch.opts, keepScreen:true, mc:true};
   return orig.apply(this, arguments);
@@ -18561,7 +18562,7 @@ renderExtras = wrap("renderExtras", "mcgames", renderExtras, orig => function(){
 
 /* ===================== More mini-games (2.11) =====================
    Seven tap games that join the rotation, each built from a base round like mcgames.js:
-   - Gap Fill 🧩       (from Cloze Combat): pick the missing word.            Practice, Level Select, Islands
+   - Gap Fill 🧩       (from Cloze Combat): pick the missing word.            Practice, Level Select, Islands, Survivor
    - Order Up 🔀       (from Syntax Scramble): pick the sentence in the right order. + Survivor
    - Meaning Check ⚖️  (from Reverse Mine): does it mean this? yes / no.        Practice, Level Select, Vocab, Islands
    - Number Pick 🔢    (from the number games): digits shown, pick the words.  Numbers
@@ -18588,7 +18589,7 @@ const MG2T = {
 };
 const mg2T = st => MG2T[LANG_CODE[st.native]] || MG2T.en;
 const MG2_BASE = {"Gap Fill":"Cloze Combat", "Order Up":"Syntax Scramble", "Meaning Check":"Reverse Mine"};
-const MG2_MODES = {1:["Gap Fill", "Order Up", "Meaning Check"], 2:["Gap Fill", "Order Up", "Meaning Check"], 3:["Order Up"], 5:["Meaning Check"],
+const MG2_MODES = {1:["Gap Fill", "Order Up", "Meaning Check"], 2:["Gap Fill", "Order Up", "Meaning Check"], 3:["Order Up", "Gap Fill"], 5:["Meaning Check"],
   6:["Gap Fill", "Order Up", "Meaning Check"], 4:["Number Pick", "Number Match"], 7:["Who's Doing It?", "Tense Detective"]};
 gamesFor = wrap("gamesFor", "mcgames2", gamesFor, orig => function(st){
   const g = orig.apply(this, arguments);
@@ -18670,9 +18671,11 @@ function mg2Wrap(orig){
       if(name === "Gap Fill" && ch.game === "Cloze Combat") ok = mg2Gap(st, ch);
       else if(name === "Order Up" && ch.game === "Syntax Scramble" && ch.k !== "w") ok = mg2Order(st, ch);
       else if(name === "Meaning Check" && ch.game === "Reverse Mine") ok = mg2Mean(st, ch, mcx);
-      if(ok){ delete ch.mcx; if(res._k) res._k = res._k.replace(/^[^|]*/, ch.game); }
+      if(ok){ delete ch.mcx; if(res._k) res._k = res._k.replace(/^[^|]*/, ch.game); if(st.mode === 3) ch.hint = ""; }
       else { if(ch.game === "Gap Fill") ch.game = "Cloze Combat"; delete ch.opts; delete ch.info; }
     }catch(e){}
+    // Survivor never shows a typed gap: if Gap Fill couldn't be made, play an ordinary Survivor round
+    if(st.mode === 3 && ch.game === "Cloze Combat"){ args[1] = Object.assign({}, plan, {game:undefined, mcg:false}); return orig.apply(this, args); }
     return res;
   };
 }
@@ -20421,7 +20424,8 @@ Object.assign(I18N.en, {
   "game.Dialogue":"Dialogue", dTask:"Your turn. Say it in {l}:", dScene:"Scene {n}/{d}", dLv:"Level",
   dWinT:"Conversation complete!", dLoseT:"Out of hearts", dOver:"Scenes finished: {n} of {d} · replies right: {r} of {a}",
   dHow:"Each scene is a short conversation. Read what the other person says, then answer in the language you're learning: the line under the chat tells you what to say. Tap a bubble to hear it. 5 hearts.",
-  dMeaning:"Show meaning", dYou:"You"
+  dMeaning:"Show meaning", dYou:"You",
+  dBuild:"Build It", dTaskT:"Your turn. Build your reply in {l} from the tiles (watch out for traps):", dTaskG:"Your turn. Fill the gap in your reply. You mean: “{m}”"
 });
 Object.assign(I18N.es, {
   m12n:"Diálogos", m12d:"Conversaciones reales: una cafetería, un hotel, una entrevista… Responde cada frase para seguir la charla.",
@@ -20429,6 +20433,8 @@ Object.assign(I18N.es, {
   dWinT:"¡Conversación completa!", dLoseT:"Sin corazones", dOver:"Escenas terminadas: {n} de {d} · respuestas correctas: {r} de {a}",
   dHow:"Cada escena es una conversación corta. Lee lo que dice la otra persona y responde en el idioma que aprendes: la línea bajo el chat te dice qué decir. Toca una burbuja para oírla. 5 corazones.",
   dMeaning:"Ver significado", dYou:"Tú"
+,
+  dBuild:"Constrúyelo", dTaskT:"Te toca. Arma tu respuesta en {l} con las fichas (¡cuidado con las trampas!):", dTaskG:"Te toca. Rellena el hueco de tu respuesta. Quieres decir: “{m}”"
 });
 const DLG_HEARTS = 5;
 const dlgYs = sc => sc.lines.map((l, i) => l.w === "y" ? i : -1).filter(i => i >= 0);
@@ -20477,18 +20483,53 @@ generate = wrap("generate", "dialog", generate, orig => function(st, plan){
   const others = [];
   for(const s2 of [sc].concat(dlgScenes(sc.lv).filter(s => s !== sc))) for(const i of dlgYs(s2)) if(!(s2 === sc && i === ys[ti])) others.push(dlgTx(s2.lines[i], code));
   ch.mcx = {s:[y.x && y.x[code] ? canon(y.x[code]) : ""].filter(Boolean).concat(others), w:[]};
-  if(st.mc) try{ mcBuild(st, ch); }catch(e){} else delete ch.mcx;
+  // 2.24.1: not every reply is typed. Build It 🧱 = word tiles with one trap word (from the planted mistake),
+  // Gap Fill 🧩 = the reply with its key word blanked, pick the word (the planted mistake's word is a choice).
+  const roll = plan.dv != null ? plan.dv : Math.random();
+  if(roll >= .45 && roll < .72){ ch.dvar = "tiles"; ch.task = t("dTaskT", {l:langLabel(st.target)}); ch.hint = ""; delete ch.mcx; }
+  else if(roll >= .72 && dlgGap(st, ch, y, code, others)) delete ch.mcx;
+  else if(st.mc) try{ mcBuild(st, ch); }catch(e){} else delete ch.mcx;
+  ch.dlg.dvar = ch.dvar || "";
   const lesson = ti === 0 ? {title:sc.ico + " " + (sc.t[ui] || sc.t.en), body:(sc.note && (sc.note[ui] || sc.note.en)) || "", words:[]} : null;
   return {challenge:ch, lesson, spotlight:null, _k:"dlg|" + sc.id + "|" + ti, plan};
 });
+/* Gap Fill: blank the word the planted mistake gets wrong (else the longest word); the mistake's word and
+   words from the level's other replies are the wrong choices, each checked so exactly one choice is right */
+function dlgGap(st, ch, y, code, others){
+  const R = canon(String(y[code])).split(" ").filter(Boolean), X = y.x && y.x[code] ? canon(y.x[code]).split(" ").filter(Boolean) : [];
+  const bare = w => w.replace(/^[¿¡«"(]+|[.,!?;:»")]+$/g, "");
+  let k = -1, trap = "";
+  if(X.length === R.length) for(let i = 0; i < R.length; i++) if(norm(bare(R[i]), code, true) !== norm(bare(X[i]), code, true)){ k = i; trap = bare(X[i]); break; }
+  if(k < 0){ let best = 0; R.forEach((w, i) => { const b = bare(w); if(b.length > best && b.length >= 3){ best = b.length; k = i; } }); }
+  if(k < 0) return false;
+  const word = bare(R[k]); if(!word) return false;
+  const pre = R[k].slice(0, R[k].indexOf(word)), post = R[k].slice(R[k].indexOf(word) + word.length);
+  const shown = R.map((w, i) => i === k ? pre + "___" + post : w).join(" ");
+  const full = ch.acc[0];
+  const fits = w => { const s2 = R.map((x, i) => i === k ? pre + w + post : x).join(" "); return variantsOf({acc:[full], k:"s", al:code}).some(v => norm(v, code, true) === norm(s2, code, true)); };
+  const pool = [trap].concat(shuffle(others.join(" ").split(" ").map(bare))).filter(w => w && w.length >= 2);
+  const wrong = [];
+  for(const w of pool){
+    if(wrong.length >= 3) break;
+    if(norm(w, code, true) === norm(word, code, true) || wrong.some(x => norm(x, code, true) === norm(w, code, true)) || fits(w)) continue;
+    wrong.push(w);
+  }
+  if(wrong.length < 2) return false;
+  const m = Object.assign({}, ch, {dvar:"gap", target:shown, acc:[word, full], answerKey:ans0(full), opts:shuffle([word].concat(wrong)), hint:"",
+    task:t("dTaskG", {m:ch.target})});
+  if(m.opts.filter(o => gradeLocal(st, m, o, false).correct).length !== 1) return false;
+  Object.assign(ch, m);
+  return true;
+}
+const ans0 = full => canon(String(full).split("|")[0]);
 /* Mandarin / Arabic typing: word tiles (the reply's words plus a couple of decoys) */
 tileItems = wrap("tileItems", "dialog", tileItems, orig => function(ch){
-  if(S && S.mode === 12 && ch && ch.dlg && (ch.al === "zh" || ch.al === "ar") && !Array.isArray(ch.opts)){
+  if(S && S.mode === 12 && ch && ch.dlg && (ch.al === "zh" || ch.al === "ar" || ch.dvar === "tiles") && !Array.isArray(ch.opts)){
     const words = canon(ch.acc[0]).split(" ").filter(Boolean), have = new Set(words), dec = [];
     const sc = dlgFind(ch.dlg.sid), y = sc && sc.lines[dlgYs(sc)[ch.dlg.ti]];
     if(y && y.x && y.x[ch.al]) for(const w of canon(y.x[ch.al]).split(" ")) if(!have.has(w) && !dec.includes(w)){ dec.push(w); break; }
     for(const s2 of dlgScenes(ch.dlg.lv)) for(const i of dlgYs(s2)) for(const w of dlgTx(s2.lines[i], ch.al).split(" "))
-      if(dec.length < 3 && w && !have.has(w) && !dec.includes(w) && Math.random() < 0.3) dec.push(w);
+      if(dec.length < (ch.dvar === "tiles" && ch.al !== "zh" && ch.al !== "ar" ? 1 : 3) && w && !have.has(w) && !dec.includes(w) && Math.random() < 0.3) dec.push(w);
     return {mode:"words", items:shuffle(words.concat(dec)), keepScreen:true};
   }
   return orig.apply(this, arguments);
@@ -20533,7 +20574,8 @@ function renderDlg(){
     d.hist.map((l, i) => `<button class="db ${l.w}" data-dlgsay="${i}" dir="auto"><span class="dt">${esc(tx(l.tx))}</span>` +
       (l.r ? `<small class="dr" dir="ltr">${esc(l.r)}</small>` : "") +
       (l.w === "n" ? `<small class="dm${show ? "" : " hide"}" dir="auto">${esc(l.tr)}</small>` : "") + `</button>`).join("");
-  $("chIco").textContent = "💬"; $("chGame").textContent = t("m12n");
+  $("chIco").textContent = ch.dvar === "tiles" ? "🧱" : ch.dvar === "gap" ? "🧩" : "💬";
+  $("chGame").textContent = ch.dvar === "tiles" ? t("m12n") + " · " + t("dBuild") : ch.dvar === "gap" ? t("m12n") + " · " + t("game.Gap Fill") : t("m12n");
   $("chTarget").parentElement.hidden = false;
 }
 renderExtras = wrap("renderExtras", "dialog", renderExtras, orig => function(fresh){

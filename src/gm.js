@@ -513,7 +513,8 @@ function genSentence(st, plan, c, review, res){
     const T = canon(it[1]), n = T.split(" ").length;
     combos.push({g:"Classic Mine", it}, {g:"Reverse Mine", it});
     if(n >= 3 && n <= 10) combos.push({g:"Syntax Scramble", it});
-    if(it[2] && !surv && blank(T, it[2])) combos.push({g:"Cloze Combat", it});
+    // Survivor has no typed gaps, but Gap Fill (a tap round made from one, 2.24.1) may use them
+    if(it[2] && (!surv || (plan.mcg && plan.game === "Cloze Combat")) && blank(T, it[2])) combos.push({g:"Cloze Combat", it});
     if(it[3] && !(surv && it[3][0] === "~")) combos.push({g:"Error Hunter", it});
   }
   if(st.mode === 8){
