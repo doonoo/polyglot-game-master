@@ -117,6 +117,7 @@ applyResult = wrap("applyResult", "levelup", applyResult, orig => function(st, c
     if(!luTP()) profile.lu.stc = (+profile.lu.stc || 0) + cleared;
     const won = st.status === "conquered";
     const got = luAward(st, cleared, won ? 1 : (profile.lu.stc % 2 === 0 ? 0 : null));
+    if(typeof funAdd === "function") funAdd(10 * cleared, st);
     L.ev = {id:L.n, ch:chapter, of:total, got:got && got.e, all:chapter >= total};
   }
 });
@@ -141,7 +142,8 @@ function luCheckLevel(){
   if(now <= p.lvl) return;
   for(let L = p.lvl + 1; L <= now; L++){
     const got = luGive(L % 5 === 0 ? 3 : L % 3 === 0 ? 1 : 0), ti = luTitle(L);
-    luBanner(`<span class="lb-leo">${typeof lionSVG === "function" ? lionSVG("cheer", {crown:L >= 20}) : "🦁"}</span><span class="lb-t"><b>${esc(t("luUp"))}</b><small>${esc(t("luLevel", {n:L}))} · ${ti.ico} ${esc(ti.name)}</small></span>` +
+    if(typeof funAdd === "function") funAdd(25);
+    luBanner(`<span class="lb-leo">${typeof lionSVG === "function" ? lionSVG("cheer", {crown:L >= 20}) : "🦁"}</span><span class="lb-t"><b>${esc(t("luUp"))}</b><small>${esc(t("luLevel", {n:L}))} · ${ti.ico} ${esc(ti.name)} · +25 🪙</small></span>` +
       (got ? `<span class="lb-stk r${got.r}">${got.e}</span>` : ""), "lvl", 1700);
     setTimeout(() => { try{ Sound.levelUp(); }catch(e){} confetti(90); }, 0);
   }
@@ -149,6 +151,7 @@ function luCheckLevel(){
 }
 recordAnswer = wrap("recordAnswer", "levelup", recordAnswer, orig => function(){
   const r = orig.apply(this, arguments);
+  if(arguments[0] && !arguments[2] && S && typeof funAdd === "function") funAdd(1, S);   // a coin for every right answer
   setTimeout(luCheckLevel, 700);
   return r;
 });
@@ -183,7 +186,7 @@ function luHud(){
     const ev = L.ev;
     seg.classList.remove("burst"); void seg.offsetWidth; seg.classList.add("burst");
     const head = ev.all ? t("luAllClear") : t(P.cs === 1 && S.mode === 11 ? "luFoeClear" : "luChClear", {n:ev.ch});
-    luBanner(`<span class="lb-big">${ev.all ? "🏆" : "🎉"}</span><span class="lb-t"><b>${esc(head)}</b><small>+1 ⭐${ev.all || ev.ch >= ev.of ? "" : " · " + esc(t("luChNext", {n:ev.ch + 1}))}</small></span>` + (ev.got ? `<span class="lb-stk">${ev.got}</span>` : ""), "ch", 1400);
+    luBanner(`<span class="lb-big">${ev.all ? "🏆" : "🎉"}</span><span class="lb-t"><b>${esc(head)}</b><small>+1 ⭐ · +10 🪙${ev.all || ev.ch >= ev.of ? "" : " · " + esc(t("luChNext", {n:ev.ch + 1}))}</small></span>` + (ev.got ? `<span class="lb-stk">${ev.got}</span>` : ""), "ch", 1400);
     try{ Sound.star(Math.min(2, (ev.ch - 1) % 3)); if(ev.got) setTimeout(() => Sound.loot(), 350); }catch(e){}
     confetti(60);
   }
@@ -208,6 +211,7 @@ showOver = wrap("showOver", "levelup", showOver, orig => function(){
     const ms = luP().mstar[luModeKey(S.mode)] || 0, rk = luRank(ms);
     html += ` · ${rk.i >= 0 ? rk.ico + " " + esc(t("luRank", {rank:rk.name})) + " · " : ""}${esc(rk.next ? t("luNextRank", {n:rk.next.need, rank:rk.next.ico + " " + rk.next.name}) : t("luTopRank"))}`;
   }
+  if(S.funC) html += ` · 🪙 +${S.funC} ${esc(t("fnRun"))}`;
   html += `</small>${(L.got || []).length ? `<span class="lu-got">${L.got.join(" ")}</span>` : ""}</div>`;
   $("overStats").insertAdjacentHTML("beforeend", html);
 });
@@ -222,7 +226,7 @@ function luMenu(){
     card = document.createElement("button"); card.id = "luCard"; card.className = "lucard"; card.type = "button";
     const anchor = $("dailyCard") || $("continueBtn");
     anchor.before(card);
-    card.addEventListener("click", () => { try{ Sound.unlock(); Sound.tap(); }catch(e){} luBook(); });
+    card.addEventListener("click", () => { try{ Sound.unlock(); Sound.tap(); }catch(e){} if(typeof funShop === "function") funShop(); else luBook(); });
   }
   const L = p.lvl, ti = luTitle(L), a = luNeed(L), b = luNeed(L + 1), x = profile.xp || 0;
   const pct = Math.max(0, Math.min(100, Math.round(100 * (x - a) / Math.max(1, b - a))));
@@ -240,6 +244,7 @@ function luMenu(){
     chip.textContent = (rk.ico ? rk.ico + " " : "") + ms + "⭐";
     chip.title = rk.next ? t("luNextRank", {n:rk.next.need, rank:rk.next.name}) : t("luTopRank");
   });
+  if(typeof fnMenu === "function") fnMenu();
 }
 renderMenu = wrap("renderMenu", "levelup", renderMenu, orig => function(){ orig(); luMenu(); });
 showMenu = wrap("showMenu", "levelup", showMenu, orig => function(){ const r = orig.apply(this, arguments); luMenu(); return r; });

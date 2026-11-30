@@ -121,6 +121,8 @@ function start(mode, level){
   const chip = d.querySelector('#menu [data-mode="1"] .lu-rank');
   if(!chip || !/⭐/.test(chip.textContent)) fail("no rank chip on the Practice card");
   $("luCard").click();
+  if(!$("fnShop") || $("fnShop").hidden) fail("Leo's Den did not open");
+  else $("fnShop").querySelector('[data-fntab="stickers"]').click();
   if(!$("luBook") || $("luBook").hidden) fail("sticker book did not open");
   else if($("luBook").querySelectorAll(".lb-s").length !== LU.LU_ALL.length) fail("sticker slots", $("luBook").querySelectorAll(".lb-s").length);
   if(new Set(LU.LU_ALL.map(s => s.e)).size !== LU.LU_ALL.length) fail("duplicate stickers");
