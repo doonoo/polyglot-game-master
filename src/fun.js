@@ -217,6 +217,13 @@ renderExtras = wrap("renderExtras", "fun", renderExtras, orig => function(fresh)
 (() => {
   const css = document.createElement("style");
   css.textContent = `
+/* main-game tap options pop in one after another (2.23, kept when Picture Party was removed in 2.26) */
+@keyframes fnOptIn{from{transform:scale(.4);opacity:0}}
+body:not(.noanim) #tiles.mc .tile{animation:fnOptIn .35s cubic-bezier(.3,1.6,.5,1) backwards}
+body:not(.noanim) #tiles.mc .tile:nth-child(2){animation-delay:.06s}
+body:not(.noanim) #tiles.mc .tile:nth-child(3){animation-delay:.12s}
+body:not(.noanim) #tiles.mc .tile:nth-child(4){animation-delay:.18s}
+#tiles.mc .tile:active{transform:scale(.96)}
 .luban.fire{background:linear-gradient(135deg,#FF9F1C,#E5384F)}
 .lucard .fn-coins{color:#FFE066;font-weight:800;opacity:1}
 .fnchest{display:flex;align-items:center;gap:12px;width:100%;margin:-4px 0 14px;padding:8px 14px;border:3px dashed var(--line);border-radius:16px;background:var(--card);color:var(--muted);text-align:left;font:inherit}

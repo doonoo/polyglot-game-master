@@ -40,10 +40,10 @@ function answer(P, right){
   if(d.getElementById("duelBtn") || d.getElementById("duelPage")) fail("old duel page should be gone");
   /* ---------- every mode ---------- */
   const summary = {};
-  for(const mode of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]){
+  for(const mode of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]){
     P.setup.mode = mode; P.setup.level = "A1";
     w.__pickMode(mode);
-    if($("tpRounds")){ $("tpRounds").value = "5"; $("tpRounds").dispatchEvent(new w.Event("change", {bubbles:true})); }
+    if($("tpRounds")){ $("tpRounds").value = [11, 13, 14, 15].includes(mode) ? "10" : "5"; $("tpRounds").dispatchEvent(new w.Event("change", {bubbles:true})); }
     if(mode === 10 && !d.querySelector("#gymBody .gl.on")) d.querySelector("#gymBody .gl").click();   // Grammar Gym needs a point picked
     $("tpHand").checked = mode % 2 === 1; $("tpHand").dispatchEvent(new w.Event("change", {bubbles:true}));
     $("startBtn").click();
@@ -70,7 +70,7 @@ function answer(P, right){
       order.push(me);
       const a0 = S.stats.answered;
       // Ana always right; Ben right only now and then (always wrong in Survivor so he goes out)
-      answer(P, me === 0 ? true : (mode === 3 ? false : order.length % 4 === 0));
+      answer(P, me === 0 ? true : ([3, 11, 13, 14, 15].includes(mode) ? false : order.length % 4 === 0));   // battles: Ben runs out of hearts before the rounds end
       if(T.TP.states[me].stats.answered !== a0 + 1) { fail(mode, "answer not counted", me, P.S.current && P.S.current.challenge.game); break; }
     }
     if($("tpRes").hidden) { fail(mode, "no results screen", T.TP.phase, JSON.stringify(T.TP.turns), JSON.stringify(T.TP.out)); T.tpEnd(true); d.querySelector('[data-tpn="2"]').click(); continue; }
@@ -78,7 +78,9 @@ function answer(P, right){
     // alternation: never the same player twice in a row while both are still in
     let bad = 0; for(let k = 1; k < order.length; k++) if(order[k] === order[k - 1] && !tp2.out[1 - order[k]] && tp2.turns[1 - order[k]] < tp2.rounds) bad++;
     if(bad) fail(mode, "turns did not alternate", order.join(""));
-    if(mode !== 3 && mode !== 6 && (tp2.turns[0] !== 5 || tp2.turns[1] !== 5)) fail(mode, "expected 5 turns each", JSON.stringify(tp2.turns), JSON.stringify(tp2.out));
+    // every player plays all the rounds unless their own game ended first (a battle won or lost)
+    if(mode !== 3 && mode !== 6) for(const i of [0, 1]) if(tp2.turns[i] !== tp2.rounds && !(tp2.out[i] && tp2.turns[i] < tp2.rounds)) fail(mode, "turns", i, JSON.stringify(tp2.turns), JSON.stringify(tp2.out), tp2.rounds);
+    if([11, 13, 14].includes(mode) && !(tp2.out[1] && tp2.turns[1] === 5)) fail(mode, "Ben should be out of hearts after 5 misses", JSON.stringify(tp2.turns), JSON.stringify(tp2.out));
     if(mode === 3 && !tp2.out[1]) fail("Survivor: Ben should be out");
     if(mode % 2 === 1 && !sawOverlay) fail(mode, "pass-the-phone screen never shown");
     if(mode % 2 === 0 && sawOverlay) fail(mode, "pass-the-phone screen shown while switched off");

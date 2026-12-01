@@ -93,16 +93,18 @@ body.tp-on[data-tp="1"] #challengeCard{border-top:5px solid ${TP_COLORS[1]}}
 .tpres .col .big{display:block;font:800 2.2rem/1.1 "Bricolage Grotesque",sans-serif}
 .tpres .col small{display:block;color:var(--muted);margin-top:2px}
 .tpres .btns{display:grid;gap:10px}
-@media (min-width:1100px){
-  body.tp-on #tpBar{position:fixed;top:120px;left:0;right:0;display:block;pointer-events:none;margin:0;z-index:4}
-  body.tp-on #tpBar .tppill{position:absolute;width:210px;padding:16px 14px;pointer-events:auto}
-  body.tp-on #tpBar .tppill:first-child{left:max(16px, calc(50% - 320px - 250px))}
-  body.tp-on #tpBar .tppill:last-child{right:max(16px, calc(50% - 320px - 250px))}
-  body.tp-on #tpBar .tppill .sc{font-size:2.2rem}
-  body.tp-on #tpBar .tppill .nm{font-size:1.15rem}
-  body.tp-on #tpBar .tppill .dots i{width:9px;height:9px}
-  body.tp-on #tpBar .tpmid{position:absolute;left:50%;top:-56px;transform:translateX(-50%);display:none}
-  body.tp-on #tpBar .tppill.on{transform:scale(1.06)}
+/* 2.26: the side scoreboards only when there is room beside the game column (tpFit measures it; a bigger display size
+   or a narrow window used to put them on top of the question) */
+@media (min-width:900px){
+  body.tp-on.tp-side #tpBar{position:fixed;top:120px;left:0;right:0;display:block;pointer-events:none;margin:0;z-index:4}
+  body.tp-on.tp-side #tpBar .tppill{position:absolute;width:210px;padding:16px 14px;pointer-events:auto}
+  body.tp-on.tp-side #tpBar .tppill:first-child{left:max(12px, calc(var(--tpL, 0px) - 234px))}
+  body.tp-on.tp-side #tpBar .tppill:last-child{right:max(12px, calc(var(--tpR, 0px) - 234px))}
+  body.tp-on.tp-side #tpBar .tppill .sc{font-size:2.2rem}
+  body.tp-on.tp-side #tpBar .tppill .nm{font-size:1.15rem}
+  body.tp-on.tp-side #tpBar .tppill .dots i{width:9px;height:9px}
+  body.tp-on.tp-side #tpBar .tpmid{position:absolute;left:50%;top:-56px;transform:translateX(-50%);display:none}
+  body.tp-on.tp-side #tpBar .tppill.on{transform:scale(1.06)}
 }
 `;
   document.head.appendChild(css);
@@ -199,9 +201,20 @@ showOver = wrap("showOver", "twoplayer", showOver, orig => function(){
 });
 renderGame = wrap("renderGame", "twoplayer", renderGame, orig => function(){
   const r = orig.apply(this, arguments);
-  if(TP.on) try{ tpDecorate(); }catch(e){}
+  if(TP.on) try{ tpDecorate(); tpFit(); }catch(e){}
   return r;
 });
+// side scoreboards need 250px of free space on both sides of the question card, else the bar sits above the question
+function tpFit(){
+  const b = document.body;
+  if(!TP.on || !$("tpBar")){ b.classList.remove("tp-side"); return; }
+  const c = $("challengeCard") && !$("challengeCard").hidden ? $("challengeCard") : $("game");
+  const r = c.getBoundingClientRect(), W = window.innerWidth || document.documentElement.clientWidth;
+  const room = Math.min(r.left, W - r.right);
+  b.style.setProperty("--tpL", Math.round(r.left) + "px"); b.style.setProperty("--tpR", Math.round(W - r.right) + "px");
+  b.classList.toggle("tp-side", W >= 900 && r.width > 0 && room >= 250);
+}
+window.addEventListener("resize", () => { try{ tpFit(); }catch(e){} });
 showMenu = wrap("showMenu", "twoplayer", showMenu, orig => function(){
   if(TP.on) tpEnd(false);
   return orig.apply(this, arguments);
@@ -326,7 +339,7 @@ function tpResults(){
 }
 function tpEnd(toMenu){
   TP = {on:false};
-  document.body.classList.remove("tp-on"); delete document.body.dataset.tp;
+  document.body.classList.remove("tp-on", "tp-side"); delete document.body.dataset.tp;
   $("tpOv").hidden = true; $("tpRes").hidden = true; $("game").removeAttribute("aria-hidden");
   const bar = $("tpBar"); if(bar) bar.remove();
   const nb = $("tpNext"); if(nb) nb.remove();
