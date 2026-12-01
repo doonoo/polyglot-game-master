@@ -7,7 +7,7 @@ function save(){
 function loadSave(){
   try{
     const raw = localStorage.getItem(SAVE_KEY);
-    if(raw){ const b = JSON.parse(raw); if(b && b.v === 2 && LANG_CODE[b.target] && LANG_CODE[b.native]) return b; }
+    if(raw){ const b = JSON.parse(raw); if(b && b.v === 2 && LANG_CODE[b.target] && LANG_CODE[b.native] && (typeof MODES === "undefined" || MODES.some(m => m.id === b.mode))) return b; }   // a save from a removed mode (13–15, 2.26) is dropped
   }catch(e){}
   return null;
 }

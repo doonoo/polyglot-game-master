@@ -1,0 +1,1 @@
+Spell Cards, Verb Duel and Castle Siege removed to keep the game simpler. A saved game from one of them is dropped and the menu opens normally. The two-player score cards still stay clear of the question.

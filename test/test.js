@@ -273,7 +273,7 @@ for(const lang of ["en", "es"]){
   for(let i = 0, missed = 0; i < 80; i++){
     const ch = P.S.current.challenge;
     if(ch.game === "Match Madness"){ if(missed >= 6) break; d.getElementById("giveUpBtn").click(); continue; }   // need a few misses for the tricky filter
-    const wrong = !(i % 4) && ch.k === "s";
+    const wrong = ch.k === "s" && missed < 6 && (!(i % 4) || i > 40);   // at least a few sentence misses, however the rounds fall
     if(wrong) missed++;
     d.getElementById("answer").value = wrong ? "zzz" : P.variantsOf(ch)[0];
     d.getElementById("submitBtn").click();

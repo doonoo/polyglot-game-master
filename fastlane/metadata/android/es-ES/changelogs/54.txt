@@ -1,0 +1,1 @@
+Se quitan Cartas hechizo, Duelo de verbos y Asedio al castillo para que el juego sea más sencillo. Una partida guardada de esos modos se descarta y el menú se abre con normalidad. Los marcadores de dos jugadores siguen sin tapar la pregunta.
