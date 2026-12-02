@@ -270,11 +270,11 @@ for(const lang of ["en", "es"]){
   for(const m of [1,2,4,5]){ d.defaultView.__pickMode(m); if(d.querySelectorAll("#levels .lv:disabled").length) fail("locked level in mode", m); if(d.getElementById("levelNote").textContent.trim() && m !== 2) fail("level note", m); }
   d.querySelector('[data-mode="1"]').click();
   d.getElementById("startBtn").click();
-  for(let i = 0, missed = 0; i < 80; i++){
+  const trickyN = () => Object.values(P.profile.bank).filter(e => e.x > 0).length;   // misses the phrasebook really recorded (a wrong answer on a tap round, or one with no struggled word, records none)
+  for(let i = 0; i < 200 && (i < 80 || trickyN() < 3); i++){
     const ch = P.S.current.challenge;
-    if(ch.game === "Match Madness"){ if(missed >= 6) break; d.getElementById("giveUpBtn").click(); continue; }   // need a few misses for the tricky filter
-    const wrong = ch.k === "s" && missed < 6 && (!(i % 4) || i > 40);   // at least a few sentence misses, however the rounds fall
-    if(wrong) missed++;
+    if(ch.game === "Match Madness"){ if(trickyN() >= 3 && i >= 80) break; d.getElementById("giveUpBtn").click(); continue; }   // need a few misses for the tricky filter
+    const wrong = ch.k === "s" && trickyN() < 3 && (!(i % 4) || i > 40);   // keep missing sentence rounds until the book has a few recorded misses, however the rounds fall
     d.getElementById("answer").value = wrong ? "zzz" : P.variantsOf(ch)[0];
     d.getElementById("submitBtn").click();
   }
