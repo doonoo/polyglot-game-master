@@ -55,7 +55,7 @@ function typoSwap(a, b){   // two neighbouring letters traded places counts as o
 }
 function typoMatch(st, ch, answer){
   if(!answer || !TYPO_LANGS.has(ch.al) || !(ch.k === "s" || ch.k === "w" || ch.k === "n")) return null;
-  if(st.mode === 3 || st.mode === 8 || ch.boss || ch.strict || (st.custom && st.custom.strict)) return null;
+  if(st.mode === 3 || st.mode === 8 || ch.boss || ch.strict || (st.custom && (st.custom.strict || st.custom.typo === false))) return null;
   if(ch.game === "Syntax Scramble" && ch.k === "w") return null;
   const a = nrm(answer, ch, false).split(" ").filter(Boolean);
   if(!a.length) return null;

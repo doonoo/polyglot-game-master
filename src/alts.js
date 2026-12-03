@@ -123,6 +123,7 @@ const ALT_TXT = {
 gradeLocal = wrap("gradeLocal", "alts", gradeLocal, orig => function(st, ch, answer, force){
   const res = orig(st, ch, answer, force);
   if(answer === null || answer === undefined || !altOk(st, ch)) return res;
+  if(st && st.mode === 9 && st.custom && st.custom.alts === false) return res;   // Sandbox: also-right answers off
   const vars = variantsOf(ch);
   // "My answer was right": remember it for this question (only for the live turn, not a preview)
   if(force && res && res.correct && typeof answer === "string" && answer.trim()){

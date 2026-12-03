@@ -86,6 +86,82 @@ const click = sel => { const b = d.querySelector(sel); if(!b) return false; b.cl
     click(`#customBody [data-ptnone]`);
     if(Object.values(C.curCfg().pts || {}).flat().length) fail(target, "None of A1");
   }
+  // ---------- sandbox rules ----------
+  P.setup.target = "Spanish"; P.setup.native = "English"; $("targetSel").value = "Spanish";
+  P.profile.custom = null; w.__pickMode(9);
+  for(const sel of ['[data-cs="answer"]', '[data-cs="order"]', '[data-cs="len"]', '[data-credo]', '[data-ctime]', '[data-cb="typo"]', '[data-cb="alts"]', '[data-cb="lessons"]', '[data-cb="tips"]'])
+    if(!d.querySelector("#customBody " + sel)) fail("sandbox control missing", sel);
+  const setSel = (sel, v) => { const e = d.querySelector("#customBody " + sel); if(!e) return; if(e.type === "checkbox") e.checked = v; else e.value = v; e.dispatchEvent(new w.Event("change", {bubbles:true})); };
+  setSel('[data-ctime]', "c:blitz");
+  if(C.curCfg().clock !== "blitz" || C.curCfg().timer) fail("timer select did not set clock style");
+  setSel('[data-ctime]', "t:20");
+  if(C.curCfg().clock !== "off" || C.curCfg().timer !== 20) fail("timer select did not set seconds");
+  setSel('[data-credo]', "0");
+  if(C.curCfg().review) fail("misses never come back not applied");
+  setSel('[data-credo]', "0.6");
+  if(!C.curCfg().review || C.curCfg().redo !== 0.6) fail("misses often not applied");
+
+  const MCG = new Set(["Quick Pick", "Meaning Match", "Right or Wrong", "Spot the Mistake", "Gap Fill", "Order Up", "Meaning Check", "Number Pick", "Number Match", "Who's Doing It?", "Tense Detective"]);
+  const run = (patch, each, turns = 30) => {
+    const c = C.curCfg(); Object.assign(c, {rounds:turns, hearts:0, timer:0, clock:"off", pts:{}, levels:["A1", "A2"]}, patch); P.profile.custom = c;
+    $("startBtn").click();
+    for(let turn = 0; turn < turns + 10 && P.S.status === "playing"; turn++){ each(P.S.current.challenge, P.S.current.plan, turn); answer(turn % 3 !== 2); }
+  };
+  // answer style
+  let tapped = 0, typed = 0;
+  run({answer:"type"}, ch => { if(Array.isArray(ch.opts) && !MCG.has(ch.game) && ch.k !== "p" && ch.dvar !== "gap" && ch.game !== "Word Duel" && d.querySelector("#tiles.mc")) tapped++; });
+  if(tapped) fail("answer style type still showed options", tapped);
+  tapped = 0; let tot = 0;
+  run({answer:"mc"}, ch => { if(ch.k === "p" || MCG.has(ch.game)) return; tot++; if(Array.isArray(ch.opts) && d.querySelector("#tiles.mc")) tapped++; });
+  if(tapped < tot * 0.6) fail("answer style mc: few option rounds", tapped, tot);
+  tapped = 0; typed = 0;
+  run({answer:"mix"}, ch => { if(ch.k === "p" || MCG.has(ch.game)) return; if(Array.isArray(ch.opts) && d.querySelector("#tiles.mc")) tapped++; else typed++; }, 40);
+  if(!tapped || !typed) fail("answer style mixed not mixed", tapped, typed);
+  // course order: grammar lessons of A1 in order
+  const order = [];
+  run({order:"course", sources:{g:true, t:false, f:false, verbs:false, tricky:false, numbers:false, vocab:false}, review:false, levels:["A1"]}, (ch, pl) => order.push(pl.idx), 8);
+  if(order.some((x, i) => i && x <= order[i - 1])) fail("course order not ascending", order.join(","));
+  // sentence length
+  let shortOk = 0, shortN = 0;
+  run({len:"short", sources:{g:true, t:true, f:true, verbs:false, tricky:false, numbers:false, vocab:false}, games:{"Classic Mine":true}}, ch => { if(ch.k === "p") return; shortN++; if(C.cWords(ch) <= 6) shortOk++; if(ch.game === "Classic Mine" && String(P.variantsOf(ch)[0]).split(/\s+/).length > 7) fail("short run gave a long Classic Mine", P.variantsOf(ch)[0]); });
+  if(shortOk < shortN * 0.85) fail("short sentences", shortOk, shortN);
+  let longOk = 0, longN = 0;
+  run({len:"long", sources:{g:true, t:true, f:true, verbs:false, tricky:false, numbers:false, vocab:false}, games:{"Classic Mine":true}, levels:["B1", "B2"]}, ch => { if(ch.k === "p") return; longN++; if(C.cWords(ch) >= 7) longOk++; else if(process.env.DBG) console.log("SHORT", ch.game, ch.target, JSON.stringify(ch.acc)); });
+  if(longOk < longN * 0.85) fail("long sentences", longOk, longN);
+  // lessons off, hint button off, grammar tips off
+  let lessonShown = 0, hint = 0, tips = 0;
+  run({lessons:false, hints:false, tips:false}, ch => { if(ch.hint) hint++; const lc = $("lessonCard"); if(lc && !lc.hidden && lc.querySelector(".lw, .words li")) lessonShown++; });
+  if(hint) fail("hint button off but hints present", hint);
+  run({tips:false}, () => { if(d.querySelector(".fbtips")) tips++; });
+  if(tips) fail("grammar tips off but shown", tips);
+  let tipsOn = 0;
+  run({tips:true}, () => { if(d.querySelector(".fbtips")) tipsOn++; }, 40);
+  if(!tipsOn) fail("grammar tips never shown with tips on");
+  // typo allowance and also-right answers switches reach grading
+  P.profile.custom = Object.assign(C.curCfg(), {pts:{}, rounds:5}); $("startBtn").click();
+  const S = P.S, base = Object.assign({}, S, {custom:Object.assign({}, S.custom, {typo:true, strict:false})}), off = Object.assign({}, S, {custom:Object.assign({}, S.custom, {typo:false, strict:false})});
+  let tried = 0, gotTypo = 0;
+  for(let k = 0; k < 400 && gotTypo < 3; k++){
+    if(!P.S.current){ P.profile.custom = Object.assign(C.curCfg(), {rounds:0}); $("startBtn").click(); }
+    const ch = P.S.current.challenge;
+    if(!ch.opts && ch.k !== "p"){
+      const v = String(P.variantsOf(ch)[0] || ""), words = v.split(" "), wi = words.findIndex(x => x.length >= 8 && /^[a-záéíóúñ]+$/i.test(x));
+      if(wi >= 0){
+        const wd = words[wi], i = 2, sw = wd.slice(0, i) + (wd[i] === "x" ? "z" : "x") + wd.slice(i + 1);
+        const typo = words.map((x, j) => j === wi ? sw : x).join(" ");
+        const a = P.gradeLocal(base, ch, typo, false), b = P.gradeLocal(off, ch, typo, false);
+        tried++;
+        if(a.correct && a.typo){ gotTypo++; if(b.correct) fail("typo allowance off still accepted", typo); }
+      }
+    }
+    $("giveUpBtn").click(); if(P.S.status !== "playing" || !P.S.current){ P.profile.custom = Object.assign(C.curCfg(), {rounds:0}); $("startBtn").click(); }
+  }
+  if(!gotTypo) fail("could not exercise the typo switch", tried);
+  // clock style starts with the run
+  P.profile.custom = Object.assign(C.curCfg(), {clock:"brisk", timer:0, rounds:5}); $("startBtn").click();
+  if(P.S.clock !== "brisk") fail("clock style not used", P.S.clock);
+  P.profile.custom = Object.assign(C.curCfg(), {clock:"off", timer:0});
+
   // picks are per course
   P.profile.custom = {pts:{es:["A1|nope"]}};
   if(C.customCombos(C.curCfg(), "English").some(c => c.src === "pt")) fail("picks leaked to another course");

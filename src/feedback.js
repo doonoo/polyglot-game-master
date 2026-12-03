@@ -107,7 +107,7 @@ function renderFeedback(){
     if(ns.includes(t("fbSerEstar"))){ skip.add("ser"); skip.add("estar"); }
     if(ns.length) notes = `<div class="fbnotes"><b>${esc(t("fbWhat"))}</b><ul>${ns.map(n => `<li>${esc(n)}</li>`).join("")}</ul></div>`;
   }
-  if(!j.correct && j.qgame !== "Match Madness" && j.answer){
+  if(!j.correct && j.qgame !== "Match Madness" && j.answer && !(S && S.mode === 9 && S.custom && S.custom.tips === false)){
     // a tip about the grammar this sentence uses, preferring the part you got wrong
     const already = String(j.feedback || "");
     const tips = tipsFor(j.answer, j.gaveUp ? "" : j.yours, lang, segs, skip).filter(x => !already.includes(x.slice(0, 40)));
@@ -130,7 +130,7 @@ function renderCorrection(j, box){
     const al = fbAlign(r.shown, r.fix), changed = al.ya.some(x => x.c !== "ok") || al.ba.some(x => x.c !== "ok");
     rows += `<div class="fbq"><b>${esc(t("fbSent"))}</b> ${changed ? html(al.ya) : esc(plain(r.shown))}</div>`;
     rows += `<div class="fbfix"><b>${esc(t("fbFix"))}</b> ${changed ? html(al.ba) : `<span class="dx dx-add">${esc(plain(r.fix))}</span>`}</div>`;
-    const tips = tipsFor(r.fix, r.shown, lang, al.segs, new Set());
+    const tips = S && S.mode === 9 && S.custom && S.custom.tips === false ? [] : tipsFor(r.fix, r.shown, lang, al.segs, new Set());
     if(tips.length) notes = `<div class="fbnotes fbtips"><b>💡 ${esc(t("fbTip"))}</b><ul>${tips.map(n => `<li>${esc(n)}</li>`).join("")}</ul></div>`;
   } else {
     rows += `<div class="fbq"><b>${esc(t("fbSent"))}</b> ${esc(plain(r.fix))}</div><div class="fbfix">${esc(t("fbNoFix"))}</div>`;

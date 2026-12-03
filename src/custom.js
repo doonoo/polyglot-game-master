@@ -2,8 +2,11 @@
    Build your own run: pick what to practise (grammar, topics, communication, verbs,
    tricky pairs, numbers, vocabulary), which levels, which mini-games, and the rules
    (hearts, rounds, timer, strict accents, hints, re-asking misses). Every round draws
-   one allowed combination and generates it with the engine of the matching mode. */
-MODES.push({id:9, name:"Custom Game", ico:"🎛️", color:"#7AD3C0", desc:"Build your own run."});
+   one allowed combination and generates it with the engine of the matching mode.
+   2.28: a sandbox. Also answer style (type / multiple choice / mixed), typo allowance,
+   also-right answers, lesson cards, hint button, grammar tips, the Clock styles, order
+   (shuffled or course order), how often misses come back and sentence length. */
+MODES.push({id:9, name:"Sandbox", ico:"🎛️", color:"#7AD3C0", desc:"Build your own run."});
 GAME_ICO["Odd One Out"] = GAME_ICO["Odd One Out"] || "🧩";
 
 const CSRC = [
@@ -17,7 +20,8 @@ function srcGames(src){
 }
 const ALL_CGAMES = () => [...new Set(CSRC.flatMap(srcGames))];
 const CDEF = () => ({sources:{g:true, t:true, f:true, verbs:true, tricky:true, numbers:true, vocab:true}, levels:["A1"], games:Object.fromEntries(ALL_CGAMES().map(g => [g, true])),
-  hearts:0, rounds:0, timer:0, strict:false, hints:true, review:true});
+  hearts:0, rounds:0, timer:0, strict:false, hints:true, review:true,
+  answer:"menu", typo:true, alts:true, lessons:true, tips:true, clock:"off", order:"shuffle", redo:0.35, len:"any"});
 profile.custom = null; profile.customPresets = [];
 const curCfg = () => { const d = CDEF(); const c = profile.custom || {}; return Object.assign(d, c, {sources:Object.assign(d.sources, c.sources || {}), games:Object.assign(d.games, c.games || {})}); };
 
@@ -26,6 +30,12 @@ function customVocab(tgt, lv){ return typeof XLV !== "undefined" && XLV[tgt] ? X
 /* ---------- syllabus points: jump back to chosen lessons ----------
    Stored per course in cfg.pts[code] as "lv|title" (titles survive content reshuffles). */
 const PT_ICO = {g:"📐", t:"🏷️", f:"💬"};
+// sentence length of a round: the longest of what is shown and what is accepted (judging games keep
+// the sentence in acc / target; their verdict answers like "✓ Yes" are skipped)
+function cWords(ch){
+  const wc = x => { let v = String(x || ""); try{ v = canon(v); }catch(e){} return /[✓✗]/.test(v) ? 0 : v.split(/\s+/).filter(w => /[\p{L}\p{N}_]/u.test(w)).length; };
+  return Math.max(wc(ch.target), ...(ch.acc || []).map(wc), 0);
+}
 function ptLessons(target, lv){
   const L = (COURSE[LANG_CODE[target]] || {})[lv] || [], xl = L.some(c => c.xl);
   return L.map((c, idx) => {
@@ -80,6 +90,7 @@ freshState = wrap("freshState", "custom", freshState, orig => function(o){
     st.hp = st.maxHp = cfg.hearts || 99;
     st.redo = [];
     st.syllabus = [t("m9n")]; st.done = [false];
+    st.cpos = 0;
   }
   return st;
 });
@@ -87,19 +98,29 @@ freshState = wrap("freshState", "custom", freshState, orig => function(o){
 makePlanCore = wrap("makePlanCore", "custom", makePlanCore, orig => function(st, rolls, exclude){
   if(st.mode !== 9) return orig(st, rolls, exclude);
   const cfg = st.custom;
-  if(cfg.review && st.redo && st.redo.length && (st.redo.length >= 4 || rolls.r < 0.35)){
+  const rate = typeof cfg.redo === "number" ? cfg.redo : 0.35;
+  if(cfg.review && rate > 0 && st.redo && st.redo.length && (st.redo.length >= 4 || rolls.r < rate)){
     const p = st.redo[Math.floor(rolls.s * st.redo.length)];
     return Object.assign({}, p, {redo:true});
   }
   const combos = customCombos(cfg, st.target);
   if(!combos.length) return {kind:"mix", src:"g", mode:2, lv:"A1", idx:0, game:"Classic Mine"};
-  const cb = combos[Math.floor(rolls.s * combos.length)];
+  let cb = combos[Math.floor(rolls.s * combos.length)], idx = cb.idxs[Math.floor(rolls.c * cb.idxs.length)];
+  if(cfg.order === "course"){
+    // walk the content in course order: levels A1→B2, then lesson / item order, then start over
+    const flat = [];
+    for(const lv of LEVELS) for(const c of combos) if(c.lv === lv) for(const i of c.idxs.slice().sort((a, b) => a - b)) flat.push([c, i]);
+    if(flat.length){ const f = flat[(st.cpos || 0) % flat.length]; cb = f[0]; idx = f[1]; }
+  }
   const games = cb.games.filter(g => g !== st.lastGame).length > 1 ? cb.games.filter(g => g !== st.lastGame) : cb.games;
-  return {kind:"mix", src:cb.src, mode:cb.mode, lv:cb.lv, idx:cb.idxs[Math.floor(rolls.c * cb.idxs.length)], game:games[Math.floor(rolls.g * games.length)]};
+  return {kind:"mix", src:cb.src, mode:cb.mode, lv:cb.lv, idx, game:games[Math.floor(rolls.g * games.length)], amc:rolls.g * 7 % 1 < 0.5};
 });
 
 generate = wrap("generate", "custom", generate, orig => function(st, plan){
   if(st.mode !== 9 || !plan || plan.kind !== "mix") return orig(st, plan);
+  // answer style: the outer multiple-choice layer reads st.mc after this returns
+  const ans = st.custom.answer;
+  if(ans === "type") st.mc = false; else if(ans === "mc") st.mc = true; else if(ans === "mix") st.mc = !!plan.amc;
   const m = Object.assign({}, st, {mode:plan.mode, level:plan.lv, cefr:0});
   let res;
   if(plan.mode === 5){
@@ -115,16 +136,27 @@ generate = wrap("generate", "custom", generate, orig => function(st, plan){
     }
   } else {
     m.syllabus = syllabusFor(m); m.done = m.syllabus.map(() => false);
-    res = orig(m, {kind:"syllabus", idx:Math.min(plan.idx, m.syllabus.length - 1), game:plan.game, boss:false});
+    const len = st.custom.len, sentence = plan.mode === 2 || plan.mode === 8;
+    const fits = r => { if(!len || len === "any" || !sentence || !r || !r.challenge || r.challenge.k === "p") return true;
+      const n = cWords(r.challenge);
+      return len === "short" ? n <= 6 : n >= 7; };
+    // sentence length: try other lessons / items of the same kind until one fits (then give up gracefully)
+    const pool = sentence && len && len !== "any" ? (customCombos(st.custom, st.target).find(c => c.src === plan.src && c.lv === plan.lv) || {idxs:[plan.idx]}).idxs : [plan.idx];
+    for(let k = 0; k < (pool.length > 1 ? 30 : 8); k++){
+      const idx = k ? pool[Math.floor(Math.random() * pool.length)] : plan.idx;
+      res = orig(m, {kind:"syllabus", idx:Math.min(idx, m.syllabus.length - 1), game:plan.game, boss:false});
+      if(fits(res)){ if(idx !== plan.idx) plan.idx = idx; break; }
+    }
   }
   const src = plan.src === "pt" ? {id:"g", ico:"📍"} : (CSRC.find(s => s.id === plan.src) || CSRC[0]);
   if(res && res.lesson) res.lesson = Object.assign({}, res.lesson, {title:src.ico + " " + plan.lv + " · " + (res.lesson.title || t("cs_" + src.id))});
-  if(res && !st.custom.hints){
+  const lessonsOn = st.custom.lessons !== false;
+  if(res && !lessonsOn){
     if(res.lesson) res.lesson = Object.assign({}, res.lesson, {words:[], body:t("cNoHints")});
-    if(res.challenge) res.challenge.hint = "";
     res.spotlight = null;
   }
-  if(res && res.challenge) res.challenge.cplan = plan;
+  if(res && res.challenge && st.custom.hints === false) res.challenge.hint = "";
+  if(res && res.challenge){ res.challenge.cplan = plan; res.challenge.mcon = !!st.mc; }
   return res;
 });
 
@@ -134,6 +166,7 @@ applyResult = wrap("applyResult", "custom", applyResult, orig => function(st, co
   if(st.status !== "playing") return;
   const cfg = st.custom;
   st.level = plan && plan.lv ? plan.lv : st.level;
+  if(plan && plan.kind === "mix" && !plan.redo) st.cpos = (st.cpos || 0) + 1;
   if(plan && plan.kind === "mix"){
     const same = x => x.src === plan.src && x.lv === plan.lv && x.idx === plan.idx;
     if(!correct && cfg.review){ st.redo = (st.redo || []).filter(x => !same(x)).concat([{kind:"mix", src:plan.src, mode:plan.mode, lv:plan.lv, idx:plan.idx, game:plan.game}]).slice(-20); }
@@ -182,7 +215,7 @@ renderHud = wrap("renderHud", "custom", renderHud, orig => function(){
 let cTimer = {cur:null, end:0};
 function timerTick(){
   let el = $("hudTimer");
-  const on = S && S.mode === 9 && S.custom && S.custom.timer && S.status === "playing" && S.current && !$("game").hidden;
+  const on = S && S.mode === 9 && S.custom && S.custom.timer && (!S.custom.clock || S.custom.clock === "off") && S.status === "playing" && S.current && !$("game").hidden;
   if(!on){ if(el) el.hidden = true; cTimer.cur = null; return; }
   if(!el){ el = document.createElement("span"); el.id = "hudTimer"; el.className = "ctimer"; $("hudHearts").after(el); }
   if(cTimer.cur !== S.current){ cTimer.cur = S.current; cTimer.end = Date.now() + S.custom.timer * 1000; }
@@ -200,7 +233,10 @@ const CPRESETS = [
   {id:"talk", ico:"💬", cfg:{sources:{g:false, t:true, f:true, verbs:false, tricky:false, numbers:false, vocab:false}}},
   {id:"tricky", ico:"⚖️", cfg:{sources:{g:false, t:false, f:false, verbs:false, tricky:true, numbers:false, vocab:false}, rounds:20, strict:true}},
   {id:"speed", ico:"⏱️", cfg:{timer:15, rounds:20}},
-  {id:"hard", ico:"💀", cfg:{hearts:1, strict:true, hints:false, review:false}}
+  {id:"hard", ico:"💀", cfg:{hearts:1, strict:true, hints:false, lessons:false, tips:false, typo:false, review:false}},
+  {id:"pick", ico:"🔘", cfg:{answer:"mc", rounds:20}},
+  {id:"course", ico:"🧭", cfg:{order:"course", rounds:0}},
+  {id:"short", ico:"🐣", cfg:{len:"short", answer:"mix"}}
 ];
 function applyPreset(p){
   const d = CDEF(), c = p.cfg;
@@ -209,6 +245,7 @@ function applyPreset(p){
   if(c.games) cfg.games = Object.assign(Object.fromEntries(ALL_CGAMES().map(g => [g, false])), c.games);
   profile.custom = cfg; saveProfile(); renderCustom();
 }
+const timeVal = cfg => cfg.clock && cfg.clock !== "off" ? "c:" + cfg.clock : "t:" + (cfg.timer || 0);
 function renderCustom(){
   const el = $("customBody"); if(!el) return;
   const cfg = curCfg(), nat = LANG_CODE[setup.native] || "en";
@@ -242,12 +279,25 @@ function renderCustom(){
     <div class="chips">${ALL_CGAMES().map(g => chip(cfg.games[g] && usable.has(g), `data-cg="${esc(g)}"`, (GAME_ICO[g] || "🎮") + " " + esc(gameLabel(g)), !usable.has(g))).join("")}</div>
     <h3>${esc(t("cRules"))}</h3>
     <div class="crules">
-      <label>❤️ ${esc(t("cHeartsL"))} ${opt("hearts", [0, 5, 3, 1], v => v ? String(v) : t("cUnlimited"))}</label>
-      <label>🔁 ${esc(t("cRoundsL"))} ${opt("rounds", [0, 10, 20, 50], v => v ? String(v) : t("cEndless"))}</label>
-      <label>⏱️ ${esc(t("cTimerL"))} ${opt("timer", [0, 30, 15, 10], v => v ? t("cSecs", {n:v}) : t("cOff"))}</label>
+      <label>❤️ ${esc(t("cHeartsL"))} ${opt("hearts", [0, 10, 5, 3, 1], v => v ? String(v) : t("cUnlimited"))}</label>
+      <label>🔁 ${esc(t("cRoundsL"))} ${opt("rounds", [0, 5, 10, 15, 20, 30, 50, 100], v => v ? String(v) : t("cEndless"))}</label>
+      <label>⏱️ ${esc(t("cTimerL"))} <select data-ctime="1">${[["t:0", t("cOff")], ...[60, 30, 20, 15, 10, 5].map(v => ["t:" + v, t("cPerQ", {n:v})]), ...["relax", "brisk", "blitz", "attack"].map(c => ["c:" + c, CK_ICO[c] + " " + t("ck_" + c)])].map(([v, l]) => `<option value="${v}" ${timeVal(cfg) === v ? "selected" : ""}>${esc(l)}</option>`).join("")}</select></label>
+      <label>🧭 ${esc(t("cOrderL"))} <select data-cs="order">${["shuffle", "course"].map(v => `<option value="${v}" ${cfg.order === v ? "selected" : ""}>${esc(t("cOrd_" + v))}</option>`).join("")}</select></label>
+      <label>📏 ${esc(t("cLenL"))} <select data-cs="len">${["any", "short", "long"].map(v => `<option value="${v}" ${cfg.len === v ? "selected" : ""}>${esc(t("cLen_" + v))}</option>`).join("")}</select></label>
+      <label>♻️ ${esc(t("cRedoL"))} <select data-credo="1">${[0, 0.2, 0.35, 0.6].map(v => `<option value="${v}" ${(cfg.review ? cfg.redo : 0) === v ? "selected" : ""}>${esc(t("cRedo_" + String(v).replace(".", "")))}</option>`).join("")}</select></label>
+    </div>
+    <h3>${esc(t("cAnswersH"))}</h3>
+    <div class="crules">
+      <label>✍️ ${esc(t("cAnsL"))} <select data-cs="answer">${["menu", "type", "mc", "mix"].map(v => `<option value="${v}" ${cfg.answer === v ? "selected" : ""}>${esc(t("cAns_" + v))}</option>`).join("")}</select></label>
       <label class="ctog"><input type="checkbox" data-cb="strict" ${cfg.strict ? "checked" : ""}> ${esc(t("cStrict"))}</label>
-      <label class="ctog"><input type="checkbox" data-cb="hints" ${cfg.hints ? "checked" : ""}> ${esc(t("cHints"))}</label>
-      <label class="ctog"><input type="checkbox" data-cb="review" ${cfg.review ? "checked" : ""}> ${esc(t("cReview"))}</label>
+      <label class="ctog"><input type="checkbox" data-cb="typo" ${cfg.typo !== false ? "checked" : ""} ${cfg.strict ? "disabled" : ""}> ${esc(t("cTypo"))}</label>
+      <label class="ctog"><input type="checkbox" data-cb="alts" ${cfg.alts !== false ? "checked" : ""}> ${esc(t("cAlts"))}</label>
+    </div>
+    <h3>${esc(t("cHelpH"))}</h3>
+    <div class="crules">
+      <label class="ctog"><input type="checkbox" data-cb="lessons" ${cfg.lessons !== false ? "checked" : ""}> ${esc(t("cLessons"))}</label>
+      <label class="ctog"><input type="checkbox" data-cb="hints" ${cfg.hints ? "checked" : ""}> ${esc(t("cHintBtn"))}</label>
+      <label class="ctog"><input type="checkbox" data-cb="tips" ${cfg.tips !== false ? "checked" : ""}> ${esc(t("cTips"))}</label>
     </div>
     <p class="note ${combos.length ? "" : "warn"}">${esc(combos.length ? (pts.length ? t("cPtsSum", {g:ALL_CGAMES().filter(g => cfg.games[g] && usable.has(g)).length, n:pts.length}) : t("cSummary", {g:ALL_CGAMES().filter(g => cfg.games[g] && usable.has(g)).length, s:CSRC.filter(s => cfg.sources[s.id]).length, l:cfg.levels.join(", ")})) : t("cEmpty"))}</p>
     <div class="csave"><input type="text" id="cNameIn" maxlength="24" placeholder="${esc(t("cMine", {n:(profile.customPresets || []).length + 1}))}" aria-label="${esc(t("cName"))}"><button type="button" class="ghost" id="cSave">💾 ${esc(t("cSave"))}</button></div>
@@ -289,6 +339,9 @@ $("customBody").addEventListener("toggle", e => { if(e.target.id === "cPts") ptO
 $("customBody").addEventListener("change", e => {
   const s = e.target;
   if(s.dataset.ck) customSet(c => { c[s.dataset.ck] = +s.value; });
+  else if(s.dataset.cs) customSet(c => { c[s.dataset.cs] = s.value; });
+  else if(s.dataset.credo) customSet(c => { const v = +s.value; c.review = v > 0; if(v > 0) c.redo = v; });
+  else if(s.dataset.ctime) customSet(c => { const [k, v] = s.value.split(":"); if(k === "c"){ c.clock = v; c.timer = 0; } else { c.clock = "off"; c.timer = +v; } });
   else if(s.dataset.cb) customSet(c => { c[s.dataset.cb] = s.checked; });
 });
 // block Start when nothing can be generated
@@ -318,4 +371,4 @@ renderMenu = wrap("renderMenu", "custom", renderMenu, orig => function(){
 #customBody .chip:disabled{opacity:.45 !important;cursor:not-allowed}`;
   document.head.appendChild(css);
 })();
-if(window.__PGM_TEST) window.__custom = {customCombos, ptLessons, ptKey, ptFind, curCfg};
+if(window.__PGM_TEST) window.__custom = {cWords, customCombos, ptLessons, ptKey, ptFind, curCfg};

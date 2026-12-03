@@ -55,7 +55,7 @@ document.addEventListener("click", e => { if(e.target.closest("[data-mode]")) se
 /* ---------- Every new run carries the chosen clock ---------- */
 freshState = wrap("freshState", "timer", freshState, orig => function(o){
   const st = orig(o);
-  st.clock = o.mode === 9 ? "off" : (CLOCKS.includes(profile.clock) ? profile.clock : "off");
+  st.clock = o.mode === 9 ? (profile.custom && CLOCKS.includes(profile.custom.clock) ? profile.custom.clock : "off") : (CLOCKS.includes(profile.clock) ? profile.clock : "off");
   if(st.clock === "attack") st.atk = {left:ATK_START};
   return st;
 });

@@ -179,7 +179,7 @@ generate = wrap("generate", "mc", generate, orig => function(st){
 });
 
 /* ---------- playing: options instead of the text box ---------- */
-const mcLive = () => { const ch = S && S.current && S.current.challenge; return !!(ch && Array.isArray(ch.opts) && ch.game !== "Word Duel" && (S.mc || MCG.has(ch.game) || ch.dvar === "gap")); };
+const mcLive = () => { const ch = S && S.current && S.current.challenge; return !!(ch && Array.isArray(ch.opts) && ch.game !== "Word Duel" && (S.mc || ch.mcon || MCG.has(ch.game) || ch.dvar === "gap")); };
 tileItems = wrap("tileItems", "mc", tileItems, orig => function(ch){
   if(ch && S && S.current && ch === S.current.challenge && mcLive()) return {mode:"pick", items:ch.opts, keepScreen:true, mc:true};
   return orig.apply(this, arguments);
