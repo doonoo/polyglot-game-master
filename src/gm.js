@@ -352,13 +352,33 @@ const cap = s => s.charAt(0).toLocaleUpperCase() + s.slice(1);
 const intTip = c => c.step === 10 && c.b === 100 ? "tens" : c.b <= 20 ? "small" : c.b >= 1000 ? "big" : "int";
 // Build one generated number challenge: {game, target, acc, tip}
 function numChallenge(c, tgt, lastGame, plain){
+  const q = numChallenge0(c, tgt, lastGame, plain);
+  try{ if(q && !q.mean) q.mean = numMean(q, c, tgt); }catch(e){}
+  return q;
+}
+/* what a number answer means, written in the player's own language (es course → English, en course → Spanish) */
+function numMean(q, c, tgt){
+  const o = tgt === "es" ? "en" : "es", N = o === "es" ? esNum : enNum, T = String(q.target);
+  let m;
+  if(q.mean) return q.mean;
+  if(c.ty === "time" && (m = T.match(/^(\d+):(\d+)$/))) return (o === "es" ? esTime : enTime)(+m[1], +m[2], +m[1] > 12)[0];
+  if(c.ty === "frac"){ const f = FRACS.find(x => x[0] === T); return f ? first(f[o === "es" ? 2 : 1]) : ""; }
+  if(c.ty === "ord"){ const n = parseInt(T, 10); return o === "en" ? enOrd(n) : (ES_O[n] ? ES_O[n][0] : n + ".º"); }
+  if(c.ty === "year"){ const y = parseInt(T, 10); return o === "en" ? enYear(y)[0] : esNum(y); }
+  if(c.ty === "pct" && (m = T.match(/^(\d+)(?:\.(\d))?%$/))) return o === "en" ? (m[2] ? `${enNum(+m[1])} point ${enNum(+m[2])} percent` : `${enNum(+m[1])} percent`) : (m[2] ? `${esNum(+m[1])} coma ${esNum(+m[2])} por ciento` : `${esNum(+m[1])} por ciento`);
+  if(c.ty === "dec" && (m = T.match(/^(\d+)\.(\d)$/))) return o === "en" ? `${enNum(+m[1])} point ${enNum(+m[2])}` : `${esNum(+m[1])} coma ${esNum(+m[2])}`;
+  if((m = T.match(/^\$([\d,]+)(?:\.(\d\d))?$/))) return (o === "es" ? esPrice : enPrice)(+m[1].replace(/,/g, ""), m[2] ? +m[2] : 0)[0];
+  if(/^[\d,]+$/.test(T)) return N(+T.replace(/,/g, ""));
+  return "";
+}
+function numChallenge0(c, tgt, lastGame, plain){
   const W = tgt === "es" ? esNum : enNum;
   switch(c.ty){
     case "int": {
       const n = c.step ? rnd(c.a / c.step, c.b / c.step) * c.step : rnd(c.a, c.b);
       if(!plain && c.b <= 100 && lastGame === "Digit Dictation" && n >= 2){
         const x = rnd(1, n - 1);
-        return {game:"Linguistic Math", target:`${W(x)} ${OPW[tgt]["+"]} ${W(n - x)}`, acc:[W(n)], tip:intTip(c)};
+        return {game:"Linguistic Math", target:`${W(x)} ${OPW[tgt]["+"]} ${W(n - x)}`, acc:[W(n)], tip:intTip(c), mean:`${x} + ${n - x} = ${fmt(n)}`};
       }
       return {game: !plain && c.b > 100 && lastGame === "Digit Dictation" ? "Real-World Numbers" : "Digit Dictation", target:fmt(n), acc:[W(n)], tip:intTip(c)};
     }
@@ -368,7 +388,7 @@ function numChallenge(c, tgt, lastGame, plain){
       else if(op === "-"){ x = rnd(0, c.b); y = rnd(0, x); r = x - y; }
       else if(op === "x"){ x = rnd(2, 12); y = rnd(2, 12); r = x * y; }
       else { y = rnd(2, 12); r = rnd(2, 12); x = y * r; }
-      return {game:"Linguistic Math", target:`${W(x)} ${OPW[tgt][op]} ${W(y)}`, acc:[W(r)], tip:"math"};
+      return {game:"Linguistic Math", target:`${W(x)} ${OPW[tgt][op]} ${W(y)}`, acc:[W(r)], tip:"math", mean:`${x} ${{"+":"+","-":"−","x":"×","/":"÷"}[op]} ${y} = ${r}`};
     }
     case "time": {
       let h = rnd(1, 12), m = 0;
@@ -391,7 +411,7 @@ function numChallenge(c, tgt, lastGame, plain){
         ans = pay - total;
         text += tgt === "es" ? `Pagas con $${pay}. ¿Cuánto es el cambio?` : `You pay with $${pay}. How much change do you get?`;
       } else text += tgt === "es" ? "¿Cuánto es en total?" : "How much is it in total?";
-      return {game:"Price Check", target:text, acc:(tgt === "es" ? esPrice : enPrice)(ans, 0), tip:"shop"};
+      return {game:"Price Check", target:text, acc:(tgt === "es" ? esPrice : enPrice)(ans, 0), tip:"shop", mean:"$" + fmt(ans) + " = " + (tgt === "es" ? enPrice : esPrice)(ans, 0)[0]};
     }
     case "year": { const y = rnd(c.a, c.b); return {game:"Real-World Numbers", target:String(y), acc: tgt === "es" ? [esNum(y)] : enYear(y), tip:"year"}; }
     case "ord": {
@@ -533,7 +553,7 @@ function genSentence(st, plan, c, review, res){
     else { const notLast = pool.filter(x => x.g !== st.lastGame); if(notLast.length) pool = notLast; }
   }
   const sel = pick(pool), it = sel.it, N = canon(it[0]), T = canon(it[1]);
-  const ch = {game:sel.g, al:tgt, k:"s", acc:[it[1]], answerKey:T, hint:"", tests:c.t, speak:"", cw:(c.w || []).slice(0, 6), why: c.island ? `**${T}** = ${N}` : c.b};
+  const ch = {game:sel.g, al:tgt, k:"s", acc:[it[1]], answerKey:T, hint:"", tests:c.t, speak:"", cw:(c.w || []).slice(0, 6), why: c.island ? `**${T}** = ${N}` : c.b, mean:sel.g === "Reverse Mine" ? T : N};
   let task;
   if(sel.g === "Classic Mine"){ task = L.tMine(LN[nat][st.target]); ch.target = N; ch.hint = L.hStart(T.split(" ")[0].replace(/^[¿¡]/, ""), T.split(" ").length); }
   else if(sel.g === "Reverse Mine"){ task = L.tRev(LN[nat][st.native]); ch.target = T; ch.acc = [it[0]]; ch.al = nat; ch.answerKey = N; ch.cw = []; }
@@ -563,7 +583,7 @@ function genNumber(st, plan, c, review, res){
   // Digit Dictation and Real-World Numbers are both "write it in words", so swap labels to avoid back-to-back repeats
   if(q.game === st.lastGame && (q.game === "Real-World Numbers" || q.game === "Digit Dictation") && c.ty !== "price") q.game = q.game === "Digit Dictation" ? "Real-World Numbers" : "Digit Dictation";
   const taskBy = {"Digit Dictation":L.nDD, "Linguistic Math":L.nLM, "Real-World Numbers":L.nRW, "Clock Watcher":L.nCW, "Price Check":L.nPC};
-  const ch = {game:q.game, target:q.target, al:tgt, k:"n", nn:true, acc:q.acc, answerKey:q.acc[0], tests:c[nat], speak:"", cw:[], why:NTIP[tgt][q.tip],
+  const ch = {game:q.game, target:q.target, al:tgt, k:"n", nn:true, acc:q.acc, answerKey:q.acc[0], tests:c[nat], speak:"", cw:[], why:NTIP[tgt][q.tip], mean:q.mean || "",
     hint: plan.boss ? "" : L.hStart(q.acc[0].split(" ")[0], q.acc[0].split(" ").length)};
   Object.assign(ch, bossWrap(L, plan, taskBy[q.game](T)));
   let words = [];
@@ -621,7 +641,7 @@ function genVocab(st, plan){
   if(known.length >= 3) games.push("Match Madness");
   let game = games.includes(plan.game) ? plan.game : pick(games.filter(x => x !== st.lastGame).length ? games.filter(x => x !== st.lastGame) : games);
   if(plan.boss) game = "Classic Mine";
-  const ch = {game, al:tgt, k:"w", acc:[entry[tgt]], answerKey:k, hint:"", tests:plan.swarm ? k : (plan.key || k), speak:"", cw:[], wk:k, wm:m, why:`**${k}** = ${m}`};
+  const ch = {game, al:tgt, k:"w", acc:[entry[tgt]], answerKey:k, hint:"", tests:plan.swarm ? k : (plan.key || k), speak:"", cw:[], wk:k, wm:m, why:`**${k}** = ${m}`, mean:game === "Reverse Mine" ? k : m};
   let task;
   if(game === "Classic Mine"){ task = L.vMine(LN[nat][st.target]); ch.target = m; ch.hint = L.hLetter(core.charAt(0), core.length); }
   else if(game === "Reverse Mine"){ task = L.vRev(LN[nat][st.native]); ch.target = k; ch.acc = [entry[nat]]; ch.al = nat; ch.answerKey = m; }

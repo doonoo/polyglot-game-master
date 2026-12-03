@@ -4365,13 +4365,33 @@ const cap = s => s.charAt(0).toLocaleUpperCase() + s.slice(1);
 const intTip = c => c.step === 10 && c.b === 100 ? "tens" : c.b <= 20 ? "small" : c.b >= 1000 ? "big" : "int";
 // Build one generated number challenge: {game, target, acc, tip}
 function numChallenge(c, tgt, lastGame, plain){
+  const q = numChallenge0(c, tgt, lastGame, plain);
+  try{ if(q && !q.mean) q.mean = numMean(q, c, tgt); }catch(e){}
+  return q;
+}
+/* what a number answer means, written in the player's own language (es course → English, en course → Spanish) */
+function numMean(q, c, tgt){
+  const o = tgt === "es" ? "en" : "es", N = o === "es" ? esNum : enNum, T = String(q.target);
+  let m;
+  if(q.mean) return q.mean;
+  if(c.ty === "time" && (m = T.match(/^(\d+):(\d+)$/))) return (o === "es" ? esTime : enTime)(+m[1], +m[2], +m[1] > 12)[0];
+  if(c.ty === "frac"){ const f = FRACS.find(x => x[0] === T); return f ? first(f[o === "es" ? 2 : 1]) : ""; }
+  if(c.ty === "ord"){ const n = parseInt(T, 10); return o === "en" ? enOrd(n) : (ES_O[n] ? ES_O[n][0] : n + ".º"); }
+  if(c.ty === "year"){ const y = parseInt(T, 10); return o === "en" ? enYear(y)[0] : esNum(y); }
+  if(c.ty === "pct" && (m = T.match(/^(\d+)(?:\.(\d))?%$/))) return o === "en" ? (m[2] ? `${enNum(+m[1])} point ${enNum(+m[2])} percent` : `${enNum(+m[1])} percent`) : (m[2] ? `${esNum(+m[1])} coma ${esNum(+m[2])} por ciento` : `${esNum(+m[1])} por ciento`);
+  if(c.ty === "dec" && (m = T.match(/^(\d+)\.(\d)$/))) return o === "en" ? `${enNum(+m[1])} point ${enNum(+m[2])}` : `${esNum(+m[1])} coma ${esNum(+m[2])}`;
+  if((m = T.match(/^\$([\d,]+)(?:\.(\d\d))?$/))) return (o === "es" ? esPrice : enPrice)(+m[1].replace(/,/g, ""), m[2] ? +m[2] : 0)[0];
+  if(/^[\d,]+$/.test(T)) return N(+T.replace(/,/g, ""));
+  return "";
+}
+function numChallenge0(c, tgt, lastGame, plain){
   const W = tgt === "es" ? esNum : enNum;
   switch(c.ty){
     case "int": {
       const n = c.step ? rnd(c.a / c.step, c.b / c.step) * c.step : rnd(c.a, c.b);
       if(!plain && c.b <= 100 && lastGame === "Digit Dictation" && n >= 2){
         const x = rnd(1, n - 1);
-        return {game:"Linguistic Math", target:`${W(x)} ${OPW[tgt]["+"]} ${W(n - x)}`, acc:[W(n)], tip:intTip(c)};
+        return {game:"Linguistic Math", target:`${W(x)} ${OPW[tgt]["+"]} ${W(n - x)}`, acc:[W(n)], tip:intTip(c), mean:`${x} + ${n - x} = ${fmt(n)}`};
       }
       return {game: !plain && c.b > 100 && lastGame === "Digit Dictation" ? "Real-World Numbers" : "Digit Dictation", target:fmt(n), acc:[W(n)], tip:intTip(c)};
     }
@@ -4381,7 +4401,7 @@ function numChallenge(c, tgt, lastGame, plain){
       else if(op === "-"){ x = rnd(0, c.b); y = rnd(0, x); r = x - y; }
       else if(op === "x"){ x = rnd(2, 12); y = rnd(2, 12); r = x * y; }
       else { y = rnd(2, 12); r = rnd(2, 12); x = y * r; }
-      return {game:"Linguistic Math", target:`${W(x)} ${OPW[tgt][op]} ${W(y)}`, acc:[W(r)], tip:"math"};
+      return {game:"Linguistic Math", target:`${W(x)} ${OPW[tgt][op]} ${W(y)}`, acc:[W(r)], tip:"math", mean:`${x} ${{"+":"+","-":"−","x":"×","/":"÷"}[op]} ${y} = ${r}`};
     }
     case "time": {
       let h = rnd(1, 12), m = 0;
@@ -4404,7 +4424,7 @@ function numChallenge(c, tgt, lastGame, plain){
         ans = pay - total;
         text += tgt === "es" ? `Pagas con $${pay}. ¿Cuánto es el cambio?` : `You pay with $${pay}. How much change do you get?`;
       } else text += tgt === "es" ? "¿Cuánto es en total?" : "How much is it in total?";
-      return {game:"Price Check", target:text, acc:(tgt === "es" ? esPrice : enPrice)(ans, 0), tip:"shop"};
+      return {game:"Price Check", target:text, acc:(tgt === "es" ? esPrice : enPrice)(ans, 0), tip:"shop", mean:"$" + fmt(ans) + " = " + (tgt === "es" ? enPrice : esPrice)(ans, 0)[0]};
     }
     case "year": { const y = rnd(c.a, c.b); return {game:"Real-World Numbers", target:String(y), acc: tgt === "es" ? [esNum(y)] : enYear(y), tip:"year"}; }
     case "ord": {
@@ -4546,7 +4566,7 @@ function genSentence(st, plan, c, review, res){
     else { const notLast = pool.filter(x => x.g !== st.lastGame); if(notLast.length) pool = notLast; }
   }
   const sel = pick(pool), it = sel.it, N = canon(it[0]), T = canon(it[1]);
-  const ch = {game:sel.g, al:tgt, k:"s", acc:[it[1]], answerKey:T, hint:"", tests:c.t, speak:"", cw:(c.w || []).slice(0, 6), why: c.island ? `**${T}** = ${N}` : c.b};
+  const ch = {game:sel.g, al:tgt, k:"s", acc:[it[1]], answerKey:T, hint:"", tests:c.t, speak:"", cw:(c.w || []).slice(0, 6), why: c.island ? `**${T}** = ${N}` : c.b, mean:sel.g === "Reverse Mine" ? T : N};
   let task;
   if(sel.g === "Classic Mine"){ task = L.tMine(LN[nat][st.target]); ch.target = N; ch.hint = L.hStart(T.split(" ")[0].replace(/^[¿¡]/, ""), T.split(" ").length); }
   else if(sel.g === "Reverse Mine"){ task = L.tRev(LN[nat][st.native]); ch.target = T; ch.acc = [it[0]]; ch.al = nat; ch.answerKey = N; ch.cw = []; }
@@ -4576,7 +4596,7 @@ function genNumber(st, plan, c, review, res){
   // Digit Dictation and Real-World Numbers are both "write it in words", so swap labels to avoid back-to-back repeats
   if(q.game === st.lastGame && (q.game === "Real-World Numbers" || q.game === "Digit Dictation") && c.ty !== "price") q.game = q.game === "Digit Dictation" ? "Real-World Numbers" : "Digit Dictation";
   const taskBy = {"Digit Dictation":L.nDD, "Linguistic Math":L.nLM, "Real-World Numbers":L.nRW, "Clock Watcher":L.nCW, "Price Check":L.nPC};
-  const ch = {game:q.game, target:q.target, al:tgt, k:"n", nn:true, acc:q.acc, answerKey:q.acc[0], tests:c[nat], speak:"", cw:[], why:NTIP[tgt][q.tip],
+  const ch = {game:q.game, target:q.target, al:tgt, k:"n", nn:true, acc:q.acc, answerKey:q.acc[0], tests:c[nat], speak:"", cw:[], why:NTIP[tgt][q.tip], mean:q.mean || "",
     hint: plan.boss ? "" : L.hStart(q.acc[0].split(" ")[0], q.acc[0].split(" ").length)};
   Object.assign(ch, bossWrap(L, plan, taskBy[q.game](T)));
   let words = [];
@@ -4634,7 +4654,7 @@ function genVocab(st, plan){
   if(known.length >= 3) games.push("Match Madness");
   let game = games.includes(plan.game) ? plan.game : pick(games.filter(x => x !== st.lastGame).length ? games.filter(x => x !== st.lastGame) : games);
   if(plan.boss) game = "Classic Mine";
-  const ch = {game, al:tgt, k:"w", acc:[entry[tgt]], answerKey:k, hint:"", tests:plan.swarm ? k : (plan.key || k), speak:"", cw:[], wk:k, wm:m, why:`**${k}** = ${m}`};
+  const ch = {game, al:tgt, k:"w", acc:[entry[tgt]], answerKey:k, hint:"", tests:plan.swarm ? k : (plan.key || k), speak:"", cw:[], wk:k, wm:m, why:`**${k}** = ${m}`, mean:game === "Reverse Mine" ? k : m};
   let task;
   if(game === "Classic Mine"){ task = L.vMine(LN[nat][st.target]); ch.target = m; ch.hint = L.hLetter(core.charAt(0), core.length); }
   else if(game === "Reverse Mine"){ task = L.vRev(LN[nat][st.native]); ch.target = k; ch.acc = [entry[nat]]; ch.al = nat; ch.answerKey = m; }
@@ -5063,6 +5083,9 @@ function genConj(st, plan, c, review, res){
   const acc = conjAccepted(tgt, q.forms, q.p, q.pron);
   const ch = {game, al:tgt, k:"c", acc, answerKey:form, tests:c.t, speak:"", cw:[],
     why:`**${form}** · ${q.inf} · ${tName}` + (c.b ? "\n" + c.b : "")};
+  // what the answer means: the verb's meaning in the player's language, who and when
+  try{ const g = tgt === "es" ? (ESV[q.inf] || {}).en : (ENV[q.inf] || {}).es;
+    ch.mean = `${tgt === "es" ? ES_PLABEL[q.p] : q.pron} ${form} · ${q.inf}${g ? " = " + first(g) : ""} · ${tName}`; }catch(e){}
   let task;
   if(game === "Verb Forge"){
     task = L.cForge(LN[nat][st.target]);
@@ -12796,7 +12819,7 @@ function tipsFor(answer, yours, al, segs, skip){
 
 /* ===================== Clearer feedback: the question, your mistakes marked, what went wrong ===================== */
 Object.assign(I18N.en, {
-  fbQ:"Question:", fbWhat:"What went wrong", fbTip:"Grammar tip",
+  fbQ:"Question:", fbWhat:"What went wrong", fbTip:"Grammar tip", fbMean:"Meaning:",
   fbPick:"You picked:", fbSent:"The sentence:", fbFix:"✏️ Correct version:", fbNoFix:"✓ Nothing to fix: it was already correct.",
   fbLook:"“{y}” is not “{b}”. They look alike, but they are different words.",
   fbLookM:"“{y}” ({ym}) is not “{b}” ({bm}). They look alike, but they mean different things.",
@@ -12807,7 +12830,7 @@ Object.assign(I18N.en, {
   fbSerEstar:"Ser or estar: use estar for states and conditions (tired, sick, happy right now, where something is) and ser for what something is (identity, origin, job, time)."
 });
 Object.assign(I18N.es, {
-  fbQ:"Pregunta:", fbWhat:"Qué falló", fbTip:"Consejo de gramática",
+  fbQ:"Pregunta:", fbWhat:"Qué falló", fbTip:"Consejo de gramática", fbMean:"Significado:",
   fbPick:"Elegiste:", fbSent:"La frase:", fbFix:"✏️ Versión correcta:", fbNoFix:"✓ No hay nada que corregir: ya estaba bien.",
   fbLook:"«{y}» no es «{b}». Se parecen, pero son palabras distintas.",
   fbLookM:"«{y}» ({ym}) no es «{b}» ({bm}). Se parecen, pero significan cosas distintas.",
@@ -12885,10 +12908,30 @@ function fbNotes(al, segs, sameBag){
   return notes.slice(0, 4);
 }
 
+/* what the answer means, in the player's own language: a line above the answer box, so it also shows
+   on the folded phone card */
+const FB_NUMG = new Set(["Digit Dictation", "Real-World Numbers", "Linguistic Math", "Clock Watcher", "Price Check", "Number Pick", "Number Match"]);   // number rounds get no grammar tips
+const fbNorm = s => String(s || "").toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
+function fbMeanText(j){
+  if(!j || j.qgame === "Match Madness") return "";
+  let m = String(j.mean || "").trim();
+  const lang = j.qal || (S.target === "English" ? "en" : "es");
+  if(!m && j.answer && !/\s/.test(j.answer.trim())) m = fbMeaning(j.answer.trim(), lang);
+  if(!m || fbNorm(m) === fbNorm(j.answer)) return "";
+  return m;
+}
+function renderMeaning(j, box){
+  const old = box.parentNode && box.parentNode.querySelector(".fbmean"); if(old) old.remove();
+  const m = fbMeanText(j); if(!m) return;
+  const el = document.createElement("div"); el.className = "fbmean";
+  el.innerHTML = `<b>💬 ${esc(t("fbMean"))}</b> <span>${esc(m)}</span>`;
+  box.parentNode.insertBefore(el, box);
+}
 function renderFeedback(){
   const j = S && S.judgement, box = $("judgeCard").querySelector(".ans");
   if(!j || !box || box.dataset.fb === "1") return;
   box.dataset.fb = "1";
+  try{ renderMeaning(j, box); }catch(e){}
   if(j.rw && (j.rw.fix || Array.isArray(j.rw.rows))){ renderCorrection(j, box); return; }
   const q = j.question && j.qgame !== "Match Madness" ? `<div class="fbq"><b>${esc(t("fbQ"))}</b> ${esc(j.question)}</div>` : "";
   let you = j.gaveUp ? "" : `<div><b>${esc(t("you"))}</b> ${esc(j.yours)}</div>`, best = `<div><b>${esc(t("best"))}</b> ${esc(j.answer)}</div>`, notes = "";
@@ -12903,7 +12946,7 @@ function renderFeedback(){
     if(ns.includes(t("fbSerEstar"))){ skip.add("ser"); skip.add("estar"); }
     if(ns.length) notes = `<div class="fbnotes"><b>${esc(t("fbWhat"))}</b><ul>${ns.map(n => `<li>${esc(n)}</li>`).join("")}</ul></div>`;
   }
-  if(!j.correct && j.qgame !== "Match Madness" && j.answer && !(S && S.mode === 9 && S.custom && S.custom.tips === false)){
+  if(!j.correct && j.qgame !== "Match Madness" && !FB_NUMG.has(j.qgame) && j.answer && !(S && S.mode === 9 && S.custom && S.custom.tips === false)){
     // a tip about the grammar this sentence uses, preferring the part you got wrong
     const already = String(j.feedback || "");
     const tips = tipsFor(j.answer, j.gaveUp ? "" : j.yours, lang, segs, skip).filter(x => !already.includes(x.slice(0, 40)));
@@ -12937,6 +12980,14 @@ function renderCorrection(j, box){
 }
 (() => { const c = document.createElement("style"); c.textContent = ".ans .fbfix{margin-top:4px;padding:6px 8px;border-radius:10px;background:rgba(46,196,140,.10)}"; document.head.appendChild(c); })();
 renderExtras = wrap("renderExtras", "feedback", renderExtras, orig => function(fresh){ orig(fresh); renderFeedback(); });
+
+(() => {
+  const css = document.createElement("style");
+  css.textContent = `.judge .fbmean{margin:6px 0 8px;padding:6px 10px;border-radius:10px;background:rgba(255,255,255,.08);overflow-wrap:anywhere;line-height:1.35}
+.judge .fbmean b{margin-right:4px}
+.judge.jmini .fbmean{display:block;margin:4px 0 0}`;
+  document.head.appendChild(css);
+})();
 
 /* ===================== Keyboard play: everything without a mouse ===================== */
 Object.assign(I18N.en, {
@@ -13492,7 +13543,7 @@ function absorb(res, answer, rolls, prevPlan){
   if(prevPlan && res.judgement && typeof res.judgement.correct === "boolean"){
     const j = res.judgement;
     applyResult(S, j.correct, prevPlan);
-    S.judgement = {correct:j.correct, headline:String(j.headline||""), feedback:String(j.feedback||""), answer:String(j.answer||""), yours: answer, gaveUp: answer === null, al: j.al || "", question: prevCh ? String(prevCh.target || "") : "", qgame: prevCh ? String(prevCh.game || "") : "", qal: prevCh ? String(prevCh.al || "") : "", rw: j.rw || null, alt: !!j.alt};
+    S.judgement = {correct:j.correct, headline:String(j.headline||""), feedback:String(j.feedback||""), answer:String(j.answer||""), yours: answer, gaveUp: answer === null, al: j.al || "", question: prevCh ? String(prevCh.target || "") : "", qgame: prevCh ? String(prevCh.game || "") : "", qal: prevCh ? String(prevCh.al || "") : "", mean: prevCh ? String(prevCh.mean || "") : "", rw: j.rw || null, alt: !!j.alt};
     if(Array.isArray(j.struggled)){
       for(const w of j.struggled){
         if(!w || !w.w) continue;
@@ -13541,7 +13592,7 @@ function absorb(res, answer, rolls, prevPlan){
   S.current = {
     plan,
     lesson:{title:String(lesson.title||""), body:String(lesson.body||""), words:Array.isArray(lesson.words) ? lesson.words.filter(w => w && w.w).slice(0,12) : []},
-    challenge:{game:String(ch.game || (plan && plan.game) || ""), boss: plan && plan.boss ? String(ch.boss || "") : "", task:String(ch.task||""), target:String(ch.target), hint: S.mode === 3 ? "" : String(ch.hint||""), answerKey:String(ch.answerKey||""), speak:String(ch.speak||""), acc:ch.acc||[], al:ch.al||"", k:ch.k||"s", nn:!!ch.nn, why:String(ch.why||""), cw:ch.cw||[], wk:ch.wk||"", wm:ch.wm||"", pairs:Array.isArray(ch.pairs) ? ch.pairs : null, opts:Array.isArray(ch.opts) ? ch.opts : null, optm:Array.isArray(ch.optm) ? ch.optm : null, strict:!!ch.strict, double:!!ch.double, parts:Array.isArray(ch.parts) ? ch.parts : null, info:ch.info && typeof ch.info === "object" ? ch.info : null, card:ch.card && typeof ch.card === "object" ? ch.card : null, dlg:ch.dlg && typeof ch.dlg === "object" ? ch.dlg : null, dvar:String(ch.dvar||""), mcon:!!ch.mcon}
+    challenge:{game:String(ch.game || (plan && plan.game) || ""), boss: plan && plan.boss ? String(ch.boss || "") : "", task:String(ch.task||""), target:String(ch.target), hint: S.mode === 3 ? "" : String(ch.hint||""), answerKey:String(ch.answerKey||""), speak:String(ch.speak||""), acc:ch.acc||[], al:ch.al||"", k:ch.k||"s", nn:!!ch.nn, why:String(ch.why||""), cw:ch.cw||[], wk:ch.wk||"", wm:ch.wm||"", pairs:Array.isArray(ch.pairs) ? ch.pairs : null, opts:Array.isArray(ch.opts) ? ch.opts : null, optm:Array.isArray(ch.optm) ? ch.optm : null, strict:!!ch.strict, double:!!ch.double, parts:Array.isArray(ch.parts) ? ch.parts : null, info:ch.info && typeof ch.info === "object" ? ch.info : null, card:ch.card && typeof ch.card === "object" ? ch.card : null, dlg:ch.dlg && typeof ch.dlg === "object" ? ch.dlg : null, dvar:String(ch.dvar||""), mcon:!!ch.mcon, mean:String(ch.mean||"")}
   };
   S.lastGame = S.current.challenge.game;
   if(plan && plan.scene) S.recentScenes = (S.recentScenes || []).concat(plan.scene).slice(-20);
@@ -17877,13 +17928,24 @@ function xlNumQ(c, code, lastGame, plain){
 numChallenge = wrap("numChallenge", "langmodes", numChallenge, orig => function(c, tgt, lastGame, plain){
   return XLM_CODES.includes(tgt) && c && c.tip ? xlNumQ(c, tgt, lastGame, plain) : orig.apply(this, arguments);
 });
+// a number answer in French / Portuguese / Mandarin / Arabic means its English words
+function xlNumMean(q, c){
+  try{
+    const n = q.n;
+    if(typeof n !== "number") return numMean(Object.assign({}, q, {mean:""}), c, "es") || "";
+    if(c.ty === "time") return enTime(Math.floor(n / 100), n % 100, false)[0];
+    if(c.ty === "int" || c.ty === "math") return q.game === "Linguistic Math" ? `= ${fmt(n)} (${enNum(n)})` : enNum(n);
+    const cur = {fr:"euros", pt:"reais", zh:"yuan"}[q.code] || "";
+    return enNum(n) + (cur ? " " + cur : "");
+  }catch(e){ return ""; }
+}
 function xlGenNumber(st, plan, c, review, res){
   const nat = LANG_CODE[st.native], code = LANG_CODE[st.target], L = GMT[nat], T = LN[nat][st.target];
   const q = xlNumQ(c, code, st.lastGame, false);
   if(q.game === st.lastGame && (q.game === "Real-World Numbers" || q.game === "Digit Dictation") && c.ty !== "price") q.game = q.game === "Digit Dictation" ? "Real-World Numbers" : "Digit Dictation";
   const taskBy = {"Digit Dictation":L.nDD, "Linguistic Math":L.nLM, "Real-World Numbers":L.nRW, "Clock Watcher":L.nCW, "Price Check":L.nPC};
   const why = XNT[code][c.tip] || "";
-  const ch = {game:q.game, target:q.target, al:code, k:"n", nn:false, acc:q.acc, answerKey:q.acc[0], tests:c[nat], speak:"", cw:[], why,
+  const ch = {game:q.game, target:q.target, al:code, k:"n", nn:false, acc:q.acc, answerKey:q.acc[0], tests:c[nat], speak:"", cw:[], why, mean:xlNumMean(Object.assign({code}, q), c),
     hint:plan.boss || code === "zh" || code === "ar" ? "" : L.hStart(q.acc[0].split(" ")[0], q.acc[0].split(" ").length)};
   Object.assign(ch, bossWrap(L, plan, taskBy[q.game](T)));
   // Mandarin and Arabic: tap the answer from four (typing pinyin / transliteration also works)
@@ -18116,6 +18178,7 @@ function xlGenConj(st, plan, c, review, res){
   const tName = XCT[code][q.ten], form = q.forms[0];
   const acc = conjAccepted(code, q.forms, q.p, q.pron);
   const ch = {game, al:code, k:"c", acc, answerKey:form, tests:c.t, speak:"", cw:[], why:`**${form}** · ${q.inf} · ${tName}` + (c.b ? "\n" + c.b : "")};
+  try{ ch.mean = code === "ar" ? `${xlPronLabel(code, q.p)} · ${xlVerbLabel(code, q.inf)} · ${tName}` : `${xlPronLabel(code, q.p)} ${form} · ${q.inf} = ${xlVerbEn(code, q.inf) || "?"} · ${tName}`; }catch(e){}
   let task;
   if(game === "Verb Forge"){
     task = L.cForge(LN[nat][st.target]);
@@ -20615,7 +20678,7 @@ generate = wrap("generate", "dialog", generate, orig => function(st, plan){
   const rom = dlgRom(y, code), ans = dlgTx(y, code);
   const hist = sc.lines.slice(0, ys[ti]).map(l => ({w:l.w, tx:dlgTx(l, code), tr:dlgTx(l, nat), r:dlgRom(l, code)}));
   const L = GMT[nat] || GMT.en, first = ans.split(" ")[0].replace(/^[¿¡]/, "");
-  const ch = {game:"Dialogue", al:code, k:"s", acc:[String(y[code]) + (rom ? "|" + rom : "")], answerKey:ans, target:dlgTx(y, nat),
+  const ch = {game:"Dialogue", mean:dlgTx(y, nat), al:code, k:"s", acc:[String(y[code]) + (rom ? "|" + rom : "")], answerKey:ans, target:dlgTx(y, nat),
     task:t("dTask", {l:langLabel(st.target)}), hint:code === "zh" || code === "ar" ? "" : L.hStart(first, ans.split(" ").length),
     cw:[], why:"", speak:"",
     dlg:{sid:sc.id, ti, n:ys.length, hist, ico:sc.ico, t:sc.t[ui] || sc.t.en, lv:sc.lv}};

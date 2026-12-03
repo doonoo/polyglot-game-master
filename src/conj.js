@@ -371,6 +371,9 @@ function genConj(st, plan, c, review, res){
   const acc = conjAccepted(tgt, q.forms, q.p, q.pron);
   const ch = {game, al:tgt, k:"c", acc, answerKey:form, tests:c.t, speak:"", cw:[],
     why:`**${form}** · ${q.inf} · ${tName}` + (c.b ? "\n" + c.b : "")};
+  // what the answer means: the verb's meaning in the player's language, who and when
+  try{ const g = tgt === "es" ? (ESV[q.inf] || {}).en : (ENV[q.inf] || {}).es;
+    ch.mean = `${tgt === "es" ? ES_PLABEL[q.p] : q.pron} ${form} · ${q.inf}${g ? " = " + first(g) : ""} · ${tName}`; }catch(e){}
   let task;
   if(game === "Verb Forge"){
     task = L.cForge(LN[nat][st.target]);

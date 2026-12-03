@@ -1,0 +1,1 @@
+Cada tarjeta de respuesta muestra ahora qué significa la respuesta en tu idioma: frases, palabras, números (third = tercero), formas verbales (worked: work = trabajar, pasado simple) y respuestas de los diálogos. También se ve en la tarjeta plegada del móvil tras un acierto. Las rondas de números ya no muestran consejos de gramática que no vienen al caso.

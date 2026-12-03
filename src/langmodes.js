@@ -302,13 +302,24 @@ function xlNumQ(c, code, lastGame, plain){
 numChallenge = wrap("numChallenge", "langmodes", numChallenge, orig => function(c, tgt, lastGame, plain){
   return XLM_CODES.includes(tgt) && c && c.tip ? xlNumQ(c, tgt, lastGame, plain) : orig.apply(this, arguments);
 });
+// a number answer in French / Portuguese / Mandarin / Arabic means its English words
+function xlNumMean(q, c){
+  try{
+    const n = q.n;
+    if(typeof n !== "number") return numMean(Object.assign({}, q, {mean:""}), c, "es") || "";
+    if(c.ty === "time") return enTime(Math.floor(n / 100), n % 100, false)[0];
+    if(c.ty === "int" || c.ty === "math") return q.game === "Linguistic Math" ? `= ${fmt(n)} (${enNum(n)})` : enNum(n);
+    const cur = {fr:"euros", pt:"reais", zh:"yuan"}[q.code] || "";
+    return enNum(n) + (cur ? " " + cur : "");
+  }catch(e){ return ""; }
+}
 function xlGenNumber(st, plan, c, review, res){
   const nat = LANG_CODE[st.native], code = LANG_CODE[st.target], L = GMT[nat], T = LN[nat][st.target];
   const q = xlNumQ(c, code, st.lastGame, false);
   if(q.game === st.lastGame && (q.game === "Real-World Numbers" || q.game === "Digit Dictation") && c.ty !== "price") q.game = q.game === "Digit Dictation" ? "Real-World Numbers" : "Digit Dictation";
   const taskBy = {"Digit Dictation":L.nDD, "Linguistic Math":L.nLM, "Real-World Numbers":L.nRW, "Clock Watcher":L.nCW, "Price Check":L.nPC};
   const why = XNT[code][c.tip] || "";
-  const ch = {game:q.game, target:q.target, al:code, k:"n", nn:false, acc:q.acc, answerKey:q.acc[0], tests:c[nat], speak:"", cw:[], why,
+  const ch = {game:q.game, target:q.target, al:code, k:"n", nn:false, acc:q.acc, answerKey:q.acc[0], tests:c[nat], speak:"", cw:[], why, mean:xlNumMean(Object.assign({code}, q), c),
     hint:plan.boss || code === "zh" || code === "ar" ? "" : L.hStart(q.acc[0].split(" ")[0], q.acc[0].split(" ").length)};
   Object.assign(ch, bossWrap(L, plan, taskBy[q.game](T)));
   // Mandarin and Arabic: tap the answer from four (typing pinyin / transliteration also works)
@@ -541,6 +552,7 @@ function xlGenConj(st, plan, c, review, res){
   const tName = XCT[code][q.ten], form = q.forms[0];
   const acc = conjAccepted(code, q.forms, q.p, q.pron);
   const ch = {game, al:code, k:"c", acc, answerKey:form, tests:c.t, speak:"", cw:[], why:`**${form}** · ${q.inf} · ${tName}` + (c.b ? "\n" + c.b : "")};
+  try{ ch.mean = code === "ar" ? `${xlPronLabel(code, q.p)} · ${xlVerbLabel(code, q.inf)} · ${tName}` : `${xlPronLabel(code, q.p)} ${form} · ${q.inf} = ${xlVerbEn(code, q.inf) || "?"} · ${tName}`; }catch(e){}
   let task;
   if(game === "Verb Forge"){
     task = L.cForge(LN[nat][st.target]);

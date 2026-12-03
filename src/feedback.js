@@ -1,6 +1,6 @@
 /* ===================== Clearer feedback: the question, your mistakes marked, what went wrong ===================== */
 Object.assign(I18N.en, {
-  fbQ:"Question:", fbWhat:"What went wrong", fbTip:"Grammar tip",
+  fbQ:"Question:", fbWhat:"What went wrong", fbTip:"Grammar tip", fbMean:"Meaning:",
   fbPick:"You picked:", fbSent:"The sentence:", fbFix:"✏️ Correct version:", fbNoFix:"✓ Nothing to fix: it was already correct.",
   fbLook:"“{y}” is not “{b}”. They look alike, but they are different words.",
   fbLookM:"“{y}” ({ym}) is not “{b}” ({bm}). They look alike, but they mean different things.",
@@ -11,7 +11,7 @@ Object.assign(I18N.en, {
   fbSerEstar:"Ser or estar: use estar for states and conditions (tired, sick, happy right now, where something is) and ser for what something is (identity, origin, job, time)."
 });
 Object.assign(I18N.es, {
-  fbQ:"Pregunta:", fbWhat:"Qué falló", fbTip:"Consejo de gramática",
+  fbQ:"Pregunta:", fbWhat:"Qué falló", fbTip:"Consejo de gramática", fbMean:"Significado:",
   fbPick:"Elegiste:", fbSent:"La frase:", fbFix:"✏️ Versión correcta:", fbNoFix:"✓ No hay nada que corregir: ya estaba bien.",
   fbLook:"«{y}» no es «{b}». Se parecen, pero son palabras distintas.",
   fbLookM:"«{y}» ({ym}) no es «{b}» ({bm}). Se parecen, pero significan cosas distintas.",
@@ -89,10 +89,30 @@ function fbNotes(al, segs, sameBag){
   return notes.slice(0, 4);
 }
 
+/* what the answer means, in the player's own language: a line above the answer box, so it also shows
+   on the folded phone card */
+const FB_NUMG = new Set(["Digit Dictation", "Real-World Numbers", "Linguistic Math", "Clock Watcher", "Price Check", "Number Pick", "Number Match"]);   // number rounds get no grammar tips
+const fbNorm = s => String(s || "").toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
+function fbMeanText(j){
+  if(!j || j.qgame === "Match Madness") return "";
+  let m = String(j.mean || "").trim();
+  const lang = j.qal || (S.target === "English" ? "en" : "es");
+  if(!m && j.answer && !/\s/.test(j.answer.trim())) m = fbMeaning(j.answer.trim(), lang);
+  if(!m || fbNorm(m) === fbNorm(j.answer)) return "";
+  return m;
+}
+function renderMeaning(j, box){
+  const old = box.parentNode && box.parentNode.querySelector(".fbmean"); if(old) old.remove();
+  const m = fbMeanText(j); if(!m) return;
+  const el = document.createElement("div"); el.className = "fbmean";
+  el.innerHTML = `<b>💬 ${esc(t("fbMean"))}</b> <span>${esc(m)}</span>`;
+  box.parentNode.insertBefore(el, box);
+}
 function renderFeedback(){
   const j = S && S.judgement, box = $("judgeCard").querySelector(".ans");
   if(!j || !box || box.dataset.fb === "1") return;
   box.dataset.fb = "1";
+  try{ renderMeaning(j, box); }catch(e){}
   if(j.rw && (j.rw.fix || Array.isArray(j.rw.rows))){ renderCorrection(j, box); return; }
   const q = j.question && j.qgame !== "Match Madness" ? `<div class="fbq"><b>${esc(t("fbQ"))}</b> ${esc(j.question)}</div>` : "";
   let you = j.gaveUp ? "" : `<div><b>${esc(t("you"))}</b> ${esc(j.yours)}</div>`, best = `<div><b>${esc(t("best"))}</b> ${esc(j.answer)}</div>`, notes = "";
@@ -107,7 +127,7 @@ function renderFeedback(){
     if(ns.includes(t("fbSerEstar"))){ skip.add("ser"); skip.add("estar"); }
     if(ns.length) notes = `<div class="fbnotes"><b>${esc(t("fbWhat"))}</b><ul>${ns.map(n => `<li>${esc(n)}</li>`).join("")}</ul></div>`;
   }
-  if(!j.correct && j.qgame !== "Match Madness" && j.answer && !(S && S.mode === 9 && S.custom && S.custom.tips === false)){
+  if(!j.correct && j.qgame !== "Match Madness" && !FB_NUMG.has(j.qgame) && j.answer && !(S && S.mode === 9 && S.custom && S.custom.tips === false)){
     // a tip about the grammar this sentence uses, preferring the part you got wrong
     const already = String(j.feedback || "");
     const tips = tipsFor(j.answer, j.gaveUp ? "" : j.yours, lang, segs, skip).filter(x => !already.includes(x.slice(0, 40)));
@@ -141,3 +161,11 @@ function renderCorrection(j, box){
 }
 (() => { const c = document.createElement("style"); c.textContent = ".ans .fbfix{margin-top:4px;padding:6px 8px;border-radius:10px;background:rgba(46,196,140,.10)}"; document.head.appendChild(c); })();
 renderExtras = wrap("renderExtras", "feedback", renderExtras, orig => function(fresh){ orig(fresh); renderFeedback(); });
+
+(() => {
+  const css = document.createElement("style");
+  css.textContent = `.judge .fbmean{margin:6px 0 8px;padding:6px 10px;border-radius:10px;background:rgba(255,255,255,.08);overflow-wrap:anywhere;line-height:1.35}
+.judge .fbmean b{margin-right:4px}
+.judge.jmini .fbmean{display:block;margin:4px 0 0}`;
+  document.head.appendChild(css);
+})();

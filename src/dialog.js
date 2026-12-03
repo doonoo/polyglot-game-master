@@ -63,7 +63,7 @@ generate = wrap("generate", "dialog", generate, orig => function(st, plan){
   const rom = dlgRom(y, code), ans = dlgTx(y, code);
   const hist = sc.lines.slice(0, ys[ti]).map(l => ({w:l.w, tx:dlgTx(l, code), tr:dlgTx(l, nat), r:dlgRom(l, code)}));
   const L = GMT[nat] || GMT.en, first = ans.split(" ")[0].replace(/^[¿¡]/, "");
-  const ch = {game:"Dialogue", al:code, k:"s", acc:[String(y[code]) + (rom ? "|" + rom : "")], answerKey:ans, target:dlgTx(y, nat),
+  const ch = {game:"Dialogue", mean:dlgTx(y, nat), al:code, k:"s", acc:[String(y[code]) + (rom ? "|" + rom : "")], answerKey:ans, target:dlgTx(y, nat),
     task:t("dTask", {l:langLabel(st.target)}), hint:code === "zh" || code === "ar" ? "" : L.hStart(first, ans.split(" ").length),
     cw:[], why:"", speak:"",
     dlg:{sid:sc.id, ti, n:ys.length, hist, ico:sc.ico, t:sc.t[ui] || sc.t.en, lv:sc.lv}};

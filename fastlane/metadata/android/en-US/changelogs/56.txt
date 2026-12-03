@@ -1,0 +1,1 @@
+Every answer card now shows what the answer means in your own language: sentences, words, numbers (tercero = third, 13 + 3 = 16), verb forms (bailó: bailar = to dance, preterite) and dialogue replies. It also shows on the folded phone card after a right answer. Number rounds no longer show unrelated grammar tips.
