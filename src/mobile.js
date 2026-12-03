@@ -99,7 +99,7 @@ renderGame = wrap("renderGame", "mobile", renderGame, orig => function(fresh){
       const key = (c.lesson.title || "") + "|" + (c.lesson.body || "").slice(0, 80);
       const timed = mobTimed();
       if(fresh){ lessonNew = !timed && key !== mobLastLesson && !(c.plan && c.plan.kind === "srs"); mobLastLesson = key; lc.dataset.mobOpen = lessonNew ? "1" : ""; }
-      const mini = lc.dataset.mobOpen !== "1";
+      const mini = lc.dataset.mobOpen !== "1" && !$("islGate");   // an island study gate keeps the lesson open (its Hide button is the way on)
       lc.classList.toggle("lmini", mini);
       const h = lc.querySelector(".in h3");
       if(h && !lc.querySelector(".mobtog")){

@@ -47,6 +47,8 @@ function islandGate(fresh){
   b.id = "islGate"; b.className = "islgate";
   b.innerHTML = `<button class="primary" id="islHide">🙈 ${esc(t("islHide"))}</button><p class="note">${esc(t("islHideNote"))}</p>`;
   $("lessonCard").querySelector(".in").appendChild(b);
+  // the phone layout folds lessons it has seen; a folded card would hide the Hide button and leave no way on
+  const lc = $("lessonCard"); lc.dataset.mobOpen = "1"; lc.classList.remove("lmini"); lc.hidden = false;
 }
 renderExtras = wrap("renderExtras", "island", renderExtras, orig => function(fresh){ orig(fresh); islandGate(fresh); });
 $("lessonCard").addEventListener("click", e => {

@@ -1,0 +1,1 @@
+Fix: in Island Hopper on a phone, tapping Continue on a new-phrase turn could show only the last answer card and the phrase, with no question and no answer bar. The phrase card now stays open with its Hide the phrase button, so you can always go on.

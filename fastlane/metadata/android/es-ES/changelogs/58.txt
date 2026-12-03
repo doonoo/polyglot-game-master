@@ -1,0 +1,1 @@
+Corrección: en Isla a isla en el móvil, tocar Continuar en un turno de frase nueva podía mostrar solo la última respuesta y la frase, sin pregunta ni barra de respuesta. Ahora la tarjeta de la frase queda abierta con su botón Ocultar la frase, así que siempre puedes seguir.

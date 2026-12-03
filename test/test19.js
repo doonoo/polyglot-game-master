@@ -32,5 +32,29 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   }
   if(!rightSeen) fail("no right answers");
   if(!lessonsFolded) fail("lessons never folded under the clock");
+  // Island Hopper study gate: the lesson card must never fold while its "Hide the phrase" button is the only way on
+  // (2.30.1: reopening the app and tapping Continue on a teach turn left a folded card with no button and no question)
+  { w.__pickMode(6); P.setup.target = "Spanish"; P.setup.native = "English"; $("targetSel").value = "Spanish"; $("startBtn").click();
+    let gates = 0;
+    for(let k = 0; k < 60 && P.S.status === "playing" && gates < 4; k++){
+      const lc = $("lessonCard");
+      if($("islGate")){
+        gates++;
+        lc.dataset.mobOpen = ""; lc.classList.add("lmini");          // as if the lesson had been seen before (resume)
+        w.__mobRender ? w.__mobRender() : P.renderGame && P.renderGame();
+        P.S.current.studied = false; $("menuBtn") && $("menuBtn").click(); $("continueBtn").click();
+        if(!$("islGate")) fail("gate gone after Continue on a teach turn");
+        else if(lc.classList.contains("lmini") || lc.hidden) fail("island gate lesson folded or hidden: no way on");
+        if($("challengeCard").hidden && !$("islGate")) fail("question hidden with no gate");
+        $("islHide").click();
+        if($("challengeCard").hidden) fail("question still hidden after Hide");
+      }
+      const ch = P.S.current && P.S.current.challenge; if(!ch) break;
+      if(ch.k === "p") $("giveUpBtn").click();
+      else { $("answer").value = Array.isArray(ch.opts) ? ch.opts.filter(o => P.gradeLocal(P.S, ch, o, false).correct)[0] : P.variantsOf(ch)[0]; $("submitBtn").click(); }
+      const nx = $("nextBtn"); if(nx && !nx.hidden) nx.click();
+    }
+    if(!gates) fail("no island study gate seen");
+  }
   console.log(bad ? bad + " failures" : `phone layout ok: ${minis} folded answer cards, ${lessonsFolded} folded lessons`); process.exit(bad ? 1 : 0);
 })();
