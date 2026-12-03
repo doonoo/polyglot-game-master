@@ -1,0 +1,1 @@
+Juego personalizado: nuevo "Saltar a puntos del temario". Elige cualquier lección del curso, de cualquier nivel, y juega una partida solo con esas lecciones, con tus minijuegos y reglas. Lo elegido se guarda por curso, se mantiene con las opciones rápidas y los preajustes, y los botones "Todo A1" / "Nada de A1" eligen un nivel entero rápido.

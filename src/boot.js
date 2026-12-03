@@ -207,7 +207,7 @@ Object.assign(I18N.en, {
   cSummary:"{g} mini-games · {s} content types · {l}", cEmpty:"Nothing to play with this setup. Turn on at least one content type and a mini-game that fits it.",
   cSave:"Save as my preset", cName:"Name this preset", cMine:"My game {n}", cSaved:"Preset saved", cDelete:"Delete preset",
   cBest:"Best finished run: {n} correct", cRound:"Round {n} of {d}", cScore:"{c} of {n} correct", cHearts:"{hp} of {max} hearts",
-  cNoHints:"No hints in this game.", cDoneT:"Run complete", cDoneB:"{c} of {n} correct ({p}%).", cOverB:"Out of hearts after {n} rounds: {c} correct ({p}%).",
+  cNoHints:"No hints in this game.", cPts:"Jump to syllabus points", cPtsIntro:"Pick lessons from the course to go back to. While any are picked, the run uses only those lessons (content types and levels above are paused).", cPtsClear:"Clear", cPtsAll:"All of {l}", cPtsNone:"None of {l}", cPtsSum:"{g} mini-games · {n} syllabus points", cDoneT:"Run complete", cDoneB:"{c} of {n} correct ({p}%).", cOverB:"Out of hearts after {n} rounds: {c} correct ({p}%).",
 });
 Object.assign(I18N.es, {
   m9n:"Juego personalizado", m9d:"Arma tu propia partida: elige contenido, niveles, minijuegos y reglas.",
@@ -220,7 +220,7 @@ Object.assign(I18N.es, {
   cSummary:"{g} minijuegos · {s} tipos de contenido · {l}", cEmpty:"Con esta configuración no hay nada que jugar. Activa al menos un tipo de contenido y un minijuego que le corresponda.",
   cSave:"Guardar como mi preajuste", cName:"Nombre del preajuste", cMine:"Mi juego {n}", cSaved:"Preajuste guardado", cDelete:"Borrar preajuste",
   cBest:"Mejor partida terminada: {n} correctas", cRound:"Ronda {n} de {d}", cScore:"{c} de {n} correctas", cHearts:"{hp} de {max} corazones",
-  cNoHints:"Sin pistas en este juego.", cDoneT:"Partida completa", cDoneB:"{c} de {n} correctas ({p}%).", cOverB:"Sin corazones tras {n} rondas: {c} correctas ({p}%).",
+  cNoHints:"Sin pistas en este juego.", cPts:"Saltar a puntos del temario", cPtsIntro:"Elige lecciones del curso a las que volver. Mientras haya alguna elegida, la partida usa solo esas lecciones (los tipos de contenido y niveles de arriba quedan en pausa).", cPtsClear:"Borrar", cPtsAll:"Todo {l}", cPtsNone:"Nada de {l}", cPtsSum:"{g} minijuegos · {n} puntos del temario", cDoneT:"Partida completa", cDoneB:"{c} de {n} correctas ({p}%).", cOverB:"Sin corazones tras {n} rondas: {c} correctas ({p}%).",
 });
 Object.assign(GAME_ICO, {"Word Duel":"⚖️", "Echo Chamber":"🎧", "Match Madness":"🧩", "Verb Forge":"⚒️", "Time Machine":"⏳", "Slip Fixer":"🩹"});
 BADGES.push(

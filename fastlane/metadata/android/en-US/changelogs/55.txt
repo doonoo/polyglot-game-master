@@ -1,0 +1,1 @@
+Custom Game: new "Jump to syllabus points". Pick any lessons from the course, from any level, and play a run made only of those lessons with your chosen mini-games and rules. Picks are saved per course, kept by quick picks and saved presets, and "All of A1" / "None of A1" buttons make picking a whole level quick.

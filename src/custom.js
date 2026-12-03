@@ -23,9 +23,36 @@ const curCfg = () => { const d = CDEF(); const c = profile.custom || {}; return 
 
 // the word list for a level (the new languages have their own, built from the course)
 function customVocab(tgt, lv){ return typeof XLV !== "undefined" && XLV[tgt] ? XLV[tgt][lv] : VLIST[lv]; }
+/* ---------- syllabus points: jump back to chosen lessons ----------
+   Stored per course in cfg.pts[code] as "lv|title" (titles survive content reshuffles). */
+const PT_ICO = {g:"📐", t:"🏷️", f:"💬"};
+function ptLessons(target, lv){
+  const L = (COURSE[LANG_CODE[target]] || {})[lv] || [], xl = L.some(c => c.xl);
+  return L.map((c, idx) => {
+    let label = c.t;
+    if(xl && (c.k || "g") === "g"){ const bold = [...(c.b || "").matchAll(/\*\*(.+?)\*\*/g)].map(m => m[1]).slice(0, 2); if(bold.length) label += " · " + bold.join(", "); }
+    return {lv, idx, t:c.t, k:c.k || "g", label};
+  });
+}
+const ptKey = (lv, title) => lv + "|" + title;
+const ptFind = (target, key) => { const [lv, ...r] = key.split("|"), title = r.join("|"); return ptLessons(target, lv).find(x => x.t === title) || null; };
+const ptSel = (cfg, tgt) => ((cfg.pts || {})[tgt] || []).filter(k => typeof k === "string");
+let ptLv = null, ptOpen = false;
+
 // every (source, level) pair that has content and at least one chosen mini-game
 function customCombos(cfg, target){
   const tgt = LANG_CODE[target], out = [];
+  const pts = ptSel(cfg, tgt).filter(k => ptFind(target, k));
+  if(pts.length){
+    // jump back to chosen syllabus points: only those lessons, any level, games of the lesson rounds
+    const games = srcGames(CSRC[0]).filter(g => cfg.games[g]);
+    if(!games.length) return out;
+    for(const lv of LEVELS){
+      const idxs = pts.filter(k => k.split("|")[0] === lv).map(k => ptFind(target, k)).filter(Boolean).map(x => x.idx);
+      if(idxs.length) out.push({src:"pt", mode:2, lv, idxs, games});
+    }
+    return out;
+  }
   for(const s of CSRC){
     if(!cfg.sources[s.id]) continue;
     const games = srcGames(s).filter(g => cfg.games[g]);
@@ -90,7 +117,7 @@ generate = wrap("generate", "custom", generate, orig => function(st, plan){
     m.syllabus = syllabusFor(m); m.done = m.syllabus.map(() => false);
     res = orig(m, {kind:"syllabus", idx:Math.min(plan.idx, m.syllabus.length - 1), game:plan.game, boss:false});
   }
-  const src = CSRC.find(s => s.id === plan.src) || CSRC[0];
+  const src = plan.src === "pt" ? {id:"g", ico:"📍"} : (CSRC.find(s => s.id === plan.src) || CSRC[0]);
   if(res && res.lesson) res.lesson = Object.assign({}, res.lesson, {title:src.ico + " " + plan.lv + " · " + (res.lesson.title || t("cs_" + src.id))});
   if(res && !st.custom.hints){
     if(res.lesson) res.lesson = Object.assign({}, res.lesson, {words:[], body:t("cNoHints")});
@@ -177,7 +204,7 @@ const CPRESETS = [
 ];
 function applyPreset(p){
   const d = CDEF(), c = p.cfg;
-  const cfg = Object.assign(d, JSON.parse(JSON.stringify(c)), {sources:Object.assign(d.sources, c.sources || {}), levels:(profile.custom && profile.custom.levels) || d.levels});
+  const cfg = Object.assign(d, JSON.parse(JSON.stringify(c)), {sources:Object.assign(d.sources, c.sources || {}), levels:(profile.custom && profile.custom.levels) || d.levels, pts:(profile.custom && profile.custom.pts) || {}});
   if(c.onlyGame){ for(const g in cfg.games) cfg.games[g] = g === c.onlyGame; delete cfg.onlyGame; }
   if(c.games) cfg.games = Object.assign(Object.fromEntries(ALL_CGAMES().map(g => [g, false])), c.games);
   profile.custom = cfg; saveProfile(); renderCustom();
@@ -186,8 +213,20 @@ function renderCustom(){
   const el = $("customBody"); if(!el) return;
   const cfg = curCfg(), nat = LANG_CODE[setup.native] || "en";
   const chip = (on, attrs, label, dis) => `<button type="button" class="chip ${on ? "on" : ""}" ${attrs} ${dis ? "disabled" : ""} aria-pressed="${on}">${label}</button>`;
-  const usable = new Set(CSRC.filter(s => cfg.sources[s.id]).flatMap(srcGames));
+  const tgt = LANG_CODE[setup.target], pts = ptSel(cfg, tgt).filter(k => ptFind(setup.target, k)), ptSet = new Set(pts);
+  const usable = new Set(pts.length ? srcGames(CSRC[0]) : CSRC.filter(s => cfg.sources[s.id]).flatMap(srcGames));
   const combos = customCombos(cfg, setup.target);
+  const ptLevels = LEVELS.filter(l => ptLessons(setup.target, l).length);
+  if(!ptLevels.includes(ptLv)) ptLv = ptLevels.find(l => pts.some(k => k.startsWith(l + "|"))) || (ptLevels.includes(cfg.levels[0]) ? cfg.levels[0] : ptLevels[0]);
+  const ptList = ptLv ? ptLessons(setup.target, ptLv) : [];
+  const ptHtml = `<details class="cpts" id="cPts" ${ptOpen || pts.length ? "open" : ""}><summary><b>📍 ${esc(t("cPts"))}</b>${pts.length ? ` <span class="cptn">${pts.length}</span>` : ""}</summary>
+      <p class="note">${esc(t("cPtsIntro"))}</p>
+      <div class="chips">${ptLevels.map(l => { const c = pts.filter(k => k.startsWith(l + "|")).length; return chip(l === ptLv, `data-ptlv="${l}"`, l + (c ? ` · ${c}` : "")); }).join("")}
+        ${pts.length ? chip(false, `data-ptclr="1"`, "✕ " + esc(t("cPtsClear"))) : ""}</div>
+      <div class="ptbar">${chip(false, `data-ptall="1"`, "＋ " + esc(t("cPtsAll", {l:ptLv || ""})))}${chip(false, `data-ptnone="1"`, "－ " + esc(t("cPtsNone", {l:ptLv || ""})))}</div>
+      <div class="glist">${ptList.map(x => { const k = ptKey(x.lv, x.t), on = ptSet.has(k);
+        return `<button type="button" class="gl ${on ? "on" : ""}" data-ptk="${esc(k)}" aria-pressed="${on}"><span class="gck" aria-hidden="true">${on ? "✓" : "+"}</span><span class="ptn">${x.idx + 1}</span><span class="gtx">${PT_ICO[x.k] || "📐"} ${esc(x.label)}</span></button>`; }).join("")}</div>
+    </details>`;
   const opt = (k, vals, fmt) => `<select data-ck="${k}">${vals.map(v => `<option value="${v}" ${cfg[k] === v ? "selected" : ""}>${esc(fmt(v))}</option>`).join("")}</select>`;
   el.innerHTML = `
     <p class="note">${esc(t("cIntro"))}</p>
@@ -195,9 +234,10 @@ function renderCustom(){
     <div class="chips">${CPRESETS.map(p => chip(false, `data-cpre="${p.id}"`, p.ico + " " + esc(t("cp_" + p.id)))).join("")}
       ${(profile.customPresets || []).map((p, i) => `<span class="cpre">${chip(false, `data-cmine="${i}"`, "⭐ " + esc(p.name))}<button type="button" class="cdel" data-cdel="${i}" aria-label="${esc(t("cDelete"))}">✕</button></span>`).join("")}</div>
     <h3>${esc(t("cWhat"))}</h3>
-    <div class="chips">${CSRC.map(s => chip(cfg.sources[s.id], `data-csrc="${s.id}"`, s.ico + " " + esc(t("cs_" + s.id)))).join("")}</div>
+    <div class="chips">${CSRC.map(s => chip(cfg.sources[s.id] && !pts.length, `data-csrc="${s.id}"`, s.ico + " " + esc(t("cs_" + s.id)), pts.length)).join("")}</div>
     <h3>${esc(t("cLevels"))}</h3>
-    <div class="chips">${LEVELS.map(l => chip(cfg.levels.includes(l), `data-clv="${l}"`, l)).join("")}</div>
+    <div class="chips">${LEVELS.map(l => chip(cfg.levels.includes(l) && !pts.length, `data-clv="${l}"`, l, pts.length)).join("")}</div>
+    ${ptHtml}
     <h3>${esc(t("cGames"))} <small><button type="button" class="linkbtn" data-call="1">${esc(t("cAll"))}</button> · <button type="button" class="linkbtn" data-call="0">${esc(t("cNone"))}</button></small></h3>
     <div class="chips">${ALL_CGAMES().map(g => chip(cfg.games[g] && usable.has(g), `data-cg="${esc(g)}"`, (GAME_ICO[g] || "🎮") + " " + esc(gameLabel(g)), !usable.has(g))).join("")}</div>
     <h3>${esc(t("cRules"))}</h3>
@@ -209,7 +249,7 @@ function renderCustom(){
       <label class="ctog"><input type="checkbox" data-cb="hints" ${cfg.hints ? "checked" : ""}> ${esc(t("cHints"))}</label>
       <label class="ctog"><input type="checkbox" data-cb="review" ${cfg.review ? "checked" : ""}> ${esc(t("cReview"))}</label>
     </div>
-    <p class="note ${combos.length ? "" : "warn"}">${esc(combos.length ? t("cSummary", {g:ALL_CGAMES().filter(g => cfg.games[g] && usable.has(g)).length, s:CSRC.filter(s => cfg.sources[s.id]).length, l:cfg.levels.join(", ")}) : t("cEmpty"))}</p>
+    <p class="note ${combos.length ? "" : "warn"}">${esc(combos.length ? (pts.length ? t("cPtsSum", {g:ALL_CGAMES().filter(g => cfg.games[g] && usable.has(g)).length, n:pts.length}) : t("cSummary", {g:ALL_CGAMES().filter(g => cfg.games[g] && usable.has(g)).length, s:CSRC.filter(s => cfg.sources[s.id]).length, l:cfg.levels.join(", ")})) : t("cEmpty"))}</p>
     <div class="csave"><input type="text" id="cNameIn" maxlength="24" placeholder="${esc(t("cMine", {n:(profile.customPresets || []).length + 1}))}" aria-label="${esc(t("cName"))}"><button type="button" class="ghost" id="cSave">💾 ${esc(t("cSave"))}</button></div>
     ${profile.customBest ? `<p class="note">🏁 ${esc(t("cBest", {n:profile.customBest}))}</p>` : ""}`;
 }
@@ -221,6 +261,20 @@ $("customBody").addEventListener("click", e => {
   if(b.dataset.cpre){ applyPreset(CPRESETS.find(p => p.id === b.dataset.cpre)); toast("🎛️ " + t("cp_" + b.dataset.cpre)); return; }
   if(b.dataset.cmine){ const p = profile.customPresets[+b.dataset.cmine]; profile.custom = JSON.parse(JSON.stringify(p.cfg)); saveProfile(); renderCustom(); toast("⭐ " + p.name); return; }
   if(b.dataset.cdel){ profile.customPresets.splice(+b.dataset.cdel, 1); saveProfile(); renderCustom(); return; }
+  if(b.dataset.ptlv){ ptLv = b.dataset.ptlv; ptOpen = true; renderCustom(); return; }
+  if(b.dataset.ptk || b.dataset.ptclr || b.dataset.ptall || b.dataset.ptnone){
+    ptOpen = true;
+    const tgt = LANG_CODE[setup.target];
+    return customSet(c => {
+      c.pts = c.pts || {}; let sel = ptSel(c, tgt);
+      const lvKeys = () => ptLessons(setup.target, ptLv).map(x => ptKey(x.lv, x.t));
+      if(b.dataset.ptk) sel = sel.includes(b.dataset.ptk) ? sel.filter(k => k !== b.dataset.ptk) : sel.concat([b.dataset.ptk]);
+      else if(b.dataset.ptclr) sel = [];
+      else if(b.dataset.ptall) sel = [...new Set(sel.concat(lvKeys()))];
+      else { const drop = new Set(lvKeys()); sel = sel.filter(k => !drop.has(k)); }
+      c.pts[tgt] = sel;
+    });
+  }
   if(b.dataset.csrc) return customSet(c => { c.sources[b.dataset.csrc] = !c.sources[b.dataset.csrc]; });
   if(b.dataset.clv) return customSet(c => { const l = b.dataset.clv; c.levels = c.levels.includes(l) ? (c.levels.length > 1 ? c.levels.filter(x => x !== l) : c.levels) : LEVELS.filter(x => x === l || c.levels.includes(x)); });
   if(b.dataset.cg) return customSet(c => { c.games[b.dataset.cg] = !c.games[b.dataset.cg]; });
@@ -231,6 +285,7 @@ $("customBody").addEventListener("click", e => {
     saveProfile(); renderCustom(); toast("💾 " + t("cSaved"));
   }
 });
+$("customBody").addEventListener("toggle", e => { if(e.target.id === "cPts") ptOpen = e.target.open; }, true);
 $("customBody").addEventListener("change", e => {
   const s = e.target;
   if(s.dataset.ck) customSet(c => { c[s.dataset.ck] = +s.value; });
@@ -246,3 +301,21 @@ renderMenu = wrap("renderMenu", "custom", renderMenu, orig => function(){
   $("customGroup").hidden = setup.mode !== 9;
   if(setup.mode === 9){ $("levelGroup").hidden = true; renderCustom(); }
 });
+
+(() => {
+  const css = document.createElement("style");
+  css.textContent = `
+#customBody .cpts{margin-top:12px;border:2px solid var(--line);border-radius:14px;padding:8px 10px;background:var(--card)}
+#customBody .cpts summary{cursor:pointer;padding:4px 0}
+#customBody .cptn{display:inline-block;min-width:1.6em;padding:0 6px;border-radius:999px;background:var(--violet);color:#fff;font-size:.85em;text-align:center}
+#customBody .ptbar{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+#customBody .glist{display:flex;flex-direction:column;gap:6px;max-height:22rem;overflow-y:auto;padding-right:2px}
+#customBody .gl{display:flex;align-items:center;gap:8px;text-align:left;width:100%;padding:8px 10px;border-radius:12px;border:2px solid var(--line);background:var(--card);color:var(--ink);font:inherit;cursor:pointer}
+#customBody .gl.on{border-color:var(--violet);background:var(--violet-soft)}
+#customBody .gl .gck{flex:none;width:1.3em;text-align:center;font-weight:800;color:var(--violet)}
+#customBody .gl .ptn{flex:none;min-width:1.8em;color:var(--muted);font-variant-numeric:tabular-nums}
+#customBody .gl .gtx{flex:1;min-width:0;overflow-wrap:anywhere}
+#customBody .chip:disabled{opacity:.45 !important;cursor:not-allowed}`;
+  document.head.appendChild(css);
+})();
+if(window.__PGM_TEST) window.__custom = {customCombos, ptLessons, ptKey, ptFind, curCfg};
