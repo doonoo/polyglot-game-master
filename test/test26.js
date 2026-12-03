@@ -80,12 +80,9 @@ function start(mode, level){
     if(Math.floor(n1 / cs) > Math.floor(n0 / cs) && P.S.lu.stars !== s0 + 1) fail("chapter cleared without a star", n0, n1, s0, P.S.lu.stars);
     if(Math.floor(n1 / cs) === Math.floor(n0 / cs) && P.S.lu.stars !== s0) fail("star without a chapter", n0, n1);
     if(P.S.lu.stars > s0 && !$("luBan")) fail("no chapter banner");
-    const fx = P.S.lu.fx;
-    if(!fx) fail("no monster event");
-    else if(!P.S.judgement.correct && fx.k !== "miss") fail("miss without a monster taunt", fx.k);
-    else if(P.S.judgement.correct && n1 > n0 && Math.floor(n1 / cs) === Math.floor(n0 / cs) && fx.k !== "hit") fail("step cleared without a hit", fx.k);
-    else if(P.S.lu.stars > s0 && fx.k !== "ko") fail("chapter cleared without a knock-out", fx.k);
-    if(!$("luSeg").classList.contains("monbar") || !$("luSeg").querySelector(".mon")) fail("no monster in the top bar");
+    // chapter monsters were taken out (2.30): the top bar shows the chapter's steps again
+    if($("luSeg").classList.contains("monbar") || $("luSeg").querySelector(".mon")) fail("monster still in the top bar");
+    if(!$("luSeg").querySelector("i")) fail("no chapter steps in the top bar");
     turns++; next();
     if(errs.length){ fail("script error", errs.splice(0).join(" // ")); break; }
   }
@@ -96,11 +93,7 @@ function start(mode, level){
     if((P.profile.lu.mstar[1] || 0) !== m0 + P.S.lu.stars) fail("mode stars", JSON.stringify(P.profile.lu.mstar));
     if(!/Ch 3\//.test($("hudProg").textContent)) fail("bar does not show chapter 3", $("hudProg").textContent);
     if(!/^🦁\d+ · ⭐2 · /.test($("hudMode").textContent)) fail("mode line", $("hudMode").textContent);
-    const beaten = Object.values(P.profile.lu.mon || {}).reduce((x, y) => x + y, 0);
-    if(beaten < 2) fail("beaten monsters not recorded", JSON.stringify(P.profile.lu.mon));
-    const Pq = {key:"1|A1|28|0|", chs:7}, LUx = w.__lu;
-    if(!LUx.luMonFor(P.S, Pq, 6).boss || LUx.luMonFor(P.S, Pq, 5).boss) fail("the last chapter should be the boss");
-    if(new Set(LUx.LU_MONS.concat(LUx.LU_BOSSES).map(m => m[0])).size !== LUx.LU_MONS.length + LUx.LU_BOSSES.length) fail("duplicate monsters");
+    if(w.__lu.LU_MONS || w.__lu.luMonFor) fail("monster code still exported");
   }
   // Vocab: 50 words in chapters of 5
   start(5);

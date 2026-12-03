@@ -1,0 +1,1 @@
+Monstruos de capítulo eliminados: la barra superior vuelve a ser una barra de progreso simple del capítulo actual (Cap. 1/7 · 5/28), sin animales, barras de vida ni K.O. La guarida de Leo ya no tiene pestaña de monstruos. Estrellas, pegatinas, monedas y niveles siguen igual.

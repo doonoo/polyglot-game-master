@@ -64,8 +64,7 @@ const next = () => { if(P.S.status === "playing" && $("nextBtn") && !$("nextBtn"
   // the wizard hat was taken out: owners get their coins back
   { const c = f.coins; f.own["hat:wizard"] = 1; f.hat = "wizard"; F.fnP(); if(f.own["hat:wizard"] || f.hat || f.coins !== c + 150) fail("wizard refund", JSON.stringify(f)); }
   if(F.FN_HATS.wizard) fail("wizard hat still in the closet");
-  shop.querySelector('[data-fntab="monsters"]') ? shop.querySelector('[data-fntab="monsters"]').click() : fail("no monster tab");
-  if(!shop.querySelector(".fs-mons")) fail("monster book did not render");
+  if(shop.querySelector('[data-fntab="monsters"]')) fail("monster tab still in Leo's Den");
   // too poor
   f.coins = 10; F.fnAct("hat", "royal");
   if(f.own["hat:royal"] || f.coins !== 10) fail("bought without enough coins");

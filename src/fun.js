@@ -167,15 +167,10 @@ function funShop(tab){
   };
   let body;
   if(fnTab === "worlds") body = `<div class="fs-grid">${card("world", "", {p:0}, t("fnClassic"), "🦁")}${Object.entries(FN_WORLDS).map(([id, w]) => card("world", id, w, t(w.n), w.ico)).join("")}</div>`;
-  else if(fnTab === "monsters"){
-    const got = (profile.lu && profile.lu.mon) || {}, all = LU_MONS.map(m => [m, false]).concat(LU_BOSSES.map(m => [m, true]));
-    const n = all.filter(([m]) => got[m[0]]).length;
-    body = `<p class="note">${esc(t("luMonNote"))} <b>${n} / ${all.length}</b></p><div class="lb-grid fs-mons">` + all.map(([m, boss]) => { const c = got[m[0]] || 0; return `<span class="lb-s ${boss ? "r3" : "r0"}${c ? "" : " no"}" title="${c ? esc(m[1]) : "?"}">${c ? m[0] : "❔"}${c ? `<small>${c > 1 ? "×" + c : ""}</small><em>${esc(m[1])}</em>` : ""}</span>`; }).join("") + `</div>`;
-  }
   else body = `<div class="fs-grid">${Object.entries(FN_HATS).map(([id, h]) => card("hat", id, h, t(h.n))).join("")}${Object.entries(FN_FACES).map(([id, h]) => card("face", id, h, t(h.n))).join("")}</div>`;
   ov.innerHTML = `<div class="lb-in"><div class="lb-head"><b>🎩 ${esc(t("fnDen"))}</b><span class="fs-coins">🪙 ${f.coins.toLocaleString("en-US")}</span><button class="ghost" data-fnclose>✕ <span>${esc(t("luClose"))}</span></button></div>` +
     `<div class="fs-hero">${leo}</div><p class="note">${esc(t("fnDenNote"))}</p>` +
-    `<div class="fs-tabs" role="tablist">${[["closet", "🎩", t("fnCloset")], ["worlds", "🌍", t("fnWorlds")], ["monsters", "👾", t("luMonBook")], ["stickers", "🎴", t("fnStickers")]].map(([k, i, l]) => `<button type="button" role="tab" aria-selected="${fnTab === k}" data-fntab="${k}">${i} ${esc(l)}</button>`).join("")}</div>${body}</div>`;
+    `<div class="fs-tabs" role="tablist">${[["closet", "🎩", t("fnCloset")], ["worlds", "🌍", t("fnWorlds")], ["stickers", "🎴", t("fnStickers")]].map(([k, i, l]) => `<button type="button" role="tab" aria-selected="${fnTab === k}" data-fntab="${k}">${i} ${esc(l)}</button>`).join("")}</div>${body}</div>`;
   ov.hidden = false;
 }
 function fnPreview(kind, id){
@@ -249,8 +244,6 @@ body:not(.noanim) #tiles.mc .tile:nth-child(4){animation-delay:.18s}
 .fnshop .fs-hero svg{width:120px;height:120px}
 .fnshop .fs-coins{font-weight:800;color:var(--gold-deep,#C98A00)}
 .fnshop .fs-tabs{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 10px}
-.fnshop .fs-mons .lb-s{aspect-ratio:auto;padding:6px 2px 4px;display:flex;flex-direction:column;align-items:center}
-.fnshop .fs-mons .lb-s em{font-style:normal;font-size:.62rem;font-weight:800;color:var(--muted)}
 .fnshop .fs-tabs button{flex:1 1 40%;border:2px solid var(--line);background:var(--bg2);border-radius:999px;padding:6px 8px;font:inherit;font-weight:800;color:var(--ink)}
 .fnshop .fs-tabs button[aria-selected=true]{background:var(--violet,#5B4BD6);border-color:var(--violet,#5B4BD6);color:#fff}
 .fnshop .fs-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(7.2rem,1fr));gap:8px}

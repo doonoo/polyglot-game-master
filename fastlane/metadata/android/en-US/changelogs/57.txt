@@ -1,0 +1,1 @@
+Chapter monsters removed: the top bar is back to a plain progress bar for the current chapter (Ch 1/7 · 5/28), with no animals, health bars or knock-outs. Leo's Den no longer has a Monsters tab. Stars, stickers, coins and levels work as before.
