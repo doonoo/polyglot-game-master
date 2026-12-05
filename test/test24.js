@@ -4,7 +4,7 @@ const html = fs.readFileSync(path.join(__dirname, "..", "www", "index.html"), "u
 let fails = 0; const fail = (...a) => { fails++; console.log("FAIL", ...a); };
 // innermost → outermost. Update this (and the map in CLAUDE.md) on purpose when a wrapper is added, removed or moved.
 const EXPECTED = {
-  applyI18n:["chiptune", "voiceprefs"],
+  applyI18n:["chiptune", "voiceprefs", "arcade"],
   applyResult:["island", "practice", "custom", "boss", "gym", "cards", "dialog", "levelup"],
   bossIntro:["boss"],
   ckPaused:["twoplayer"],
@@ -13,7 +13,7 @@ const EXPECTED = {
   conjQuestion:["langmodes", "mc"],
   conjWrongs:["langmodes"],
   findConcept:["langmodes"],
-  freshState:["custom", "timer", "mc", "gym", "cards", "dialog"],
+  freshState:["custom", "timer", "mc", "gym", "cards", "dialog", "arcade"],
   gamesFor:["langmodes", "mcgames", "mcgames2", "matchall"],
   genConj:["langmodes", "mc", "mcgames", "mcgames2", "matchall"],
   genNumber:["langmodes", "mc", "mcgames2", "matchall"],
@@ -41,12 +41,13 @@ const EXPECTED = {
   runJuice:["gym"],
   runTurn:["twoplayer"],
   save:["twoplayer"],
-  showMenu:["twoplayer", "levelup"],
+  showMenu:["twoplayer", "levelup", "arcade"],
   showOnly:["chiptune", "sfx"],
-  showOver:["custom", "timer", "anim", "juice", "twoplayer", "gym", "cards", "dialog", "leo", "firstrun", "levelup"],
+  showOver:["custom", "timer", "anim", "juice", "twoplayer", "gym", "cards", "dialog", "leo", "firstrun", "levelup", "arcade"],
   startNew:["langs"],
   syllabusFor:["practice", "langmodes"],
   syncMood:["langs", "sfx", "twoplayer", "cards"],
+  tpResults:["arcade"],
   tileItems:["langs", "langmodes", "mc", "cards", "dialog"],
   wordForms:["langmodes"]
 };

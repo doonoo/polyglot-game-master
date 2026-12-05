@@ -1,0 +1,1 @@
+New: arcade high scores. Every mode has its own top 10 on your device, plus a Time Attack board. Make the board and the end screen shows NEW HIGH SCORE with a box for your 3-letter initials. Practice and other endless modes go on the board when you go back to the menu. In two-player games both names are entered. Tap 🏆 Scores in the menu to see every board.
