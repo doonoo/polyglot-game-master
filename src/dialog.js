@@ -12,7 +12,7 @@ Object.assign(I18N.en, {
   "game.Dialogue":"Dialogue", dTask:"Your turn. Say it in {l}:", dScene:"Scene {n}/{d}", dLv:"Level",
   dWinT:"Conversation complete!", dLoseT:"Out of hearts", dOver:"Scenes finished: {n} of {d} · replies right: {r} of {a}",
   dHow:"Each scene is a short conversation. Read what the other person says, then answer in the language you're learning: the line under the chat tells you what to say. Tap a bubble to hear it. 5 hearts.",
-  dMeaning:"Show meaning", dYou:"You",
+  dMeaning:"Show meaning", dYou:"You", dAll:"All scenes",
   dBuild:"Build It", dTaskT:"Your turn. Build your reply in {l} from the tiles (watch out for traps):", dTaskG:"Your turn. Fill the gap in your reply. You mean: “{m}”"
 });
 Object.assign(I18N.es, {
@@ -20,11 +20,15 @@ Object.assign(I18N.es, {
   "game.Dialogue":"Diálogo", dTask:"Te toca. Dilo en {l}:", dScene:"Escena {n}/{d}", dLv:"Nivel",
   dWinT:"¡Conversación completa!", dLoseT:"Sin corazones", dOver:"Escenas terminadas: {n} de {d} · respuestas correctas: {r} de {a}",
   dHow:"Cada escena es una conversación corta. Lee lo que dice la otra persona y responde en el idioma que aprendes: la línea bajo el chat te dice qué decir. Toca una burbuja para oírla. 5 corazones.",
-  dMeaning:"Ver significado", dYou:"Tú"
+  dMeaning:"Ver significado", dYou:"Tú", dAll:"Todas las escenas"
 ,
   dBuild:"Constrúyelo", dTaskT:"Te toca. Arma tu respuesta en {l} con las fichas (¡cuidado con las trampas!):", dTaskG:"Te toca. Rellena el hueco de tu respuesta. Quieres decir: “{m}”"
 });
 const DLG_HEARTS = 5;
+/* 2.32: play one scene on its own (menu chips under the level picker; "" = every scene of the level) */
+let dlgPick = "";
+try{ dlgPick = localStorage.getItem("pgm-dlgsc") || ""; }catch(e){}
+function dlgSetPick(id){ dlgPick = id || ""; try{ localStorage.setItem("pgm-dlgsc", dlgPick); }catch(e){} }
 const dlgYs = sc => sc.lines.map((l, i) => l.w === "y" ? i : -1).filter(i => i >= 0);
 const dlgTx = (l, code) => canon(String(l[code] || ""));
 const dlgRom = (l, code) => (code === "zh" ? l.zr : code === "ar" ? l.an : "") || "";
@@ -45,7 +49,8 @@ freshState = wrap("freshState", "dialog", freshState, orig => function(o){
   const st = orig(o);
   if(o.mode === 12){
     st.hp = st.maxHp = DLG_HEARTS; st.clock = "off";
-    st.dlg = {order:dlgScenes(st.level).map(d => d.id), si:0, ti:0, right:0, asked:0};
+    const pk = dlgPick && dlgFind(dlgPick);
+    st.dlg = {order:pk && pk.lv === st.level ? [pk.id] : dlgScenes(st.level).map(d => d.id), si:0, ti:0, right:0, asked:0};
     st.syllabus = [t("m12n")]; st.done = [false];
   }
   return st;
@@ -213,6 +218,13 @@ renderMenu = wrap("renderMenu", "dialog", renderMenu, orig => function(){
     $("levelTitle").textContent = t("dLv"); $("levelNote").textContent = "";
     if(!how){ how = document.createElement("p"); how.id = "dlgHow"; how.className = "note"; $("levelGroup").appendChild(how); }
     how.hidden = false; how.textContent = t("dHow");
-  } else if(how) how.hidden = true;
+    let row = $("dlgPickRow");
+    if(!row){ row = document.createElement("div"); row.id = "dlgPickRow"; row.style.cssText = "display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 4px"; row.setAttribute("role", "radiogroup"); how.before(row);
+      row.addEventListener("click", e => { const b = e.target.closest("[data-dsc]"); if(!b) return; try{ Sound.tap(); }catch(err){} dlgSetPick(b.dataset.dsc); renderMenu(); }); }
+    const ui = dlgUi(), scs = DLG.filter(d => d.lv === setup.level), cur = scs.some(d => d.id === dlgPick) ? dlgPick : "";
+    row.hidden = false;
+    row.innerHTML = `<button type="button" class="chip ${cur ? "" : "on"}" data-dsc="" aria-pressed="${!cur}">🎬 ${esc(t("dAll"))}</button>` +
+      scs.map(d => `<button type="button" class="chip ${cur === d.id ? "on" : ""}" data-dsc="${esc(d.id)}" aria-pressed="${cur === d.id}">${d.ico} ${esc(d.t[ui] || d.t.en)}</button>`).join("");
+  } else { if(how) how.hidden = true; if($("dlgPickRow")) $("dlgPickRow").hidden = true; }
 });
-if(window.__PGM_TEST) window.__dlg = {DLG, dlgYs, dlgTx, dlgScenes};
+if(window.__PGM_TEST) window.__dlg = {DLG, dlgYs, dlgTx, dlgScenes, dlgSetPick};

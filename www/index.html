@@ -11901,22 +11901,48 @@ function ptLessons(target, lv){
     return {lv, idx, t:c.t, k:c.k || "g", label};
   });
 }
-const ptKey = (lv, title) => lv + "|" + title;
-const ptFind = (target, key) => { const [lv, ...r] = key.split("|"), title = r.join("|"); return ptLessons(target, lv).find(x => x.t === title) || null; };
+const ptKey = (lv, title, kind) => (kind && kind !== "l" ? kind + ":" : "") + lv + "|" + title;
+/* 2.32: besides course lessons ("l"), single verb drills, number skills, tricky pairs and vocab topics can be
+   picked. Keys: lessons "lv|title" (as in 2.28), others "<kind>:lv|title" (numbers use the item number, vocab
+   the topic id). Each item carries the idxs it stands for (one, or a vocab topic's words). */
+const PT_KINDS = [{id:"l", ico:"📚", mode:2}, {id:"verbs", ico:"🔨", mode:7}, {id:"numbers", ico:"🔢", mode:4}, {id:"tricky", ico:"⚖️", mode:8}, {id:"vocab", ico:"🗂️", mode:5}];
+function ptItems(kind, target, lv){
+  if(kind === "l") return ptLessons(target, lv).map(x => Object.assign({kind, idxs:[x.idx]}, x));
+  const tgt = LANG_CODE[target], nat = tgt === "en" ? "es" : "en";
+  const one = (list, label, key) => (list || []).map((c, idx) => ({kind, lv, idx, idxs:[idx], t:key ? key(c, idx) : c.t, label:label(c, idx)}));
+  if(kind === "verbs") return one((CONJ[tgt] || {})[lv], c => c.t);
+  if(kind === "tricky") return one((TRICKY[tgt] || {})[lv], c => c.t);
+  if(kind === "numbers"){
+    const syl = typeof xlNumSyl === "function" && typeof XLM_CODES !== "undefined" && XLM_CODES.includes(tgt) ? (XLNUM[lv] ? xlNumSyl(tgt, lv) : []) : (NUMSYL[lv] || []);
+    return one(syl, c => c[nat] || c.en || "", (c, i) => String(i));
+  }
+  if(kind === "vocab"){
+    const list = customVocab(tgt, lv) || [], by = {};
+    list.forEach((e, i) => { (by[e.cat] = by[e.cat] || []).push(i); });
+    return Object.keys(by).map((cat, n) => { const nm = (typeof CATS !== "undefined" && CATS[cat] && (CATS[cat][nat] || CATS[cat].en)) || cat;
+      return {kind, lv, idx:n, idxs:by[cat], t:cat, label:nm + " · " + by[cat].length}; });
+  }
+  return [];
+}
+function ptParse(key){ const m = /^(verbs|numbers|tricky|vocab):/.exec(key), kind = m ? m[1] : "l", rest = m ? key.slice(m[0].length) : key; const [lv, ...r] = rest.split("|"); return {kind, lv, title:r.join("|")}; }
+const ptFind = (target, key) => { const p = ptParse(key); return LEVELS.includes(p.lv) ? (ptItems(p.kind, target, p.lv).find(x => x.t === p.title) || null) : null; };
 const ptSel = (cfg, tgt) => ((cfg.pts || {})[tgt] || []).filter(k => typeof k === "string");
-let ptLv = null, ptOpen = false;
+let ptLv = null, ptOpen = false, ptKind = "l";
 
 // every (source, level) pair that has content and at least one chosen mini-game
 function customCombos(cfg, target){
   const tgt = LANG_CODE[target], out = [];
   const pts = ptSel(cfg, tgt).filter(k => ptFind(target, k));
   if(pts.length){
-    // jump back to chosen syllabus points: only those lessons, any level, games of the lesson rounds
-    const games = srcGames(CSRC[0]).filter(g => cfg.games[g]);
-    if(!games.length) return out;
-    for(const lv of LEVELS){
-      const idxs = pts.filter(k => k.split("|")[0] === lv).map(k => ptFind(target, k)).filter(Boolean).map(x => x.idx);
-      if(idxs.length) out.push({src:"pt", mode:2, lv, idxs, games});
+    // jump back to chosen syllabus points: only those items, any level, each kind with its own games
+    for(const K of PT_KINDS){
+      const src = K.id === "l" ? CSRC[0] : CSRC.find(s => s.id === K.id);
+      const games = srcGames(src).filter(g => cfg.games[g]);
+      if(!games.length) continue;
+      for(const lv of LEVELS){
+        const idxs = pts.map(k => [ptParse(k), k]).filter(([p]) => p.kind === K.id && p.lv === lv).map(([, k]) => ptFind(target, k)).filter(Boolean).flatMap(x => x.idxs);
+        if(idxs.length) out.push({src:K.id === "l" ? "pt" : K.id, mode:K.mode, lv, idxs:[...new Set(idxs)], games, pt:true});
+      }
     }
     return out;
   }
@@ -11984,12 +12010,15 @@ generate = wrap("generate", "custom", generate, orig => function(st, plan){
     // pretend a handful of the level's words were already taught so Odd One Out and
     // Match Madness have material, and retry until the chosen mini-game fits a word
     const tgt = LANG_CODE[st.target], list = customVocab(tgt, plan.lv) || customVocab(tgt, "A1") || VLIST.A1;
-    m.seenW = list.slice(0, 240).map(e => first(e[tgt]));
-    let e = list[plan.idx] || pick(list);
+    // retry inside the picked words (a picked vocab topic), else anywhere in the level
+    const cb = customCombos(st.custom, st.target).find(c => c.src === plan.src && c.lv === plan.lv);
+    const vpool = cb && cb.pt ? cb.idxs.map(i => list[i]).filter(Boolean) : list;
+    m.seenW = list.slice(0, 240).map(e => first(e[tgt]));   // the whole level, so Odd One Out / Match Madness have other topics to mix in
+    let e = list[plan.idx] || pick(vpool);
     for(let k = 0; k < 15; k++){
       res = orig(m, {kind:"vocab", key:first(e[tgt]), game:plan.game});
       if(res && res.challenge && res.challenge.game === plan.game) break;
-      e = pick(list);
+      e = pick(vpool.length ? vpool : list);
     }
   } else {
     m.syllabus = syllabusFor(m); m.done = m.syllabus.map(() => false);
@@ -12006,7 +12035,8 @@ generate = wrap("generate", "custom", generate, orig => function(st, plan){
     }
   }
   const src = plan.src === "pt" ? {id:"g", ico:"📍"} : (CSRC.find(s => s.id === plan.src) || CSRC[0]);
-  if(res && res.lesson) res.lesson = Object.assign({}, res.lesson, {title:src.ico + " " + plan.lv + " · " + (res.lesson.title || t("cs_" + src.id))});
+  const ptOn = plan.src !== "pt" && ptSel(st.custom, LANG_CODE[st.target]).some(k => ptParse(k).kind === plan.src);
+  if(res && res.lesson) res.lesson = Object.assign({}, res.lesson, {title:(ptOn ? "📍" : "") + src.ico + " " + plan.lv + " · " + (res.lesson.title || t("cs_" + src.id))});
   const lessonsOn = st.custom.lessons !== false;
   if(res && !lessonsOn){
     if(res.lesson) res.lesson = Object.assign({}, res.lesson, {words:[], body:t("cNoHints")});
@@ -12108,18 +12138,23 @@ function renderCustom(){
   const cfg = curCfg(), nat = LANG_CODE[setup.native] || "en";
   const chip = (on, attrs, label, dis) => `<button type="button" class="chip ${on ? "on" : ""}" ${attrs} ${dis ? "disabled" : ""} aria-pressed="${on}">${label}</button>`;
   const tgt = LANG_CODE[setup.target], pts = ptSel(cfg, tgt).filter(k => ptFind(setup.target, k)), ptSet = new Set(pts);
-  const usable = new Set(pts.length ? srcGames(CSRC[0]) : CSRC.filter(s => cfg.sources[s.id]).flatMap(srcGames));
+  const ptKinds = PT_KINDS.filter(K => LEVELS.some(l => ptItems(K.id, setup.target, l).length));
+  if(!ptKinds.some(K => K.id === ptKind)) ptKind = "l";
+  const kindOf = k => ptParse(k).kind;
+  const usable = new Set(pts.length ? [...new Set(pts.map(kindOf))].flatMap(k => srcGames(k === "l" ? CSRC[0] : CSRC.find(s => s.id === k))) : CSRC.filter(s => cfg.sources[s.id]).flatMap(srcGames));
   const combos = customCombos(cfg, setup.target);
-  const ptLevels = LEVELS.filter(l => ptLessons(setup.target, l).length);
-  if(!ptLevels.includes(ptLv)) ptLv = ptLevels.find(l => pts.some(k => k.startsWith(l + "|"))) || (ptLevels.includes(cfg.levels[0]) ? cfg.levels[0] : ptLevels[0]);
-  const ptList = ptLv ? ptLessons(setup.target, ptLv) : [];
+  const ptLevels = LEVELS.filter(l => ptItems(ptKind, setup.target, l).length);
+  const inKind = pts.filter(k => kindOf(k) === ptKind), lvOf = k => ptParse(k).lv;
+  if(!ptLevels.includes(ptLv)) ptLv = ptLevels.find(l => inKind.some(k => lvOf(k) === l)) || (ptLevels.includes(cfg.levels[0]) ? cfg.levels[0] : ptLevels[0]);
+  const ptList = ptLv ? ptItems(ptKind, setup.target, ptLv) : [];
   const ptHtml = `<details class="cpts" id="cPts" ${ptOpen || pts.length ? "open" : ""}><summary><b>📍 ${esc(t("cPts"))}</b>${pts.length ? ` <span class="cptn">${pts.length}</span>` : ""}</summary>
       <p class="note">${esc(t("cPtsIntro"))}</p>
-      <div class="chips">${ptLevels.map(l => { const c = pts.filter(k => k.startsWith(l + "|")).length; return chip(l === ptLv, `data-ptlv="${l}"`, l + (c ? ` · ${c}` : "")); }).join("")}
+      <div class="chips ptkinds">${ptKinds.map(K => { const c = pts.filter(k => kindOf(k) === K.id).length; return chip(K.id === ptKind, `data-ptkind="${K.id}"`, K.ico + " " + esc(t(K.id === "l" ? "cPtLessons" : "cs_" + K.id)) + (c ? ` · ${c}` : "")); }).join("")}</div>
+      <div class="chips">${ptLevels.map(l => { const c = inKind.filter(k => lvOf(k) === l).length; return chip(l === ptLv, `data-ptlv="${l}"`, l + (c ? ` · ${c}` : "")); }).join("")}
         ${pts.length ? chip(false, `data-ptclr="1"`, "✕ " + esc(t("cPtsClear"))) : ""}</div>
       <div class="ptbar">${chip(false, `data-ptall="1"`, "＋ " + esc(t("cPtsAll", {l:ptLv || ""})))}${chip(false, `data-ptnone="1"`, "－ " + esc(t("cPtsNone", {l:ptLv || ""})))}</div>
-      <div class="glist">${ptList.map(x => { const k = ptKey(x.lv, x.t), on = ptSet.has(k);
-        return `<button type="button" class="gl ${on ? "on" : ""}" data-ptk="${esc(k)}" aria-pressed="${on}"><span class="gck" aria-hidden="true">${on ? "✓" : "+"}</span><span class="ptn">${x.idx + 1}</span><span class="gtx">${PT_ICO[x.k] || "📐"} ${esc(x.label)}</span></button>`; }).join("")}</div>
+      <div class="glist">${ptList.map(x => { const k = ptKey(x.lv, x.t, ptKind), on = ptSet.has(k);
+        return `<button type="button" class="gl ${on ? "on" : ""}" data-ptk="${esc(k)}" aria-pressed="${on}"><span class="gck" aria-hidden="true">${on ? "✓" : "+"}</span><span class="ptn">${x.idx + 1}</span><span class="gtx">${ptKind === "l" ? (PT_ICO[x.k] || "📐") + " " : ""}${esc(x.label)}</span></button>`; }).join("")}</div>
     </details>`;
   const opt = (k, vals, fmt) => `<select data-ck="${k}">${vals.map(v => `<option value="${v}" ${cfg[k] === v ? "selected" : ""}>${esc(fmt(v))}</option>`).join("")}</select>`;
   el.innerHTML = `
@@ -12169,12 +12204,13 @@ $("customBody").addEventListener("click", e => {
   if(b.dataset.cmine){ const p = profile.customPresets[+b.dataset.cmine]; profile.custom = JSON.parse(JSON.stringify(p.cfg)); saveProfile(); renderCustom(); toast("⭐ " + p.name); return; }
   if(b.dataset.cdel){ profile.customPresets.splice(+b.dataset.cdel, 1); saveProfile(); renderCustom(); return; }
   if(b.dataset.ptlv){ ptLv = b.dataset.ptlv; ptOpen = true; renderCustom(); return; }
+  if(b.dataset.ptkind){ ptKind = b.dataset.ptkind; ptLv = null; ptOpen = true; renderCustom(); return; }
   if(b.dataset.ptk || b.dataset.ptclr || b.dataset.ptall || b.dataset.ptnone){
     ptOpen = true;
     const tgt = LANG_CODE[setup.target];
     return customSet(c => {
       c.pts = c.pts || {}; let sel = ptSel(c, tgt);
-      const lvKeys = () => ptLessons(setup.target, ptLv).map(x => ptKey(x.lv, x.t));
+      const lvKeys = () => ptItems(ptKind, setup.target, ptLv).map(x => ptKey(x.lv, x.t, ptKind));
       if(b.dataset.ptk) sel = sel.includes(b.dataset.ptk) ? sel.filter(k => k !== b.dataset.ptk) : sel.concat([b.dataset.ptk]);
       else if(b.dataset.ptclr) sel = [];
       else if(b.dataset.ptall) sel = [...new Set(sel.concat(lvKeys()))];
@@ -12228,7 +12264,7 @@ renderMenu = wrap("renderMenu", "custom", renderMenu, orig => function(){
 #customBody .chip:disabled{opacity:.45 !important;cursor:not-allowed}`;
   document.head.appendChild(css);
 })();
-if(window.__PGM_TEST) window.__custom = {cWords, customCombos, ptLessons, ptKey, ptFind, curCfg};
+if(window.__PGM_TEST) window.__custom = {cWords, customCombos, ptLessons, ptKey, ptFind, curCfg, ptItems, ptParse, PT_KINDS, customVocab};
 
 /* ===================== The Clock: optional timers for every mode ===================== */
 Object.assign(I18N.en, {
@@ -20629,7 +20665,7 @@ Object.assign(I18N.en, {
   "game.Dialogue":"Dialogue", dTask:"Your turn. Say it in {l}:", dScene:"Scene {n}/{d}", dLv:"Level",
   dWinT:"Conversation complete!", dLoseT:"Out of hearts", dOver:"Scenes finished: {n} of {d} · replies right: {r} of {a}",
   dHow:"Each scene is a short conversation. Read what the other person says, then answer in the language you're learning: the line under the chat tells you what to say. Tap a bubble to hear it. 5 hearts.",
-  dMeaning:"Show meaning", dYou:"You",
+  dMeaning:"Show meaning", dYou:"You", dAll:"All scenes",
   dBuild:"Build It", dTaskT:"Your turn. Build your reply in {l} from the tiles (watch out for traps):", dTaskG:"Your turn. Fill the gap in your reply. You mean: “{m}”"
 });
 Object.assign(I18N.es, {
@@ -20637,11 +20673,15 @@ Object.assign(I18N.es, {
   "game.Dialogue":"Diálogo", dTask:"Te toca. Dilo en {l}:", dScene:"Escena {n}/{d}", dLv:"Nivel",
   dWinT:"¡Conversación completa!", dLoseT:"Sin corazones", dOver:"Escenas terminadas: {n} de {d} · respuestas correctas: {r} de {a}",
   dHow:"Cada escena es una conversación corta. Lee lo que dice la otra persona y responde en el idioma que aprendes: la línea bajo el chat te dice qué decir. Toca una burbuja para oírla. 5 corazones.",
-  dMeaning:"Ver significado", dYou:"Tú"
+  dMeaning:"Ver significado", dYou:"Tú", dAll:"Todas las escenas"
 ,
   dBuild:"Constrúyelo", dTaskT:"Te toca. Arma tu respuesta en {l} con las fichas (¡cuidado con las trampas!):", dTaskG:"Te toca. Rellena el hueco de tu respuesta. Quieres decir: “{m}”"
 });
 const DLG_HEARTS = 5;
+/* 2.32: play one scene on its own (menu chips under the level picker; "" = every scene of the level) */
+let dlgPick = "";
+try{ dlgPick = localStorage.getItem("pgm-dlgsc") || ""; }catch(e){}
+function dlgSetPick(id){ dlgPick = id || ""; try{ localStorage.setItem("pgm-dlgsc", dlgPick); }catch(e){} }
 const dlgYs = sc => sc.lines.map((l, i) => l.w === "y" ? i : -1).filter(i => i >= 0);
 const dlgTx = (l, code) => canon(String(l[code] || ""));
 const dlgRom = (l, code) => (code === "zh" ? l.zr : code === "ar" ? l.an : "") || "";
@@ -20662,7 +20702,8 @@ freshState = wrap("freshState", "dialog", freshState, orig => function(o){
   const st = orig(o);
   if(o.mode === 12){
     st.hp = st.maxHp = DLG_HEARTS; st.clock = "off";
-    st.dlg = {order:dlgScenes(st.level).map(d => d.id), si:0, ti:0, right:0, asked:0};
+    const pk = dlgPick && dlgFind(dlgPick);
+    st.dlg = {order:pk && pk.lv === st.level ? [pk.id] : dlgScenes(st.level).map(d => d.id), si:0, ti:0, right:0, asked:0};
     st.syllabus = [t("m12n")]; st.done = [false];
   }
   return st;
@@ -20830,9 +20871,16 @@ renderMenu = wrap("renderMenu", "dialog", renderMenu, orig => function(){
     $("levelTitle").textContent = t("dLv"); $("levelNote").textContent = "";
     if(!how){ how = document.createElement("p"); how.id = "dlgHow"; how.className = "note"; $("levelGroup").appendChild(how); }
     how.hidden = false; how.textContent = t("dHow");
-  } else if(how) how.hidden = true;
+    let row = $("dlgPickRow");
+    if(!row){ row = document.createElement("div"); row.id = "dlgPickRow"; row.style.cssText = "display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 4px"; row.setAttribute("role", "radiogroup"); how.before(row);
+      row.addEventListener("click", e => { const b = e.target.closest("[data-dsc]"); if(!b) return; try{ Sound.tap(); }catch(err){} dlgSetPick(b.dataset.dsc); renderMenu(); }); }
+    const ui = dlgUi(), scs = DLG.filter(d => d.lv === setup.level), cur = scs.some(d => d.id === dlgPick) ? dlgPick : "";
+    row.hidden = false;
+    row.innerHTML = `<button type="button" class="chip ${cur ? "" : "on"}" data-dsc="" aria-pressed="${!cur}">🎬 ${esc(t("dAll"))}</button>` +
+      scs.map(d => `<button type="button" class="chip ${cur === d.id ? "on" : ""}" data-dsc="${esc(d.id)}" aria-pressed="${cur === d.id}">${d.ico} ${esc(d.t[ui] || d.t.en)}</button>`).join("");
+  } else { if(how) how.hidden = true; if($("dlgPickRow")) $("dlgPickRow").hidden = true; }
 });
-if(window.__PGM_TEST) window.__dlg = {DLG, dlgYs, dlgTx, dlgScenes};
+if(window.__PGM_TEST) window.__dlg = {DLG, dlgYs, dlgTx, dlgScenes, dlgSetPick};
 
 /* ===================== Menu: one Practice card, More modes (2.18) =====================
    - Practice and Level Select were the same lessons; Level Select only stopped you from moving up.
@@ -22355,7 +22403,7 @@ Object.assign(I18N.en, {
   cSummary:"{g} mini-games · {s} content types · {l}", cEmpty:"Nothing to play with this setup. Turn on at least one content type and a mini-game that fits it.",
   cSave:"Save as my preset", cName:"Name this preset", cMine:"My game {n}", cSaved:"Preset saved", cDelete:"Delete preset",
   cBest:"Best finished run: {n} correct", cRound:"Round {n} of {d}", cScore:"{c} of {n} correct", cHearts:"{hp} of {max} hearts",
-  cNoHints:"No hints in this game.", cp_pick:"Tap answers only", cp_course:"Course order", cp_short:"Short sentences", cPerQ:"{n} s per question", cOrderL:"Order", cOrd_shuffle:"Shuffled", cOrd_course:"Course order", cLenL:"Sentence length", cLen_any:"Any", cLen_short:"Short (up to 6 words)", cLen_long:"Long (7+ words)", cRedoL:"Misses come back", cRedo_0:"Never", cRedo_02:"Rarely", cRedo_035:"Sometimes", cRedo_06:"Often", cAnswersH:"Answers", cAnsL:"Answer style", cAns_menu:"Like the menu", cAns_type:"Type", cAns_mc:"Multiple choice", cAns_mix:"Mixed", cTypo:"Allow small typos", cAlts:"Accept also-right answers", cHelpH:"Help", cLessons:"Lesson cards and word lists", cHintBtn:"Hint button", cTips:"Grammar tips after a miss", cPts:"Jump to syllabus points", cPtsIntro:"Pick lessons from the course to go back to. While any are picked, the run uses only those lessons (content types and levels above are paused).", cPtsClear:"Clear", cPtsAll:"All of {l}", cPtsNone:"None of {l}", cPtsSum:"{g} mini-games · {n} syllabus points", cDoneT:"Run complete", cDoneB:"{c} of {n} correct ({p}%).", cOverB:"Out of hearts after {n} rounds: {c} correct ({p}%).",
+  cNoHints:"No hints in this game.", cp_pick:"Tap answers only", cp_course:"Course order", cp_short:"Short sentences", cPerQ:"{n} s per question", cOrderL:"Order", cOrd_shuffle:"Shuffled", cOrd_course:"Course order", cLenL:"Sentence length", cLen_any:"Any", cLen_short:"Short (up to 6 words)", cLen_long:"Long (7+ words)", cRedoL:"Misses come back", cRedo_0:"Never", cRedo_02:"Rarely", cRedo_035:"Sometimes", cRedo_06:"Often", cAnswersH:"Answers", cAnsL:"Answer style", cAns_menu:"Like the menu", cAns_type:"Type", cAns_mc:"Multiple choice", cAns_mix:"Mixed", cTypo:"Allow small typos", cAlts:"Accept also-right answers", cHelpH:"Help", cLessons:"Lesson cards and word lists", cHintBtn:"Hint button", cTips:"Grammar tips after a miss", cPts:"Pick exactly what to drill", cPtsIntro:"Pick exactly what to drill: course lessons, single verb drills, number skills, tricky pairs or vocabulary topics. While any are picked, the run uses only those (content types and levels above are paused).", cPtLessons:"Lessons", cPtsClear:"Clear", cPtsAll:"All of {l}", cPtsNone:"None of {l}", cPtsSum:"{g} mini-games · {n} picked", cDoneT:"Run complete", cDoneB:"{c} of {n} correct ({p}%).", cOverB:"Out of hearts after {n} rounds: {c} correct ({p}%).",
 });
 Object.assign(I18N.es, {
   m9n:"Sandbox", m9d:"Personaliza todo: contenido, puntos del temario, minijuegos, forma de responder, ayudas, tiempo y reglas.",
@@ -22368,7 +22416,7 @@ Object.assign(I18N.es, {
   cSummary:"{g} minijuegos · {s} tipos de contenido · {l}", cEmpty:"Con esta configuración no hay nada que jugar. Activa al menos un tipo de contenido y un minijuego que le corresponda.",
   cSave:"Guardar como mi preajuste", cName:"Nombre del preajuste", cMine:"Mi juego {n}", cSaved:"Preajuste guardado", cDelete:"Borrar preajuste",
   cBest:"Mejor partida terminada: {n} correctas", cRound:"Ronda {n} de {d}", cScore:"{c} de {n} correctas", cHearts:"{hp} de {max} corazones",
-  cNoHints:"Sin pistas en este juego.", cp_pick:"Solo tocar respuestas", cp_course:"Orden del curso", cp_short:"Frases cortas", cPerQ:"{n} s por pregunta", cOrderL:"Orden", cOrd_shuffle:"Mezclado", cOrd_course:"Orden del curso", cLenL:"Largo de las frases", cLen_any:"Cualquiera", cLen_short:"Cortas (hasta 6 palabras)", cLen_long:"Largas (7+ palabras)", cRedoL:"Los fallos vuelven", cRedo_0:"Nunca", cRedo_02:"Pocas veces", cRedo_035:"A veces", cRedo_06:"A menudo", cAnswersH:"Respuestas", cAnsL:"Forma de responder", cAns_menu:"Como en el menú", cAns_type:"Escribir", cAns_mc:"Opción múltiple", cAns_mix:"Mezclado", cTypo:"Permitir pequeñas erratas", cAlts:"Aceptar otras respuestas correctas", cHelpH:"Ayudas", cLessons:"Tarjetas de lección y listas de palabras", cHintBtn:"Botón de pista", cTips:"Consejos de gramática tras un fallo", cPts:"Saltar a puntos del temario", cPtsIntro:"Elige lecciones del curso a las que volver. Mientras haya alguna elegida, la partida usa solo esas lecciones (los tipos de contenido y niveles de arriba quedan en pausa).", cPtsClear:"Borrar", cPtsAll:"Todo {l}", cPtsNone:"Nada de {l}", cPtsSum:"{g} minijuegos · {n} puntos del temario", cDoneT:"Partida completa", cDoneB:"{c} de {n} correctas ({p}%).", cOverB:"Sin corazones tras {n} rondas: {c} correctas ({p}%).",
+  cNoHints:"Sin pistas en este juego.", cp_pick:"Solo tocar respuestas", cp_course:"Orden del curso", cp_short:"Frases cortas", cPerQ:"{n} s por pregunta", cOrderL:"Orden", cOrd_shuffle:"Mezclado", cOrd_course:"Orden del curso", cLenL:"Largo de las frases", cLen_any:"Cualquiera", cLen_short:"Cortas (hasta 6 palabras)", cLen_long:"Largas (7+ palabras)", cRedoL:"Los fallos vuelven", cRedo_0:"Nunca", cRedo_02:"Pocas veces", cRedo_035:"A veces", cRedo_06:"A menudo", cAnswersH:"Respuestas", cAnsL:"Forma de responder", cAns_menu:"Como en el menú", cAns_type:"Escribir", cAns_mc:"Opción múltiple", cAns_mix:"Mezclado", cTypo:"Permitir pequeñas erratas", cAlts:"Aceptar otras respuestas correctas", cHelpH:"Ayudas", cLessons:"Tarjetas de lección y listas de palabras", cHintBtn:"Botón de pista", cTips:"Consejos de gramática tras un fallo", cPts:"Elige qué practicar", cPtsIntro:"Elige exactamente qué practicar: lecciones del curso, verbos concretos, tipos de números, pares engañosos o temas de vocabulario. Mientras haya algo elegido, la partida usa solo eso (los tipos de contenido y niveles de arriba quedan en pausa).", cPtLessons:"Lecciones", cPtsClear:"Borrar", cPtsAll:"Todo {l}", cPtsNone:"Nada de {l}", cPtsSum:"{g} minijuegos · {n} elegidos", cDoneT:"Partida completa", cDoneB:"{c} de {n} correctas ({p}%).", cOverB:"Sin corazones tras {n} rondas: {c} correctas ({p}%).",
 });
 Object.assign(GAME_ICO, {"Word Duel":"⚖️", "Echo Chamber":"🎧", "Match Madness":"🧩", "Verb Forge":"⚒️", "Time Machine":"⏳", "Slip Fixer":"🩹"});
 BADGES.push(

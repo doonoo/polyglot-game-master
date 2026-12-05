@@ -44,22 +44,48 @@ function ptLessons(target, lv){
     return {lv, idx, t:c.t, k:c.k || "g", label};
   });
 }
-const ptKey = (lv, title) => lv + "|" + title;
-const ptFind = (target, key) => { const [lv, ...r] = key.split("|"), title = r.join("|"); return ptLessons(target, lv).find(x => x.t === title) || null; };
+const ptKey = (lv, title, kind) => (kind && kind !== "l" ? kind + ":" : "") + lv + "|" + title;
+/* 2.32: besides course lessons ("l"), single verb drills, number skills, tricky pairs and vocab topics can be
+   picked. Keys: lessons "lv|title" (as in 2.28), others "<kind>:lv|title" (numbers use the item number, vocab
+   the topic id). Each item carries the idxs it stands for (one, or a vocab topic's words). */
+const PT_KINDS = [{id:"l", ico:"📚", mode:2}, {id:"verbs", ico:"🔨", mode:7}, {id:"numbers", ico:"🔢", mode:4}, {id:"tricky", ico:"⚖️", mode:8}, {id:"vocab", ico:"🗂️", mode:5}];
+function ptItems(kind, target, lv){
+  if(kind === "l") return ptLessons(target, lv).map(x => Object.assign({kind, idxs:[x.idx]}, x));
+  const tgt = LANG_CODE[target], nat = tgt === "en" ? "es" : "en";
+  const one = (list, label, key) => (list || []).map((c, idx) => ({kind, lv, idx, idxs:[idx], t:key ? key(c, idx) : c.t, label:label(c, idx)}));
+  if(kind === "verbs") return one((CONJ[tgt] || {})[lv], c => c.t);
+  if(kind === "tricky") return one((TRICKY[tgt] || {})[lv], c => c.t);
+  if(kind === "numbers"){
+    const syl = typeof xlNumSyl === "function" && typeof XLM_CODES !== "undefined" && XLM_CODES.includes(tgt) ? (XLNUM[lv] ? xlNumSyl(tgt, lv) : []) : (NUMSYL[lv] || []);
+    return one(syl, c => c[nat] || c.en || "", (c, i) => String(i));
+  }
+  if(kind === "vocab"){
+    const list = customVocab(tgt, lv) || [], by = {};
+    list.forEach((e, i) => { (by[e.cat] = by[e.cat] || []).push(i); });
+    return Object.keys(by).map((cat, n) => { const nm = (typeof CATS !== "undefined" && CATS[cat] && (CATS[cat][nat] || CATS[cat].en)) || cat;
+      return {kind, lv, idx:n, idxs:by[cat], t:cat, label:nm + " · " + by[cat].length}; });
+  }
+  return [];
+}
+function ptParse(key){ const m = /^(verbs|numbers|tricky|vocab):/.exec(key), kind = m ? m[1] : "l", rest = m ? key.slice(m[0].length) : key; const [lv, ...r] = rest.split("|"); return {kind, lv, title:r.join("|")}; }
+const ptFind = (target, key) => { const p = ptParse(key); return LEVELS.includes(p.lv) ? (ptItems(p.kind, target, p.lv).find(x => x.t === p.title) || null) : null; };
 const ptSel = (cfg, tgt) => ((cfg.pts || {})[tgt] || []).filter(k => typeof k === "string");
-let ptLv = null, ptOpen = false;
+let ptLv = null, ptOpen = false, ptKind = "l";
 
 // every (source, level) pair that has content and at least one chosen mini-game
 function customCombos(cfg, target){
   const tgt = LANG_CODE[target], out = [];
   const pts = ptSel(cfg, tgt).filter(k => ptFind(target, k));
   if(pts.length){
-    // jump back to chosen syllabus points: only those lessons, any level, games of the lesson rounds
-    const games = srcGames(CSRC[0]).filter(g => cfg.games[g]);
-    if(!games.length) return out;
-    for(const lv of LEVELS){
-      const idxs = pts.filter(k => k.split("|")[0] === lv).map(k => ptFind(target, k)).filter(Boolean).map(x => x.idx);
-      if(idxs.length) out.push({src:"pt", mode:2, lv, idxs, games});
+    // jump back to chosen syllabus points: only those items, any level, each kind with its own games
+    for(const K of PT_KINDS){
+      const src = K.id === "l" ? CSRC[0] : CSRC.find(s => s.id === K.id);
+      const games = srcGames(src).filter(g => cfg.games[g]);
+      if(!games.length) continue;
+      for(const lv of LEVELS){
+        const idxs = pts.map(k => [ptParse(k), k]).filter(([p]) => p.kind === K.id && p.lv === lv).map(([, k]) => ptFind(target, k)).filter(Boolean).flatMap(x => x.idxs);
+        if(idxs.length) out.push({src:K.id === "l" ? "pt" : K.id, mode:K.mode, lv, idxs:[...new Set(idxs)], games, pt:true});
+      }
     }
     return out;
   }
@@ -127,12 +153,15 @@ generate = wrap("generate", "custom", generate, orig => function(st, plan){
     // pretend a handful of the level's words were already taught so Odd One Out and
     // Match Madness have material, and retry until the chosen mini-game fits a word
     const tgt = LANG_CODE[st.target], list = customVocab(tgt, plan.lv) || customVocab(tgt, "A1") || VLIST.A1;
-    m.seenW = list.slice(0, 240).map(e => first(e[tgt]));
-    let e = list[plan.idx] || pick(list);
+    // retry inside the picked words (a picked vocab topic), else anywhere in the level
+    const cb = customCombos(st.custom, st.target).find(c => c.src === plan.src && c.lv === plan.lv);
+    const vpool = cb && cb.pt ? cb.idxs.map(i => list[i]).filter(Boolean) : list;
+    m.seenW = list.slice(0, 240).map(e => first(e[tgt]));   // the whole level, so Odd One Out / Match Madness have other topics to mix in
+    let e = list[plan.idx] || pick(vpool);
     for(let k = 0; k < 15; k++){
       res = orig(m, {kind:"vocab", key:first(e[tgt]), game:plan.game});
       if(res && res.challenge && res.challenge.game === plan.game) break;
-      e = pick(list);
+      e = pick(vpool.length ? vpool : list);
     }
   } else {
     m.syllabus = syllabusFor(m); m.done = m.syllabus.map(() => false);
@@ -149,7 +178,8 @@ generate = wrap("generate", "custom", generate, orig => function(st, plan){
     }
   }
   const src = plan.src === "pt" ? {id:"g", ico:"📍"} : (CSRC.find(s => s.id === plan.src) || CSRC[0]);
-  if(res && res.lesson) res.lesson = Object.assign({}, res.lesson, {title:src.ico + " " + plan.lv + " · " + (res.lesson.title || t("cs_" + src.id))});
+  const ptOn = plan.src !== "pt" && ptSel(st.custom, LANG_CODE[st.target]).some(k => ptParse(k).kind === plan.src);
+  if(res && res.lesson) res.lesson = Object.assign({}, res.lesson, {title:(ptOn ? "📍" : "") + src.ico + " " + plan.lv + " · " + (res.lesson.title || t("cs_" + src.id))});
   const lessonsOn = st.custom.lessons !== false;
   if(res && !lessonsOn){
     if(res.lesson) res.lesson = Object.assign({}, res.lesson, {words:[], body:t("cNoHints")});
@@ -251,18 +281,23 @@ function renderCustom(){
   const cfg = curCfg(), nat = LANG_CODE[setup.native] || "en";
   const chip = (on, attrs, label, dis) => `<button type="button" class="chip ${on ? "on" : ""}" ${attrs} ${dis ? "disabled" : ""} aria-pressed="${on}">${label}</button>`;
   const tgt = LANG_CODE[setup.target], pts = ptSel(cfg, tgt).filter(k => ptFind(setup.target, k)), ptSet = new Set(pts);
-  const usable = new Set(pts.length ? srcGames(CSRC[0]) : CSRC.filter(s => cfg.sources[s.id]).flatMap(srcGames));
+  const ptKinds = PT_KINDS.filter(K => LEVELS.some(l => ptItems(K.id, setup.target, l).length));
+  if(!ptKinds.some(K => K.id === ptKind)) ptKind = "l";
+  const kindOf = k => ptParse(k).kind;
+  const usable = new Set(pts.length ? [...new Set(pts.map(kindOf))].flatMap(k => srcGames(k === "l" ? CSRC[0] : CSRC.find(s => s.id === k))) : CSRC.filter(s => cfg.sources[s.id]).flatMap(srcGames));
   const combos = customCombos(cfg, setup.target);
-  const ptLevels = LEVELS.filter(l => ptLessons(setup.target, l).length);
-  if(!ptLevels.includes(ptLv)) ptLv = ptLevels.find(l => pts.some(k => k.startsWith(l + "|"))) || (ptLevels.includes(cfg.levels[0]) ? cfg.levels[0] : ptLevels[0]);
-  const ptList = ptLv ? ptLessons(setup.target, ptLv) : [];
+  const ptLevels = LEVELS.filter(l => ptItems(ptKind, setup.target, l).length);
+  const inKind = pts.filter(k => kindOf(k) === ptKind), lvOf = k => ptParse(k).lv;
+  if(!ptLevels.includes(ptLv)) ptLv = ptLevels.find(l => inKind.some(k => lvOf(k) === l)) || (ptLevels.includes(cfg.levels[0]) ? cfg.levels[0] : ptLevels[0]);
+  const ptList = ptLv ? ptItems(ptKind, setup.target, ptLv) : [];
   const ptHtml = `<details class="cpts" id="cPts" ${ptOpen || pts.length ? "open" : ""}><summary><b>📍 ${esc(t("cPts"))}</b>${pts.length ? ` <span class="cptn">${pts.length}</span>` : ""}</summary>
       <p class="note">${esc(t("cPtsIntro"))}</p>
-      <div class="chips">${ptLevels.map(l => { const c = pts.filter(k => k.startsWith(l + "|")).length; return chip(l === ptLv, `data-ptlv="${l}"`, l + (c ? ` · ${c}` : "")); }).join("")}
+      <div class="chips ptkinds">${ptKinds.map(K => { const c = pts.filter(k => kindOf(k) === K.id).length; return chip(K.id === ptKind, `data-ptkind="${K.id}"`, K.ico + " " + esc(t(K.id === "l" ? "cPtLessons" : "cs_" + K.id)) + (c ? ` · ${c}` : "")); }).join("")}</div>
+      <div class="chips">${ptLevels.map(l => { const c = inKind.filter(k => lvOf(k) === l).length; return chip(l === ptLv, `data-ptlv="${l}"`, l + (c ? ` · ${c}` : "")); }).join("")}
         ${pts.length ? chip(false, `data-ptclr="1"`, "✕ " + esc(t("cPtsClear"))) : ""}</div>
       <div class="ptbar">${chip(false, `data-ptall="1"`, "＋ " + esc(t("cPtsAll", {l:ptLv || ""})))}${chip(false, `data-ptnone="1"`, "－ " + esc(t("cPtsNone", {l:ptLv || ""})))}</div>
-      <div class="glist">${ptList.map(x => { const k = ptKey(x.lv, x.t), on = ptSet.has(k);
-        return `<button type="button" class="gl ${on ? "on" : ""}" data-ptk="${esc(k)}" aria-pressed="${on}"><span class="gck" aria-hidden="true">${on ? "✓" : "+"}</span><span class="ptn">${x.idx + 1}</span><span class="gtx">${PT_ICO[x.k] || "📐"} ${esc(x.label)}</span></button>`; }).join("")}</div>
+      <div class="glist">${ptList.map(x => { const k = ptKey(x.lv, x.t, ptKind), on = ptSet.has(k);
+        return `<button type="button" class="gl ${on ? "on" : ""}" data-ptk="${esc(k)}" aria-pressed="${on}"><span class="gck" aria-hidden="true">${on ? "✓" : "+"}</span><span class="ptn">${x.idx + 1}</span><span class="gtx">${ptKind === "l" ? (PT_ICO[x.k] || "📐") + " " : ""}${esc(x.label)}</span></button>`; }).join("")}</div>
     </details>`;
   const opt = (k, vals, fmt) => `<select data-ck="${k}">${vals.map(v => `<option value="${v}" ${cfg[k] === v ? "selected" : ""}>${esc(fmt(v))}</option>`).join("")}</select>`;
   el.innerHTML = `
@@ -312,12 +347,13 @@ $("customBody").addEventListener("click", e => {
   if(b.dataset.cmine){ const p = profile.customPresets[+b.dataset.cmine]; profile.custom = JSON.parse(JSON.stringify(p.cfg)); saveProfile(); renderCustom(); toast("⭐ " + p.name); return; }
   if(b.dataset.cdel){ profile.customPresets.splice(+b.dataset.cdel, 1); saveProfile(); renderCustom(); return; }
   if(b.dataset.ptlv){ ptLv = b.dataset.ptlv; ptOpen = true; renderCustom(); return; }
+  if(b.dataset.ptkind){ ptKind = b.dataset.ptkind; ptLv = null; ptOpen = true; renderCustom(); return; }
   if(b.dataset.ptk || b.dataset.ptclr || b.dataset.ptall || b.dataset.ptnone){
     ptOpen = true;
     const tgt = LANG_CODE[setup.target];
     return customSet(c => {
       c.pts = c.pts || {}; let sel = ptSel(c, tgt);
-      const lvKeys = () => ptLessons(setup.target, ptLv).map(x => ptKey(x.lv, x.t));
+      const lvKeys = () => ptItems(ptKind, setup.target, ptLv).map(x => ptKey(x.lv, x.t, ptKind));
       if(b.dataset.ptk) sel = sel.includes(b.dataset.ptk) ? sel.filter(k => k !== b.dataset.ptk) : sel.concat([b.dataset.ptk]);
       else if(b.dataset.ptclr) sel = [];
       else if(b.dataset.ptall) sel = [...new Set(sel.concat(lvKeys()))];
@@ -371,4 +407,4 @@ renderMenu = wrap("renderMenu", "custom", renderMenu, orig => function(){
 #customBody .chip:disabled{opacity:.45 !important;cursor:not-allowed}`;
   document.head.appendChild(css);
 })();
-if(window.__PGM_TEST) window.__custom = {cWords, customCombos, ptLessons, ptKey, ptFind, curCfg};
+if(window.__PGM_TEST) window.__custom = {cWords, customCombos, ptLessons, ptKey, ptFind, curCfg, ptItems, ptParse, PT_KINDS, customVocab};
