@@ -1,0 +1,1 @@
+Corrección: en Android la música podía sonar dos veces a la vez, como un eco. Ahora solo una copia de la app reproduce música; una copia anterior se calla en cuanto empieza una nueva.

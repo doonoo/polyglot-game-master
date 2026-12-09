@@ -1,0 +1,1 @@
+Fix: on Android the music could play twice at once, like an echo. Only one copy of the app plays music now; an older copy goes quiet as soon as a newer one starts.

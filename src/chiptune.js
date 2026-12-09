@@ -330,10 +330,24 @@ const Chip = (() => {
     if(first) pos = 0;
     next = ctx.currentTime + 0.08;
     timer = setInterval(schedule, 25);
+    claim();
     announce(cur.id);
   }
   function stop(){ if(timer){ clearInterval(timer); timer = null; } }
-  document.addEventListener("visibilitychange", () => { if(!ctx) return; if(document.hidden) ctx.suspend(); else if(on && timer){ ctx.resume(); next = Math.max(next, ctx.currentTime + 0.05); } });
+  /* Only one copy of the game may play music. On Android an old WebView can stay alive after the app
+     is reopened (2.33.1: Emmanuel heard the soundtrack twice, like an echo), and a browser can have two
+     tabs open. Whichever copy starts its music tells the others, and they go quiet until tapped again. */
+  const ME = Math.random().toString(36).slice(2) + Date.now().toString(36);
+  let bc = null;
+  function quiet(){ stop(); try{ if(ctx && ctx.state === "running") ctx.suspend(); }catch(e){} }
+  function claim(){
+    try{ localStorage.setItem("pgm-music-owner", ME + ":" + Date.now()); }catch(e){}
+    try{ if(bc) bc.postMessage({own:ME}); }catch(e){}
+  }
+  try{ bc = new BroadcastChannel("pgm-music"); bc.onmessage = e => { if(e.data && e.data.own && e.data.own !== ME) quiet(); }; }catch(e){}
+  window.addEventListener("storage", e => { if(e.key === "pgm-music-owner" && e.newValue && e.newValue.split(":")[0] !== ME) quiet(); });
+  window.addEventListener("pagehide", quiet);
+  document.addEventListener("visibilitychange", () => { if(!ctx) return; if(document.hidden) ctx.suspend(); else if(on && timer){ ctx.resume(); next = Math.max(next, ctx.currentTime + 0.05); claim(); } });
 
   return {
     start, stop, compile, isOn: () => on, getVol: () => vol, current: () => cur && cur.id, fixed: () => fixed,
