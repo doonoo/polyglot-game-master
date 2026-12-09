@@ -13372,12 +13372,51 @@ document.addEventListener("click", e => { const t = e.target.closest(".tile, .ke
   stagger(document.body);
 })();
 
-/* ===================== No confetti (2.34) =====================
-   The app is aimed at adult learners now: no confetti on right answers, level clears or wins.
-   confetti() stays as a no-op so every old call site keeps working, and the canvas is kept hidden. */
-function fxStop(){ const c = $("fx"); if(c) c.style.visibility = "hidden"; }
-confetti = function(){};
-fxStop();
+/* ===================== Confetti that can never freeze on screen =====================
+   On Android the WebView can pause animation frames (app switch, keyboard, battery saver).
+   The old loop then stayed "running" forever, and every later confetti call re-showed the
+   last frozen frame as a stripe across the screen. This version is time-based, has a
+   watchdog, and always wipes and hides the canvas when it stops. */
+let fxParts = [], fxLoop = 0, fxLast = 0, fxWatch = 0;
+function fxCanvas(){ const c = $("fx"); return c && c.getContext ? c : null; }
+function fxStop(){
+  const c = fxCanvas();
+  fxParts = []; if(fxLoop) cancelAnimationFrame(fxLoop); fxLoop = 0; clearTimeout(fxWatch); fxWatch = 0;
+  if(c){ const g = c.getContext("2d"); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, c.width, c.height); c.style.visibility = "hidden"; }
+}
+confetti = function(n){
+  if(reduceMotion || (typeof animOn !== "undefined" && !animOn)) return;
+  const c = fxCanvas(); if(!c) return;
+  const w = window.innerWidth, h = window.innerHeight, cols = ["#F2B01E","#5B4BD6","#2BB7D4","#E5384F","#4FD195","#FFD45C"];
+  const now = performance.now();
+  for(let i = 0; i < n; i++) fxParts.push({x: Math.random() * w, y: -10 - Math.random() * h * 0.25, vx: (Math.random() - 0.5) * 180, vy: 120 + Math.random() * 240,
+    r: Math.random() * 6, s: 5 + Math.random() * 6, c: cols[i % cols.length], born: now});
+  if(fxParts.length > 400) fxParts.splice(0, fxParts.length - 400);
+  clearTimeout(fxWatch); fxWatch = setTimeout(fxStop, 4500);          // hard stop no matter what
+  // a loop that hasn't drawn for a while is dead (paused WebView): start a fresh one
+  if(fxLoop && now - fxLast < 250) return;
+  if(fxLoop) cancelAnimationFrame(fxLoop);
+  c.style.visibility = "visible"; fxLast = now;
+  const g = c.getContext("2d");
+  const frame = t => {
+    const dt = Math.min(0.05, Math.max(0, (t - fxLast) / 1000)); fxLast = t;
+    const dpr = window.devicePixelRatio || 1, W = Math.round(window.innerWidth * dpr), H = Math.round(window.innerHeight * dpr);
+    if(c.width !== W || c.height !== H){ c.width = W; c.height = H; }
+    g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, c.width, c.height); g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const vh = window.innerHeight;
+    for(const p of fxParts){
+      p.vy = Math.min(p.vy + 650 * dt, 540); p.vx = p.vx * (1 - 0.6 * dt) + Math.sin((t - p.born) / 150 + p.r) * 9 * dt * 60 * 0.15;
+      p.x += p.vx * dt; p.y += p.vy * dt; p.r += 9 * dt;
+      g.save(); g.translate(p.x, p.y); g.rotate(p.r); g.fillStyle = p.c; g.fillRect(-p.s / 2, -p.s / 4, p.s, p.s / 2); g.restore();
+    }
+    fxParts = fxParts.filter(p => p.y < vh + 40 && t - p.born < 3800);
+    if(fxParts.length) fxLoop = requestAnimationFrame(frame); else fxStop();
+  };
+  fxLoop = requestAnimationFrame(frame);
+};
+// leaving the app or switching screens never leaves pieces behind
+document.addEventListener("visibilitychange", () => { if(document.hidden) fxStop(); });
+window.addEventListener("pagehide", fxStop);
 
 /* ===================== 🎤 Dictation =====================
    Only where the device can do speech recognition: Chrome/Edge/Safari on the web
@@ -14266,7 +14305,128 @@ const CHIP_TRACKS = {
        arp:"0 . . . . . . . . . . . . . . .", bass:"R . . . . . . . R . . . . . . .",
        drum:[". . . . . . . . . . . . . . . .", ". . . . . . . . . . . . . . . .", "k . . . . . . . . . . . . . . ."]}}}
 };
-const CHIP_JUKEBOX = ["title", "quest", "brawl", "island", "boss", "rush", "dungeon", "story", "arcade", "cafe", "samba", "lantern", "oasis"];
+/* ---------- 2.35: more than 8-bit ----------
+   Tracks can name their instruments (inst), swing, a chord pad, reverb and vinyl crackle.
+   Each place in the game has a playlist of tracks in different genres (CHIP_POOLS); in Auto the
+   next track in the playlist takes over after a track has looped `reps` times (default 2). */
+const CHIP_MORE = {
+  lofi:{bpm:80, swing16:.5, pad:true, padVol:.018, leadVol:.07, arpVol:.03, verb:.28, crackle:.5, drumVol:.8,
+    inst:{lead:"epiano", arp:"epiano", bass:"sub", drum:"lofi", pad:"pad"}, loop:["A","B"], sec:{
+    A:{ch:["Fmaj7","Em7","Dm7","Cmaj7"],
+       lead:["A4 - - - C5 - E5 - - - . . G5 - E5 -", "D5 - - - B4 - G4 - - - . . A4 - B4 -", "C5 - - - A4 - F4 - - - . . E4 - F4 -", "E4 - - - - - - - . . G4 - B4 - C5 -"],
+       arp:". . 1 . . 2 . . . . 3 . . 2 . .", bass:"R - - - . . . 5 R - - - . . 5 .",
+       drum:["k . h . s . h k . h k . s . h .", "k . h . s . h k . h k . s . h h"]},
+    B:{ch:["Bbmaj7","Am7","Gm7","C7"],
+       lead:["D5 - - - F5 - A5 - - - G5 - F5 - D5 -", "C5 - - - E5 - G5 - - - . . E5 - C5 -", "Bb4 - - - D5 - F5 - - - E5 - D5 - Bb4 -", "C5 - - - - - E5 - G5 - - - Bb4 - - -"],
+       arp:". . 1 . . 2 . . . . 3 . . 2 . .", bass:"R - - - . . . 5 R - - - . . 5 .",
+       drum:["k . h . s . h k . h k . s . h .", "k . h . s . h k . h k . s . h h"]}}},
+
+  jazz:{bpm:132, swing8:.9, leadVol:.075, arpVol:.03, verb:.18, inst:{lead:"bell", arp:"epiano", bass:"upright", drum:"brush"}, loop:["A","B"], sec:{
+    A:{ch:["Dm7","G7","Cmaj7","A7"],
+       lead:["F5 - A5 - C6 - A5 - G5 - F5 - E5 - D5 -", "B4 - D5 - F5 - - - E5 - D5 - B4 - G4 -", "C5 - - - E5 - G5 - B5 - - - A5 - G5 -", "C#5 - E5 - G5 - - - A5 - - - . . . ."],
+       arp:". . . . . . 3 - . . . . . . 1 -", bass:"R . . . 3 . . . 5 . . . 7 . . .", drum:["kh . . . sh . h . kh . . . sh . h ."]},
+    B:{ch:["Dm7","G7","Em7 A7","Dm7 G7"],
+       lead:["A5 - - - F5 - D5 - . . C5 - D5 - F5 -", "G5 - - - F5 - D5 - B4 - - - D5 - . .", "E5 - G5 - B5 - G5 - A5 - G5 - E5 - C#5 -", "D5 - F5 - A5 - F5 - G5 - - - F5 - D5 -"],
+       arp:". . . . . . 3 - . . . . . . 1 -",
+       bass:["R . . . 3 . . . 5 . . . 7 . . .", "R . . . 3 . . . 5 . . . 7 . . .", "R . . . 5 . . . R . . . 5 . . .", "R . . . 5 . . . R . . . 5 . . ."],
+       drum:["kh . . . sh . h . kh . . . sh . h ."]}}},
+
+  bossa:{bpm:124, leadVol:.07, arpVol:.045, verb:.22, inst:{lead:"flute", arp:"pluck", bass:"upright", drum:"perc"}, loop:["A","B"], sec:{
+    A:{ch:["Cmaj7","D7","Dm7 G7","Cmaj7"],
+       lead:["E5 - - - - - G5 - B5 - - - A5 - G5 -", "F#5 - - - - - E5 - D5 - - - A4 - C5 -", "D5 - F5 - A5 - - - B4 - D5 - F5 - - -", "E5 - - - - - - - . . . . G4 - A4 -"],
+       arp:"0 . 1 . 2 1 . 2 . 0 1 . 2 . 1 .", bass:"R . . . . . 5 - R . . . . . 5 -", drum:["k . p . t . p r k . p . t r p ."]},
+    B:{ch:["Fmaj7","Fm6","Em7 A7","Dm7 G7"],
+       lead:["A5 - - - G5 - F5 - E5 - - - C5 - E5 -", "Ab5 - - - F5 - D5 - C5 - - - - - . .", "G5 - - - E5 - B4 - C#5 - - - E5 - G5 -", "F5 - - - D5 - A4 - B4 - - - D5 - . ."],
+       arp:"0 . 1 . 2 1 . 2 . 0 1 . 2 . 1 .", bass:"R . . . . . 5 - R . . . . . 5 -", drum:["k . p . t . p r k . p . t r p ."]}}},
+
+  synthpop:{bpm:116, pad:true, padVol:.02, leadVol:.06, arpVol:.035, verb:.2, inst:{lead:"saw", arp:"pluck", bass:"sub", drum:"house", pad:"pad"}, loop:["A","B"], sec:{
+    A:{ch:["Am","F","C","G"],
+       lead:["E5 - - - A5 - - - G5 - E5 - C5 - D5 -", "C5 - - - F5 - - - E5 - C5 - A4 - C5 -", "G5 - - - E5 - - - C5 - D5 - E5 - G5 -", "D5 - - - - - B4 - D5 - - - G5 - - -"],
+       arp:"0 . 2 . 4 . 2 . 0 . 2 . 4 . 2 .", bass:"R . O . R . O . R . O . R . O .", drum:["k . h . kc . h . k . h . kc . o ."]},
+    B:{ch:["F","G","Em","Am"],
+       lead:["A5 - - - C6 - - - A5 - G5 - F5 - - -", "G5 - - - B5 - - - D6 - - - B5 - G5 -", "E5 - - - G5 - B5 - - - A5 - G5 - E5 -", "A5 - - - - - - - E5 - - - . . . ."],
+       arp:"0 . 2 . 4 . 2 . 0 . 2 . 4 . 2 .", bass:"R . O . R . O . R . O . R . O .",
+       drum:["k . h . kc . h . k . h . kc . o .", "k . h . kc . h . k . h . kc . kc kc"]}}},
+
+  synthwave:{bpm:96, pad:true, padVol:.022, leadVol:.06, arpVol:.03, verb:.35, inst:{lead:"saw", arp:"pluck", bass:"pick", drum:"house", pad:"pad"}, loop:["A","B"], sec:{
+    A:{ch:["Em","C","G","D"],
+       lead:["B4 - - - - - - - E5 - - - G5 - - -", "E5 - - - - - - - C5 - - - - - . .", "D5 - - - - - B4 - - - - - D5 - G5 -", "F#5 - - - - - - - - - - - . . . ."],
+       arp:"0 2 4 2 0 2 4 2 0 2 4 2 0 2 4 2", bass:"R . R . R . R . R . R . R . R .", drum:["k . h . s . h . k . h k s . h ."]},
+    B:{ch:["C","D","Bm","Em"],
+       lead:["G5 - - - - - E5 - - - C5 - - - E5 -", "F#5 - - - - - D5 - - - A4 - - - D5 -", "D5 - - - - - B4 - - - F#5 - - - - -", "E5 - - - - - - - - - - - . . . ."],
+       arp:"0 2 4 2 0 2 4 2 0 2 4 2 0 2 4 2", bass:"R . R . R . R . R . R . R . R .",
+       drum:["k . h . s . h . k . h k s . h .", "k . h . s . h . k . h k s . s s"]}}},
+
+  house:{bpm:122, leadVol:.06, arpVol:.04, verb:.15, inst:{lead:"organ", arp:"organ", bass:"sub", drum:"house"}, loop:["A","B"], sec:{
+    A:{ch:["Am7","Am7","Dm7","Em7"],
+       lead:["E5 - . E5 . . G5 - . . A5 - . . . .", "C6 - . B5 . . A5 - . . G5 - E5 - . .", "F5 - . F5 . . A5 - . . C6 - . . . .", "B5 - . A5 . . G5 - . . E5 - - - . ."],
+       arp:". . 0 . . . 1 . . . 2 . . . 1 .", bass:". . R . . . R . . . R . . . O .", drum:["k . o . kc . o . k . o . kc . o ."]},
+    B:{ch:["Fmaj7","G","Am7","Am7"],
+       lead:["A5 - . A5 . . C6 - . . E6 - . . . .", "D6 - . B5 . . G5 - . . D5 - . . . .", "C6 - . . . . A5 - . . E5 - . . G5 -", "A5 - - - - - - - . . . . . . . ."],
+       arp:". . 0 . . . 1 . . . 2 . . . 1 .", bass:". . R . . . R . . . R . . . O .",
+       drum:["k . o . kc . o . k . o . kc . o .", "k . o . kc . o . k . o . kc c c c"]}}},
+
+  funk:{bpm:104, swing16:.25, leadVol:.07, arpVol:.04, verb:.12, inst:{lead:"epiano", arp:"pluck", bass:"pick", drum:"lofi"}, loop:["A","B"], sec:{
+    A:{ch:["Em7","A7","Em7","A7"],
+       lead:["B4 - D5 - E5 - . . G5 - E5 - D5 - B4 -", "C#5 - - - E5 - G5 - - - E5 - C#5 - A4 -", "B4 - D5 - E5 - G5 - A5 - G5 - E5 - D5 -", "E5 - - - - - - - . . . . . . . ."],
+       arp:". . 1 . . 3 . . . 1 . . 2 . . .", bass:"R . . R . . O . . R . 5 . 7 O .", drum:["k . h . s . h k . k h . s . h h"]},
+    B:{ch:["Cmaj7","Bm7","Am7","B7"],
+       lead:["E5 - G5 - B5 - - - G5 - E5 - C5 - - -", "D5 - F#5 - A5 - - - F#5 - D5 - B4 - - -", "C5 - E5 - G5 - - - E5 - C5 - A4 - - -", "D#5 - - - F#5 - - - A5 - - - B5 - - -"],
+       arp:". . 1 . . 3 . . . 1 . . 2 . . .", bass:"R . . R . . O . . R . 5 . 7 O .", drum:["k . h . s . h k . k h . s . h h"]}}},
+
+  latin:{bpm:104, leadVol:.08, arpVol:.04, verb:.18, inst:{lead:"bell", arp:"pluck", bass:"upright", drum:"perc"}, loop:["A","B"], sec:{
+    A:{ch:["Am","Dm","E7","Am"],
+       lead:["E5 - - - A5 - - - C6 - B5 - A5 - - -", "F5 - - - A5 - - - D6 - C6 - A5 - - -", "G#5 - - - B5 - - - D6 - - - B5 - G#5 -", "A5 - - - - - E5 - A5 - - - . . . ."],
+       arp:"0 . 2 1 . 2 1 . 2 . 1 2 . 1 2 .", bass:". . . 5 . . R - . . . 5 . . R -", drum:["kr p p r p p r t k p r p r p t t"]},
+    B:{ch:["Dm","G","C","E7"],
+       lead:["D6 - - - C6 - A5 - F5 - - - A5 - - -", "B5 - - - D6 - B5 - G5 - - - D5 - - -", "C6 - - - G5 - E5 - C5 - - - E5 - G5 -", "B5 - - - G#5 - - - E5 - - - . . . ."],
+       arp:"0 . 2 1 . 2 1 . 2 . 1 2 . 1 2 .", bass:". . . 5 . . R - . . . 5 . . R -", drum:["kr p p r p p r t k p r p r p t t"]}}},
+
+  noir:{bpm:88, swing8:.8, leadVol:.075, arpVol:.03, verb:.3, inst:{lead:"bell", arp:"epiano", bass:"upright", drum:"brush"}, loop:["A","B"], sec:{
+    A:{ch:["Cm7","Fm7","Dm7b5 G7","Cm7"],
+       lead:["G5 - - - Eb5 - - - C5 - - - Bb4 - C5 -", "Ab5 - - - F5 - - - Eb5 - - - C5 - - -", "F5 - - - D5 - Ab4 - B4 - - - D5 - F5 -", "Eb5 - - - - - - - . . . . . . . ."],
+       arp:". . . . . . 1 - . . . . . . 3 -",
+       bass:["R . . . 3 . . . 5 . . . 7 . . .", "R . . . 3 . . . 5 . . . 7 . . .", "R . . . 5 . . . R . . . 5 . . .", "R . . . 3 . . . 5 . . . 7 . . ."],
+       drum:["kh . . . sh . h . kh . . . sh . h ."]},
+    B:{ch:["Abmaj7","G7","Cm7","G7"],
+       lead:["C6 - - - G5 - Eb5 - - - C5 - Eb5 - G5 -", "F5 - - - D5 - B4 - - - G4 - B4 - D5 -", "Eb5 - - - G5 - Bb5 - - - G5 - Eb5 - C5 -", "B4 - - - D5 - F5 - Ab5 - G5 - - - . ."],
+       arp:". . . . . . 1 - . . . . . . 3 -", bass:"R . . . 3 . . . 5 . . . 7 . . .", drum:["kh . . . sh . h . kh . . . sh . h ."]}}},
+
+  heroes:{bpm:140, pad:true, padVol:.022, leadVol:.06, arpVol:.03, verb:.3, inst:{lead:"saw", arp:"pluck", bass:"pick", drum:"house", pad:"pad"}, loop:["A"], sec:{
+    A:{ch:["Dm","Bb","C","A"],
+       lead:["D5 - - - A5 - - - F5 - - - E5 - D5 -", "F5 - - - D6 - - - Bb5 - - - A5 - F5 -", "G5 - - - E5 - - - C6 - - - G5 - E5 -", "A5 - - - C#6 - - - E6 - - - - - . ."],
+       arp:"0 1 2 1 0 1 2 1 0 1 2 1 0 1 2 1", bass:"R R . R R . R . R R . R O . R .", drum:["k . h k s . h . k k h . s . s s"]}}}
+};
+Object.assign(CHIP_TRACKS, CHIP_MORE);
+/* the world-language tracks and a few others get real instruments instead of the chip */
+Object.assign(CHIP_TRACKS.cafe, {inst:{lead:"organ", arp:"pluck", bass:"upright", drum:"brush"}, verb:.2, leadVol:.06});
+Object.assign(CHIP_TRACKS.samba, {inst:{lead:"bell", arp:"pluck", bass:"upright", drum:"perc"}, verb:.15, leadVol:.08, arpVol:.045});
+Object.assign(CHIP_TRACKS.lantern, {inst:{lead:"flute", arp:"pluck", bass:"upright", drum:"perc"}, verb:.3, leadVol:.07, arpVol:.045});
+Object.assign(CHIP_TRACKS.oasis, {inst:{lead:"pluck", arp:"pluck", bass:"upright", drum:"perc"}, verb:.25, leadVol:.09, arpVol:.04});
+Object.assign(CHIP_TRACKS.island, {inst:{lead:"bell", arp:"pluck", bass:"upright", drum:"perc"}, verb:.18, leadVol:.08});
+Object.assign(CHIP_TRACKS.story, {inst:{lead:"epiano", arp:"epiano", bass:"sub", drum:"lofi"}, verb:.3, leadVol:.07, crackle:.3});
+
+/* playlists: one per place in the game (syncMood's moods and the languages' own moods) */
+const CHIP_POOLS = {
+  title:["lofi", "title", "bossa", "jazz"], quest:["quest", "lofi", "synthpop", "funk", "bossa", "jazz"],
+  brawl:["brawl", "synthwave", "house"], island:["island", "bossa", "latin"], boss:["boss", "heroes"],
+  rush:["rush", "house", "synthpop"], dungeon:["dungeon", "noir"], story:["story", "lofi"], arcade:["arcade", "funk", "synthpop"],
+  cafe:["cafe", "jazz"], samba:["samba", "bossa"], lantern:["lantern", "lofi"], oasis:["oasis", "noir"]
+};
+const CHIP_JUKEBOX = ["lofi", "jazz", "bossa", "noir", "funk", "synthpop", "synthwave", "house", "heroes", "latin",
+  "cafe", "samba", "lantern", "oasis", "island", "story", "title", "quest", "brawl", "boss", "rush", "dungeon", "arcade"];
+Object.assign(I18N.en, {trkAuto:"Auto (a mix that fits each mode)", trk_lofi:"Rainy Window (lo-fi)", trk_jazz:"Corner Café (jazz)",
+  trk_bossa:"Copacabana Breeze (bossa nova)", trk_noir:"Midnight Detective (noir jazz)", trk_funk:"Word Groove (funk)",
+  trk_synthpop:"Neon Drive (synth-pop)", trk_synthwave:"Sunset Grid (synthwave)", trk_house:"Night Train (house)",
+  trk_heroes:"Heroes Rise (epic)", trk_latin:"Plaza Fiesta (salsa)",
+  trk_title:"Polyglot Overture (8-bit)", trk_quest:"Sentence Quest (8-bit)", trk_brawl:"Street Grammar Brawl (8-bit)", trk_boss:"Boss of the Verbs (8-bit)",
+  trk_rush:"Beat the Clock (8-bit)", trk_dungeon:"Tricky Dungeon (8-bit)", trk_arcade:"Word Arcade (8-bit)"});
+Object.assign(I18N.es, {trkAuto:"Automática (una mezcla para cada modo)", trk_lofi:"Ventana con lluvia (lo-fi)", trk_jazz:"Café de la esquina (jazz)",
+  trk_bossa:"Brisa de Copacabana (bossa nova)", trk_noir:"Detective de medianoche (jazz noir)", trk_funk:"Ritmo de palabras (funk)",
+  trk_synthpop:"Neón en la carretera (synth-pop)", trk_synthwave:"Rejilla al atardecer (synthwave)", trk_house:"Tren nocturno (house)",
+  trk_heroes:"Surgen los héroes (épica)", trk_latin:"Fiesta en la plaza (salsa)",
+  trk_title:"Obertura Políglota (8 bits)", trk_quest:"La búsqueda de frases (8 bits)", trk_brawl:"Pelea callejera de gramática (8 bits)", trk_boss:"El jefe de los verbos (8 bits)",
+  trk_rush:"Contra el reloj (8 bits)", trk_dungeon:"La mazmorra tramposa (8 bits)", trk_arcade:"Arcade de palabras (8 bits)"});
 
 const Chip = (() => {
   const NOTE = {C:0, D:2, E:4, F:5, G:7, A:9, B:11};
@@ -14276,7 +14436,8 @@ const Chip = (() => {
     if(!m) throw new Error("bad note " + tok);
     return 12 * (+m[3] + 1) + NOTE[m[1]] + acc(m[2]);
   }
-  const QUAL = {"":[0,4,7], m:[0,3,7], "7":[0,4,7,10], m7:[0,3,7,10], maj7:[0,4,7,11], dim:[0,3,6], sus4:[0,5,7], aug:[0,4,8]};
+  const QUAL = {"":[0,4,7], m:[0,3,7], "7":[0,4,7,10], m7:[0,3,7,10], maj7:[0,4,7,11], dim:[0,3,6], sus4:[0,5,7], aug:[0,4,8],
+    "6":[0,4,7,9], m6:[0,3,7,9], m7b5:[0,3,6,10]};
   function chord(name){
     const m = /^([A-G])([#b]?)(.*)$/.exec(name);
     if(!m || !QUAL[m[3]]) throw new Error("bad chord " + name);
@@ -14289,12 +14450,17 @@ const Chip = (() => {
   function compile(id){
     const tr = CHIP_TRACKS[id], steps = [];
     let lead = [], arp = [], bass = [], drum = [];
+    const pads = [];
     for(const sn of tr.loop){
       const sec = tr.sec[sn];
       sec.ch.forEach((chs, b) => {
         const cs = chs.split(" ").map(chord);
         const lt = bars(sec.lead[b]), at = bars(pick(sec.arp, b)), bt = bars(pick(sec.bass, b)), dt = bars(pick(sec.drum, b));
         for(const arr of [lt, at, bt, dt]) if(arr.length !== 16) throw new Error(`${id}/${sn} bar ${b + 1}: ${arr.length} steps`);
+        cs.forEach((c, k) => {
+          const ab = c.root >= 7 ? 48 : 60;
+          pads.push({at:lead.length + k * (16 / cs.length), len:16 / cs.length, ms:c.iv.map(i => ab + 12 + c.root + i)});
+        });
         for(let s = 0; s < 16; s++){
           const c = cs[cs.length > 1 && s >= 8 ? 1 : 0];
           lead.push(lt[s]);
@@ -14320,13 +14486,15 @@ const Chip = (() => {
     };
     melodic(lead, "lead", false); melodic(arp, "arp", true); melodic(bass, "bass", true);
     drum.forEach((d, i) => { if(d !== ".") for(const c of d) steps[i].push({ch:"drum", d:c}); });
+    if(tr.pad) for(const p of pads) steps[p.at].push({ch:"pad", ms:p.ms, len:p.len});
     return {id, tr, steps, L, sd:60 / tr.bpm / 4};
   }
 
-  let ctx = null, master = null, duckG = null, waves = {}, noiseBuf = null, built = {};
-  let on = true, vol = 0.5, timer = null, cur = null, pos = 0, next = 0, wanted = "title", fixed = "auto", moodPend = false;
+  let ctx = null, master = null, duckG = null, bus = null, verbG = null, crackG = null, waves = {}, noiseBuf = null, built = {};
+  let on = true, vol = 0.3, timer = null, cur = null, pos = 0, next = 0, wanted = "title", fixed = "auto", moodPend = false, loops = 0;
+  const rot = {};
   try{
-    on = localStorage.getItem("pgm-music") === "on";
+    on = localStorage.getItem("pgm-music") !== "off";       // 3.0: music is on by default again, at a soft volume
     const v = parseFloat(localStorage.getItem("pgm-music-vol")); if(!isNaN(v)) vol = v;
     fixed = localStorage.getItem("pgm-track") || "auto";
   }catch(e){}
@@ -14338,9 +14506,18 @@ const Chip = (() => {
     const AC = window.AudioContext || window.webkitAudioContext; if(!AC) return false;
     try{ ctx = new AC(); }catch(e){ return false; }
     master = ctx.createGain(); master.gain.value = vol * 0.32;
-    const lp = ctx.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 9000;   // soften the harsh top like a TV speaker
+    const lp = ctx.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 11000;
+    const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -18; comp.ratio.value = 3; comp.attack.value = 0.01; comp.release.value = 0.2;
     duckG = ctx.createGain();
-    master.connect(lp).connect(duckG).connect(ctx.destination);
+    master.connect(lp).connect(comp).connect(duckG).connect(ctx.destination);
+    // every instrument plays into the bus; the bus feeds the master and a reverb send
+    bus = ctx.createGain(); bus.connect(master);
+    verbG = ctx.createGain(); verbG.gain.value = 0;
+    try{
+      const conv = ctx.createConvolver(), len = Math.floor(ctx.sampleRate * 2.2), ir = ctx.createBuffer(2, len, ctx.sampleRate);
+      for(let c = 0; c < 2; c++){ const d = ir.getChannelData(c); for(let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2.6); }
+      conv.buffer = ir; bus.connect(verbG).connect(conv).connect(master);
+    }catch(e){}
     // pulse waves with NES duty cycles
     const N = 48;
     for(const d of [.125, .25, .5]){
@@ -14357,11 +14534,21 @@ const Chip = (() => {
     // 15-bit LFSR noise, like the real chip
     { const len = ctx.sampleRate; noiseBuf = ctx.createBuffer(1, len, ctx.sampleRate); const d = noiseBuf.getChannelData(0); let r = 1;
       for(let i = 0; i < len; i++){ const fb = (r ^ (r >> 1)) & 1; r = (r >> 1) | (fb << 14); d[i] = (r & 1) ? -0.8 : 0.8; } }
+    // vinyl crackle for the lo-fi tracks: quiet hiss with random pops, looped
+    try{
+      const len = ctx.sampleRate * 3, cb = ctx.createBuffer(1, len, ctx.sampleRate), d = cb.getChannelData(0);
+      for(let i = 0; i < len; i++){ d[i] = (Math.random() * 2 - 1) * 0.02; if(Math.random() < 0.00035) d[i] += (Math.random() < .5 ? -1 : 1) * (0.3 + Math.random() * 0.5); }
+      const s = ctx.createBufferSource(); s.buffer = cb; s.loop = true;
+      const f = ctx.createBiquadFilter(); f.type = "bandpass"; f.frequency.value = 2600; f.Q.value = .5;
+      crackG = ctx.createGain(); crackG.gain.value = 0;
+      s.connect(f).connect(crackG).connect(master); s.start();
+    }catch(e){}
     return true;
   }
   function build(id){ return built[id] || (built[id] = compile(id)); }
 
   function osc(wave, f, t){ const o = ctx.createOscillator(); o.setPeriodicWave(wave); o.frequency.setValueAtTime(f, t); return o; }
+  function plain(type, f, t){ const o = ctx.createOscillator(); o.type = type; o.frequency.setValueAtTime(f, t); return o; }
   function pulse(m, t, dur, duty, v, vib){
     const o = osc(waves[duty], mf(m), t), g = ctx.createGain();
     g.gain.setValueAtTime(0.0001, t);
@@ -14369,46 +14556,170 @@ const Chip = (() => {
     g.gain.linearRampToValueAtTime(v * 0.62, t + Math.min(0.18, dur * 0.6));     // NES-style decay to a held level
     g.gain.setValueAtTime(v * 0.62, t + Math.max(0.02, dur - 0.03));
     g.gain.linearRampToValueAtTime(0.0001, t + dur);
-    if(vib && dur > 0.32){
-      const l = ctx.createOscillator(), lg = ctx.createGain(); l.frequency.value = 5.8;
-      lg.gain.setValueAtTime(0, t); lg.gain.linearRampToValueAtTime(18, t + 0.3);
-      l.connect(lg).connect(o.detune); l.start(t); l.stop(t + dur + 0.02);
+    if(vib && dur > 0.32) vibrato(o, t, dur, 18, 0.3);
+    o.connect(g).connect(bus); o.start(t); o.stop(t + dur + 0.02);
+  }
+  function vibrato(o, t, dur, depth, delay){
+    const l = ctx.createOscillator(), lg = ctx.createGain(); l.frequency.value = 5.6;
+    lg.gain.setValueAtTime(0, t); lg.gain.linearRampToValueAtTime(depth, t + delay);
+    l.connect(lg).connect(o.detune); l.start(t); l.stop(t + dur + 0.05);
+  }
+  /* an envelope gain: attack, decay to a sustain level, release at the end of the note */
+  function env(t, dur, v, a, d, s, r){
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(v, t + a);
+    g.gain.setTargetAtTime(v * s, t + a, d);
+    g.gain.setValueAtTime(v * s, t + Math.max(a + 0.01, dur));
+    g.gain.setTargetAtTime(0.0001, t + Math.max(a + 0.01, dur), r);
+    g.connect(bus);
+    return g;
+  }
+  /* the instruments beyond the chip */
+  function voice(kind, m, t, dur, v, tr){
+    const f = mf(m), end = t + dur + 0.6;
+    if(kind === "epiano"){                       // FM electric piano: a sine bell that mellows as it rings
+      const g = env(t, dur, v, 0.005, 0.5, 0.35, 0.25);
+      const c = plain("sine", f, t), mo = plain("sine", f, t), mg = ctx.createGain();
+      mg.gain.setValueAtTime(f * 1.4, t); mg.gain.setTargetAtTime(f * 0.15, t, 0.25);
+      mo.connect(mg).connect(c.frequency); c.connect(g);
+      const h = plain("sine", f * 2, t), hg = ctx.createGain(); hg.gain.setValueAtTime(v * 0.25, t); hg.gain.setTargetAtTime(0.0001, t, 0.15);
+      h.connect(hg).connect(bus);
+      for(const o of [c, mo, h]){ o.start(t); o.stop(end); }
     }
-    o.connect(g).connect(master); o.start(t); o.stop(t + dur + 0.02);
+    else if(kind === "bell"){                    // vibes / marimba: two sine partials, quick fall
+      const g = env(t, Math.min(dur, 0.12), v, 0.004, 0.35, 0.5, 0.45);
+      const a = plain("sine", f, t), b = plain("sine", f * 4, t), bg = ctx.createGain();
+      bg.gain.setValueAtTime(0.25, t); bg.gain.setTargetAtTime(0.0001, t, 0.06);
+      a.connect(g); b.connect(bg).connect(g);
+      const trem = ctx.createOscillator(), tg = ctx.createGain(); trem.frequency.value = 5; tg.gain.value = v * 0.15;
+      trem.connect(tg).connect(g.gain);
+      for(const o of [a, b, trem]){ o.start(t); o.stop(end + 0.4); }
+    }
+    else if(kind === "saw" || kind === "pad"){   // synth lead or a soft pad: two detuned saws through a filter
+      const isPad = kind === "pad";
+      const g = isPad ? env(t, dur, v, 0.35, 0.6, 0.8, 0.5) : env(t, dur, v, 0.012, 0.25, 0.7, 0.12);
+      const fl = ctx.createBiquadFilter(); fl.type = "lowpass"; fl.Q.value = isPad ? 0.4 : 2;
+      if(isPad) fl.frequency.value = 1300;
+      else { fl.frequency.setValueAtTime(4200, t); fl.frequency.setTargetAtTime(1600, t, 0.18); }
+      fl.connect(g);
+      for(const dt of [-8, 8]){ const o = plain("sawtooth", f, t); o.detune.value = dt; o.connect(fl); if(!isPad && dur > 0.3) vibrato(o, t, dur, 12, 0.25); o.start(t); o.stop(t + dur + 1.2); }
+    }
+    else if(kind === "pluck"){                   // guitar / guzheng / oud: a saw whose brightness dies away fast
+      const g = env(t, Math.min(dur, 0.05), v, 0.003, 0.4, 0.4, 0.5);
+      const fl = ctx.createBiquadFilter(); fl.type = "lowpass"; fl.Q.value = 1.2;
+      fl.frequency.setValueAtTime(Math.min(9000, f * 9), t); fl.frequency.setTargetAtTime(f * 1.6, t, 0.09);
+      const o = plain("sawtooth", f, t); o.connect(fl).connect(g); o.start(t); o.stop(t + 1.6);
+    }
+    else if(kind === "flute"){                   // breathy flute: sine with a touch of triangle and late vibrato
+      const g = env(t, dur, v, 0.06, 0.3, 0.85, 0.1);
+      const a = plain("sine", f, t), b = plain("triangle", f * 2, t), bg = ctx.createGain(); bg.gain.value = 0.12;
+      a.connect(g); b.connect(bg).connect(g);
+      if(dur > 0.3){ vibrato(a, t, dur, 14, 0.25); vibrato(b, t, dur, 14, 0.25); }
+      const nz = ctx.createBufferSource(), nf = ctx.createBiquadFilter(), ng = ctx.createGain();
+      nz.buffer = noiseBuf; nf.type = "bandpass"; nf.frequency.value = f * 2; nf.Q.value = 2; ng.gain.setValueAtTime(v * 0.25, t); ng.gain.setTargetAtTime(0.0001, t, 0.08);
+      nz.connect(nf).connect(ng).connect(bus); nz.start(t, Math.random() * 0.5); nz.stop(t + 0.3);
+      for(const o of [a, b]){ o.start(t); o.stop(t + dur + 0.6); }
+    }
+    else if(kind === "organ"){                   // accordion / house organ: square + saw, a little tremolo
+      const g = env(t, dur, v, 0.02, 0.2, 0.75, 0.06);
+      const fl = ctx.createBiquadFilter(); fl.type = "lowpass"; fl.frequency.value = 2600; fl.connect(g);
+      const a = plain("square", f, t), b = plain("sawtooth", f * 2, t), bg = ctx.createGain(); bg.gain.value = 0.35; b.detune.value = 9;
+      a.connect(fl); b.connect(bg).connect(fl);
+      const trem = ctx.createOscillator(), tg = ctx.createGain(); trem.frequency.value = 6; tg.gain.value = v * 0.12; trem.connect(tg).connect(g.gain);
+      for(const o of [a, b, trem]){ o.start(t); o.stop(t + dur + 0.4); }
+    }
+    else pulse(m, t, dur, tr.lead || .25, v, true);
+  }
+  function bassVoice(kind, m, t, dur){
+    const f = mf(m);
+    if(kind === "sub"){ const g = env(t, dur, .3, 0.006, 0.3, 0.8, 0.05), o = plain("sine", f, t), h = plain("triangle", f * 2, t), hg = ctx.createGain(); hg.gain.value = .15; o.connect(g); h.connect(hg).connect(g); o.start(t); h.start(t); o.stop(t + dur + 0.3); h.stop(t + dur + 0.3); }
+    else if(kind === "pick"){ const g = env(t, dur, .28, 0.004, 0.25, 0.55, 0.05), fl = ctx.createBiquadFilter(); fl.type = "lowpass"; fl.frequency.setValueAtTime(1800, t); fl.frequency.setTargetAtTime(420, t, 0.08); const o = plain("sawtooth", f, t); o.connect(fl).connect(g); o.start(t); o.stop(t + dur + 0.3); }
+    else if(kind === "upright"){ const g = env(t, Math.min(dur, 0.08), .34, 0.004, 0.35, 0.45, 0.25), o = plain("sine", f, t), h = plain("triangle", f, t), hg = ctx.createGain(); hg.gain.value = .5; o.connect(g); h.connect(hg).connect(g); o.start(t); h.start(t); o.stop(t + 1.2); h.stop(t + 1.2); }
+    else tri(m, t, dur, .26);
   }
   function tri(m, t, dur, v){
     const o = osc(waves.tri, mf(m), t), g = ctx.createGain();
     g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v, t + 0.004);
     g.gain.setValueAtTime(v, t + Math.max(0.01, dur - 0.012)); g.gain.linearRampToValueAtTime(0.0001, t + dur);
-    o.connect(g).connect(master); o.start(t); o.stop(t + dur + 0.02);
+    o.connect(g).connect(bus); o.start(t); o.stop(t + dur + 0.02);
   }
   function noise(t, dur, v, rate, hp){
     const s = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = noiseBuf; s.playbackRate.value = rate;
     let n = s; if(hp){ const f = ctx.createBiquadFilter(); f.type = "highpass"; f.frequency.value = hp; s.connect(f); n = f; }
     g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.0008, t + dur);
-    n.connect(g).connect(master); s.start(t, Math.random() * 0.5); s.stop(t + dur + 0.02);
+    n.connect(g).connect(bus); s.start(t, Math.random() * 0.5); s.stop(t + dur + 0.02);
+  }
+  /* filtered noise hit (type: lowpass / highpass / bandpass), soft white noise rather than the chip's LFSR */
+  let soft = null;
+  function hiss(t, dur, v, type, freq, q, a){
+    if(!soft){ const len = ctx.sampleRate; soft = ctx.createBuffer(1, len, ctx.sampleRate); const d = soft.getChannelData(0); for(let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1; }
+    const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain(); s.buffer = soft;
+    f.type = type; f.frequency.value = freq; if(q) f.Q.value = q;
+    g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v, t + (a || 0.002)); g.gain.exponentialRampToValueAtTime(0.0008, t + dur);
+    s.connect(f).connect(g).connect(bus); s.start(t, Math.random() * 0.5); s.stop(t + dur + 0.05);
+  }
+  function thump(t, f0, f1, dur, v){
+    const o = plain("sine", f0, t), g = ctx.createGain();
+    o.frequency.exponentialRampToValueAtTime(f1, t + dur * 0.6);
+    g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.0008, t + dur);
+    o.connect(g).connect(bus); o.start(t); o.stop(t + dur + 0.02);
   }
   function drum(d, t, k){
     if(d === "k"){
       const o = osc(waves.tri, 160, t), g = ctx.createGain();
       o.frequency.exponentialRampToValueAtTime(42, t + 0.11);
       g.gain.setValueAtTime(0.5 * k, t); g.gain.linearRampToValueAtTime(0.0001, t + 0.13);
-      o.connect(g).connect(master); o.start(t); o.stop(t + 0.15);
+      o.connect(g).connect(bus); o.start(t); o.stop(t + 0.15);
       noise(t, 0.02, 0.12 * k, 0.25, 0);
     }
-    else if(d === "s"){ noise(t, 0.14, 0.24 * k, 0.45, 0); const o = osc(waves.tri, 220, t), g = ctx.createGain(); o.frequency.exponentialRampToValueAtTime(120, t + 0.06); g.gain.setValueAtTime(0.18 * k, t); g.gain.linearRampToValueAtTime(0.0001, t + 0.07); o.connect(g).connect(master); o.start(t); o.stop(t + 0.09); }
+    else if(d === "s"){ noise(t, 0.14, 0.24 * k, 0.45, 0); const o = osc(waves.tri, 220, t), g = ctx.createGain(); o.frequency.exponentialRampToValueAtTime(120, t + 0.06); g.gain.setValueAtTime(0.18 * k, t); g.gain.linearRampToValueAtTime(0.0001, t + 0.07); o.connect(g).connect(bus); o.start(t); o.stop(t + 0.09); }
     else if(d === "h") noise(t, 0.035, 0.09 * k, 1, 5000);
     else if(d === "o") noise(t, 0.16, 0.08 * k, 1, 4000);
     else if(d === "x") noise(t, 0.9, 0.16 * k, 0.8, 1500);
     else if(d === "r") pulse(96, t, 0.03, .5, 0.05 * k, false);
   }
+  /* drum kits: lo-fi, house, jazz brushes and hand percussion */
+  function kit(name, d, t, k){
+    if(name === "lofi"){
+      if(d === "k") thump(t, 120, 46, 0.28, 0.6 * k);
+      else if(d === "s"){ hiss(t, 0.2, 0.16 * k, "bandpass", 1700, 0.8); thump(t, 200, 150, 0.08, 0.08 * k); }
+      else if(d === "h") hiss(t, 0.04, 0.045 * k, "highpass", 7000);
+      else if(d === "o") hiss(t, 0.22, 0.04 * k, "highpass", 6000);
+      else if(d === "r") thump(t, 1700, 1500, 0.025, 0.06 * k);
+      else if(d === "x") hiss(t, 1.0, 0.08 * k, "highpass", 3000);
+    }
+    else if(name === "house"){
+      if(d === "k"){ thump(t, 150, 42, 0.32, 0.75 * k); hiss(t, 0.012, 0.08 * k, "highpass", 3000); }
+      else if(d === "c" || d === "s"){ for(const dt of [0, 0.011, 0.022]) hiss(t + dt, 0.03, 0.12 * k, "bandpass", 1200, 1.2); hiss(t + 0.03, 0.18, 0.09 * k, "bandpass", 1300, 1); }
+      else if(d === "h") hiss(t, 0.035, 0.05 * k, "highpass", 9000);
+      else if(d === "o") hiss(t, 0.24, 0.045 * k, "highpass", 7500);
+      else if(d === "x") hiss(t, 1.1, 0.09 * k, "highpass", 2500);
+    }
+    else if(name === "brush"){
+      if(d === "k") thump(t, 90, 50, 0.22, 0.35 * k);
+      else if(d === "s") hiss(t, 0.28, 0.07 * k, "bandpass", 3200, 0.6, 0.03);
+      else if(d === "h"){ hiss(t, 0.45, 0.035 * k, "highpass", 5500); thump(t, 3400, 3300, 0.06, 0.01 * k); }
+      else if(d === "r") thump(t, 1500, 1400, 0.03, 0.05 * k);
+    }
+    else if(name === "perc"){
+      if(d === "k") thump(t, 100, 52, 0.22, 0.4 * k);
+      else if(d === "t") thump(t, 230, 190, 0.2, 0.22 * k);
+      else if(d === "r") thump(t, 2400, 2350, 0.05, 0.07 * k);
+      else if(d === "p" || d === "h") hiss(t, 0.06, 0.04 * k, "highpass", 8000, 0, 0.015);
+      else if(d === "s") hiss(t, 0.12, 0.09 * k, "bandpass", 2000, 1);
+    }
+    else drum(d, t, k);
+  }
 
   function playStep(i, t){
-    const tr = cur.tr, sd = cur.sd;
+    const tr = cur.tr, sd = cur.sd, I = tr.inst || {};
     for(const e of cur.steps[i]){
-      if(e.ch === "lead") pulse(e.m, t, e.len * sd * 0.94, tr.lead || .25, tr.leadVol || .085, true);
-      else if(e.ch === "arp") pulse(e.m, t, Math.min(e.len * sd, 0.4) * 0.9, tr.harmDuty || .125, tr.arpVol || .04, false);
-      else if(e.ch === "bass") tri(e.m, t, e.len * sd * 0.92, .26);
+      if(e.ch === "lead"){ if(I.lead) voice(I.lead, e.m, t, e.len * sd * 0.94, tr.leadVol || .085, tr); else pulse(e.m, t, e.len * sd * 0.94, tr.lead || .25, tr.leadVol || .085, true); }
+      else if(e.ch === "arp"){ if(I.arp) voice(I.arp, e.m, t, Math.min(e.len * sd, 0.4) * 0.9, tr.arpVol || .04, tr); else pulse(e.m, t, Math.min(e.len * sd, 0.4) * 0.9, tr.harmDuty || .125, tr.arpVol || .04, false); }
+      else if(e.ch === "bass") bassVoice(I.bass, e.m, t, e.len * sd * 0.92);
+      else if(e.ch === "pad") for(const m of e.ms) voice(I.pad || "pad", m, t, e.len * sd, tr.padVol || .02, tr);
+      else if(I.drum) kit(I.drum, e.d, t, tr.drumVol || 1);
       else drum(e.d, t, tr.drumVol || 1);
     }
   }
@@ -14416,14 +14727,35 @@ const Chip = (() => {
     const ms = Math.max(0, (t - ctx.currentTime) * 1000);
     setTimeout(() => { if(!document.hidden) document.dispatchEvent(new CustomEvent("pgm-beat", {detail:{big}})); }, ms);
   }
+  /* playlists: what the place in the game asks for, and which of its tracks plays now */
+  function poolFor(m){
+    let p = (CHIP_POOLS[m] || [m]).filter(id => CHIP_TRACKS[id]);
+    try{ if(m === "quest" && typeof setup !== "undefined" && setup.target === "es") p = p.concat("latin"); }catch(e){}
+    return p.length ? p : [m];
+  }
+  function trackFor(m){
+    const p = poolFor(m);
+    if(cur && cur.id && p.includes(cur.id)) return cur.id;
+    return p[(rot[m] || 0) % p.length];
+  }
   function schedule(){
     if(!cur) return;
     while(next < ctx.currentTime + 0.12){
       if(pos >= cur.L){
-        if(cur.tr.once){ play(fixed !== "auto" ? fixed : cur.tr.next, true); continue; }
-        pos = 0;
+        if(cur.tr.once){ play(fixed !== "auto" ? fixed : trackFor(cur.tr.next), true); continue; }
+        pos = 0; loops++;
+        // in Auto, move on to the next track of the playlist after a few loops
+        const p = poolFor(wanted);
+        if(fixed === "auto" && p.length > 1 && p.includes(cur.id) && loops >= (cur.tr.reps || 2)){
+          rot[wanted] = (p.indexOf(cur.id) + 1) % p.length;
+          play(p[rot[wanted]]); continue;
+        }
       }
-      playStep(pos, next);
+      const tr = cur.tr;
+      let tt = next;
+      if(tr.swing8 && pos % 4 === 2) tt += tr.swing8 * 0.667 * cur.sd;
+      else if(tr.swing16 && pos % 2 === 1) tt += tr.swing16 * 0.33 * cur.sd;
+      playStep(pos, tt);
       if(pos % 4 === 0) beat(next, pos % 16 === 0);
       next += cur.sd; pos++;
     }
@@ -14432,11 +14764,18 @@ const Chip = (() => {
     if(window.__PGM_TEST) return;
     document.dispatchEvent(new CustomEvent("pgm-track", {detail:{id, name:t("trk_" + id)}}));
   }
+  function setFx(tr){
+    if(!ctx) return;
+    const now = ctx.currentTime;
+    if(verbG) verbG.gain.setTargetAtTime(tr.verb || 0, now, 0.3);
+    if(crackG) crackG.gain.setTargetAtTime((tr.crackle || 0) * 0.5, now, 0.3);
+  }
   function play(id, quiet){
     if(!CHIP_TRACKS[id]) return;
     if(!ctx){ cur = {id}; return; }
-    cur = build(id); pos = 0;
+    cur = build(id); pos = 0; loops = 0;
     next = Math.max(next, ctx.currentTime + 0.06);
+    if(timer) setFx(cur.tr);
     if(!quiet && timer) announce(id);
   }
   function start(){
@@ -14444,14 +14783,15 @@ const Chip = (() => {
     if(ctx.state === "suspended") ctx.resume();
     if(timer) return;
     const first = !cur || !cur.steps;
-    cur = build(fixed !== "auto" ? fixed : (cur && cur.id) || wanted);
-    if(first) pos = 0;
+    cur = build(fixed !== "auto" ? fixed : (cur && cur.id && CHIP_TRACKS[cur.id] && poolFor(wanted).includes(cur.id) ? cur.id : trackFor(wanted)));
+    if(first){ pos = 0; loops = 0; }
     next = ctx.currentTime + 0.08;
+    setFx(cur.tr);
     timer = setInterval(schedule, 25);
     claim();
     announce(cur.id);
   }
-  function stop(){ if(timer){ clearInterval(timer); timer = null; } }
+  function stop(){ if(timer){ clearInterval(timer); timer = null; } if(crackG && ctx) crackG.gain.setTargetAtTime(0, ctx.currentTime, 0.05); }
   /* Only one copy of the game may play music. On Android an old WebView can stay alive after the app
      is reopened (2.33.1: Emmanuel heard the soundtrack twice, like an echo), and a browser can have two
      tabs open. Whichever copy starts its music tells the others, and they go quiet until tapped again. */
@@ -14468,22 +14808,22 @@ const Chip = (() => {
   document.addEventListener("visibilitychange", () => { if(!ctx) return; if(document.hidden) ctx.suspend(); else if(on && timer){ ctx.resume(); next = Math.max(next, ctx.currentTime + 0.05); claim(); } });
 
   return {
-    start, stop, compile, isOn: () => on, getVol: () => vol, current: () => cur && cur.id, fixed: () => fixed,
+    start, stop, compile, isOn: () => on, getVol: () => vol, current: () => cur && cur.id, fixed: () => fixed, poolFor,
     toggle(){ on = !on; try{ localStorage.setItem("pgm-music", on ? "on" : "off"); }catch(e){} if(on) start(); else stop(); return on; },
     setVol(v){ vol = v; try{ localStorage.setItem("pgm-music-vol", String(v)); }catch(e){} if(master) master.gain.setTargetAtTime(v * 0.32, ctx.currentTime, 0.05); },
     /* syncMood's wrappers can set two moods in one go (the generic one, then the language's own tune),
-       so settle on the last one and only restart when it differs from what's already playing */
+       so settle on the last one and only switch when the playlist changes */
     setMood(m){
-      if(!CHIP_TRACKS[m]) return;
+      if(!CHIP_POOLS[m] && !CHIP_TRACKS[m]) return;
       wanted = m;
       if(fixed !== "auto" || moodPend) return;
       moodPend = true;
-      Promise.resolve().then(() => { moodPend = false; if(fixed === "auto" && (!cur || cur.id !== wanted)) play(wanted); });
+      Promise.resolve().then(() => { moodPend = false; if(fixed === "auto"){ const id = trackFor(wanted); if(!cur || cur.id !== id) play(id); } });
     },
     setFixed(id){
       fixed = CHIP_TRACKS[id] ? id : "auto";
       try{ localStorage.setItem("pgm-track", fixed); }catch(e){}
-      play(fixed !== "auto" ? fixed : wanted);
+      play(fixed !== "auto" ? fixed : trackFor(wanted));
     },
     duck(d){ if(ctx && duckG) duckG.gain.setTargetAtTime(d ? 0.25 : 1, ctx.currentTime, 0.15); }
   };
@@ -14526,6 +14866,256 @@ showOnly = wrap("showOnly", "chiptune", showOnly, orig => function(id){ const r 
   $("trackSel").addEventListener("change", () => { Chip.setFixed($("trackSel").value); if(Music.isOn()) Music.start(); });
   applyI18n = wrap("applyI18n", "chiptune", applyI18n, orig => function(){ const r = orig.apply(this, arguments); fill(); return r; });
 })();
+if(window.__PGM_TEST) window.__chip = {Chip, CHIP_TRACKS, CHIP_POOLS, CHIP_JUKEBOX};
+
+/* ===================== Juice: arcade-style life everywhere =====================
+   Pixel bursts, floating +XP, combo banners, screen shake, boss flashes, a drifting
+   letter background, beat-synced pulses from the soundtrack and a "now playing" tag.
+   Everything is plain DOM + CSS (no canvas loop to freeze in a paused WebView), and
+   all of it obeys the Animations switch and the system's reduced-motion setting. */
+Object.assign(I18N.en, {ju_nice:"NICE!", ju_great:"GREAT!", ju_awesome:"AWESOME!", ju_combo:"COMBO ×{n}!", ju_level:"LEVEL UP!",
+  ju_boss:"BOSS!", ju_bossDown:"BOSS DOWN!", ju_win:"VICTORY!", ju_perfect:"PERFECT!"});
+Object.assign(I18N.es, {ju_nice:"¡BIEN!", ju_great:"¡GENIAL!", ju_awesome:"¡INCREÍBLE!", ju_combo:"¡COMBO ×{n}!", ju_level:"¡SUBES DE NIVEL!",
+  ju_boss:"¡JEFE!", ju_bossDown:"¡JEFE DERROTADO!", ju_win:"¡VICTORIA!", ju_perfect:"¡PERFECTO!"});
+
+(() => {
+  const css = document.createElement("style");
+  css.textContent = `
+#bgfx{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none}
+#bgfx span{position:absolute;bottom:-12vh;font:800 var(--sz,28px)/1 "Bricolage Grotesque",sans-serif;color:var(--violet);opacity:.09;animation:jxRise var(--d,24s) linear infinite;animation-delay:var(--dl,0s);will-change:transform}
+@keyframes jxRise{from{transform:translateY(0) rotate(0)}to{transform:translateY(-125vh) rotate(var(--rot,180deg))}}
+.jx-layer{position:fixed;inset:0;z-index:12;pointer-events:none;overflow:hidden}
+.jx-px{position:absolute;width:var(--s,7px);height:var(--s,7px);background:var(--c);box-shadow:0 0 0 1px rgba(0,0,0,.15);animation:jxPx .75s steps(9) forwards}
+@keyframes jxPx{0%{transform:translate(0,0) rotate(0);opacity:1}70%{opacity:1}100%{transform:translate(var(--dx),var(--dy)) rotate(var(--r));opacity:0}}
+.jx-float{position:absolute;transform:translate(-50%,-50%);font:800 1.35rem/1 "Bricolage Grotesque",sans-serif;color:var(--c,#F2B01E);text-shadow:2px 2px 0 #1C1A33;white-space:nowrap;animation:jxFloat 1s cubic-bezier(.2,.8,.3,1) forwards}
+@keyframes jxFloat{0%{transform:translate(-50%,-30%) scale(.4);opacity:0}20%{transform:translate(-50%,-60%) scale(1.25);opacity:1}100%{transform:translate(-50%,-260%) scale(1);opacity:0}}
+.jx-banner{position:fixed;left:50%;top:38%;z-index:13;pointer-events:none;transform:translate(-50%,-50%);text-align:center;white-space:nowrap;
+  font:800 clamp(2.2rem,11vw,4.2rem)/1 "Bricolage Grotesque",sans-serif;letter-spacing:.02em;color:#FFD45C;
+  -webkit-text-stroke:2px #1C1A33;text-shadow:4px 4px 0 #1C1A33,8px 8px 0 rgba(91,75,214,.55);animation:jxBanner 1.35s cubic-bezier(.2,1.2,.3,1) forwards}
+.jx-banner.boss{color:#FF5A5F}.jx-banner.ok{color:#4FD195}.jx-banner.lvl{color:#7FE3F5}
+.jx-banner i{display:inline-block;font-style:normal;animation:jxWave .5s ease-in-out infinite alternate;animation-delay:calc(var(--i) * 45ms)}
+@keyframes jxBanner{0%{transform:translate(-50%,-50%) scale(0) rotate(-12deg);opacity:0}18%{transform:translate(-50%,-50%) scale(1.15) rotate(3deg);opacity:1}30%{transform:translate(-50%,-50%) scale(1) rotate(0)}78%{transform:translate(-50%,-50%) scale(1);opacity:1}100%{transform:translate(-50%,-140%) scale(.8);opacity:0}}
+@keyframes jxWave{from{transform:translateY(3px)}to{transform:translateY(-5px)}}
+.jx-flash{position:fixed;inset:0;z-index:11;pointer-events:none;background:var(--c,#fff);animation:jxFlash .45s steps(4) forwards}
+@keyframes jxFlash{0%{opacity:.55}100%{opacity:0}}
+.jx-vig{position:fixed;inset:0;z-index:11;pointer-events:none;box-shadow:inset 0 0 90px 10px rgba(229,56,79,.55);animation:jxFlash .6s ease-out forwards}
+.jx-shake{animation:jxShake .42s cubic-bezier(.36,.07,.19,.97)!important}
+@keyframes jxShake{10%,90%{transform:translateX(-2px)}20%,80%{transform:translateX(4px)}30%,50%,70%{transform:translateX(-8px)}40%,60%{transform:translateX(8px)}}
+.jx-quake{animation:jxQuake .6s steps(12)!important}
+@keyframes jxQuake{0%,100%{transform:none}20%{transform:translate(-6px,3px)}40%{transform:translate(5px,-4px)}60%{transform:translate(-4px,-2px)}80%{transform:translate(3px,4px)}}
+.jx-np{position:fixed;left:12px;bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:9;pointer-events:none;display:flex;align-items:center;gap:8px;
+  background:#1C1A33;color:#FFD45C;border:2px solid #FFD45C;border-radius:4px;padding:6px 12px 6px 8px;font:700 .85rem/1.1 "Bricolage Grotesque",sans-serif;
+  box-shadow:4px 4px 0 rgba(0,0,0,.35);animation:jxNp 3.2s steps(24) forwards;max-width:calc(100vw - 24px)}
+.jx-np small{display:block;color:#B9B4E0;font-weight:500;font-size:.7rem;letter-spacing:.06em;text-transform:uppercase}
+.jx-np b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.jx-np .eq{display:flex;gap:2px;align-items:flex-end;height:16px}
+.jx-np .eq i{width:3px;background:#4FD195;animation:jxEq .5s steps(4) infinite alternate}
+.jx-np .eq i:nth-child(2){animation-delay:.15s;background:#7FE3F5}.jx-np .eq i:nth-child(3){animation-delay:.3s;background:#FF8FB1}
+@keyframes jxEq{from{height:3px}to{height:16px}}
+@keyframes jxNp{0%{transform:translateX(-130%)}10%,85%{transform:translateX(0)}100%{transform:translateX(-130%)}}
+.jx-beat{animation:jxBeat .22s ease-out}
+.jx-beatbig{animation:jxBeatBig .3s ease-out}
+@keyframes jxBeat{0%{transform:scale(1.04)}100%{transform:none}}
+@keyframes jxBeatBig{0%{transform:scale(1.08);filter:brightness(1.15)}100%{transform:none;filter:none}}
+.hero.jx-beat,.hero.jx-beatbig{animation:none}
+.hero.jx-beat::after{animation:jxSun .25s ease-out}.hero.jx-beatbig::after{animation:jxSun .35s ease-out}
+@keyframes jxSun{0%{transform:scale(1.07)}100%{transform:none}}
+.hero .title .jx-l{display:inline-block;animation:jxTitle 6s ease-in-out infinite;animation-delay:calc(var(--i) * 70ms + 1s)}
+@keyframes jxTitle{0%,10%,100%{transform:none}4%{transform:translateY(-9px) rotate(-4deg);color:#FFD45C}7%{transform:translateY(2px)}}
+.hero::before{content:"";position:absolute;inset:0;background-image:radial-gradient(#fff 1px,transparent 1.5px),radial-gradient(rgba(255,255,255,.6) 1px,transparent 1.5px);
+  background-size:60px 60px,37px 37px;background-position:0 0,18px 22px;opacity:.35;animation:jxStars 40s linear infinite;pointer-events:none}
+@keyframes jxStars{to{background-position:-600px 0,-370px 22px}}
+.mode .ico{animation:jxBob 2.6s ease-in-out infinite;animation-delay:calc(var(--i,0) * -.35s)}
+@keyframes jxBob{0%,100%{transform:translateY(0) rotate(0)}50%{transform:translateY(-4px) rotate(-3deg)}}
+@media (hover:hover){.mode:hover .ico{animation:jxWiggle .5s ease-in-out}}
+@keyframes jxWiggle{0%,100%{transform:rotate(0)}25%{transform:rotate(-12deg) scale(1.1)}75%{transform:rotate(10deg) scale(1.1)}}
+.continue .go{animation:jxNudge 1.2s ease-in-out infinite}
+@keyframes jxNudge{0%,100%{transform:translateX(0)}50%{transform:translateX(5px)}}
+#chIco{display:inline-block;animation:jxBob 2.2s ease-in-out infinite}
+#hudBar{position:relative;overflow:hidden}
+#hudBar::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(-45deg,rgba(255,255,255,.28) 0 6px,transparent 6px 12px);background-size:17px 17px;animation:jxStripes .8s linear infinite}
+@keyframes jxStripes{to{background-position:17px 0}}
+#hudStreak.jx-hot{display:inline-block;animation:jxFlame .35s steps(2) infinite alternate;text-shadow:0 0 8px rgba(255,140,0,.7)}
+#hudStreak.jx-blaze{animation:jxFlame .2s steps(2) infinite alternate;text-shadow:0 0 6px #FFD45C,0 0 16px rgba(255,90,0,.9)}
+@keyframes jxFlame{from{transform:scale(1) rotate(-2deg)}to{transform:scale(1.12) rotate(2deg)}}
+.sopt.right{animation:jxRight .5s cubic-bezier(.2,1.6,.4,1)}
+.sopt.wrong{animation:jxShake .42s}
+@keyframes jxRight{0%{transform:scale(1)}40%{transform:scale(1.08)}100%{transform:scale(1)}}
+.judge.ok .jx-star{display:inline-block;animation:jxSpin 1.2s steps(8) infinite}
+@keyframes jxSpin{to{transform:rotate(360deg)}}
+#overTitle .jx-l{display:inline-block;animation:jxDropL .6s cubic-bezier(.2,1.4,.4,1) backwards;animation-delay:calc(var(--i) * 70ms + .2s)}
+#overTitle.win .jx-l{animation:jxDropL .6s cubic-bezier(.2,1.4,.4,1) backwards,jxWave .45s ease-in-out infinite alternate;animation-delay:calc(var(--i) * 70ms + .2s),calc(var(--i) * 60ms + 1s)}
+@keyframes jxDropL{from{transform:translateY(-70px) rotate(-20deg);opacity:0}to{transform:none;opacity:1}}
+body.noanim #bgfx,body.noanim .jx-layer,body.noanim .jx-banner,body.noanim .jx-flash,body.noanim .jx-vig,body.noanim .hero::before{display:none}
+@media (prefers-reduced-motion: reduce){#bgfx,.jx-layer,.jx-banner,.hero::before{display:none}.hero .title .jx-l,.mode .ico,#chIco,.continue .go,#hudBar::after{animation:none!important}}
+`;
+  document.head.appendChild(css);
+})();
+
+const juOn = () => animOn && !reduceMotion && !window.__PGM_TEST;
+const JU_COLS = ["#F2B01E", "#FFD45C", "#4FD195", "#2BB7D4", "#E5384F", "#9D91FF", "#FFFFFF"];
+let juLayer = null;
+function juLay(){
+  if(!juLayer || !juLayer.isConnected){ juLayer = document.createElement("div"); juLayer.className = "jx-layer"; juLayer.setAttribute("aria-hidden", "true"); document.body.appendChild(juLayer); }
+  return juLayer;
+}
+function juTemp(el, ms){ setTimeout(() => el.remove(), ms); return el; }
+
+/* Square pixels flying out of a point */
+function juBurst(x, y, n, cols, spread){
+  if(!juOn()) return;
+  const L = juLay(); cols = cols || JU_COLS; spread = spread || 110;
+  if(L.childElementCount > 120) return;
+  for(let i = 0; i < n; i++){
+    const p = document.createElement("i"), a = Math.random() * Math.PI * 2, d = spread * (0.45 + Math.random() * 0.75);
+    p.className = "jx-px";
+    p.style.cssText = `left:${x}px;top:${y}px;--c:${cols[i % cols.length]};--s:${4 + Math.floor(Math.random() * 3) * 2}px;--dx:${Math.cos(a) * d}px;--dy:${Math.sin(a) * d + 30}px;--r:${Math.round(Math.random() * 360)}deg`;
+    L.appendChild(juTemp(p, 800));
+  }
+}
+function juFloat(x, y, text, col){
+  if(!juOn()) return;
+  const f = document.createElement("span"); f.className = "jx-float"; f.textContent = text;
+  f.style.cssText = `left:${x}px;top:${y}px;--c:${col || "#F2B01E"}`;
+  juLay().appendChild(juTemp(f, 1050));
+}
+let juBannerEl = null;
+function juBanner(text, kind){
+  if(!juOn()) return;
+  if(juBannerEl) juBannerEl.remove();
+  const b = document.createElement("div"); b.className = "jx-banner " + (kind || ""); b.setAttribute("aria-hidden", "true");
+  b.innerHTML = [...text].map((ch, i) => ch === " " ? " " : `<i style="--i:${i}">${esc(ch)}</i>`).join("");
+  document.body.appendChild(juTemp(b, 1400)); juBannerEl = b;
+}
+function juFlash(col){
+  if(!juOn()) return;
+  const f = document.createElement("div"); f.className = "jx-flash"; f.style.setProperty("--c", col || "#fff");
+  document.body.appendChild(juTemp(f, 500));
+}
+function juVignette(){ if(!juOn()) return; const v = document.createElement("div"); v.className = "jx-vig"; document.body.appendChild(juTemp(v, 650)); }
+function juShake(el, cls){
+  if(!juOn() || !el) return;
+  cls = cls || "jx-shake"; el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls);
+  setTimeout(() => el.classList.remove(cls), 650);
+}
+function juCenter(el){
+  const r = el && el.getBoundingClientRect && el.getBoundingClientRect();
+  return r && r.width ? {x:r.left + r.width / 2, y:r.top + Math.min(r.height / 2, 80)} : {x:window.innerWidth / 2, y:window.innerHeight * 0.4};
+}
+
+/* Where did the player last tap? Bursts come out of their finger. */
+let juPt = null;
+document.addEventListener("pointerdown", e => { juPt = {x:e.clientX, y:e.clientY, t:Date.now()}; }, {passive:true, capture:true});
+function juHere(){
+  if(juPt && Date.now() - juPt.t < 4000 && juPt.y > 0 && juPt.y < window.innerHeight) return juPt;
+  return juCenter($("challengeCard"));
+}
+
+/* Drifting letters behind everything */
+(() => {
+  const g = ["ñ", "¿", "¡", "á", "é", "ü", "A", "Z", "Ñ", "?", "!", "ó", "abc", "é", "¿?", "í"];
+  const box = document.createElement("div"); box.id = "bgfx"; box.setAttribute("aria-hidden", "true");
+  box.innerHTML = g.map((c, i) => `<span style="left:${(i * 6.3 + (i % 3) * 7) % 96}%;--sz:${22 + (i * 7) % 30}px;--d:${20 + (i * 5) % 18}s;--dl:${-((i * 3.7) % 30)}s;--rot:${i % 2 ? 160 : -200}deg">${c}</span>`).join("");
+  document.body.prepend(box);
+})();
+
+/* The title letters do a little wave every few seconds */
+(() => {
+  const h = document.querySelector(".hero .title"); if(!h) return;
+  const tn = [...h.childNodes].find(n => n.nodeType === 3 && n.textContent.trim()); if(!tn) return;
+  const word = tn.textContent, frag = document.createElement("span");
+  frag.innerHTML = [...word].map((c, i) => `<span class="jx-l" style="--i:${i}">${esc(c)}</span>`).join("");
+  frag.setAttribute("aria-label", word);
+  h.replaceChild(frag, tn);
+})();
+
+/* Answers: pixels, +XP, combos, shakes */
+let juXp = null, juBest = 0;
+playOutcome = wrap("playOutcome", "juice", playOutcome, orig => function(prevPlan){
+  orig.apply(this, arguments);
+  try{
+    if(!prevPlan || !S || !S.judgement || !juOn()) { if(S) juXp = S.xp || 0; return; }
+    const p = juHere(), xp = S.xp || 0, gain = juXp === null ? 0 : xp - juXp; juXp = xp;
+    if(S.judgement.correct){
+      juBurst(p.x, p.y, 16, ["#4FD195", "#FFD45C", "#F2B01E", "#FFFFFF"]);
+      juFloat(p.x, p.y - 10, gain > 0 ? `+${gain} XP` : "✓", "#4FD195");
+      const st = S.stats.streak;
+      if(prevPlan.boss){ juFlash("#FFFFFF"); juBanner(t("ju_bossDown"), "ok"); juBurst(window.innerWidth / 2, window.innerHeight * 0.4, 40, null, 220); }
+      else if(S.status === "conquered"){ juBanner(t("ju_win"), "ok"); }
+      else if(st === 3) juBanner(t("ju_nice"));
+      else if(st === 5) juBanner(t("ju_great"), "ok");
+      else if(st === 8) juBanner(t("ju_awesome"), "lvl");
+      else if(st >= 10 && st % 5 === 0) juBanner(t("ju_combo", {n:st}), "boss");
+      const h = $("hudStreak"); if(h && st > 1) juBurst(...Object.values(juCenter(h)), 6, ["#FF8C00", "#FFD45C", "#E5384F"], 40);
+    } else {
+      juShake($("challengeCard")); juVignette();
+      const hh = $("hudHearts"); if(hh && !hh.hidden) { const c = juCenter(hh); juBurst(c.x, c.y, 10, ["#E5384F", "#FF8FB1", "#7A1020"], 60); }
+      if(S.status === "gameover") juFlash("#E5384F");
+    }
+  }catch(e){}
+});
+
+/* Boss arrives: the screen flashes red and the floor shakes */
+Sound.bossIntro = (orig => function(){ orig(); try{ juFlash("#E5384F"); juShake($("feed"), "jx-quake"); juBanner(t("ju_boss"), "boss"); }catch(e){} })(Sound.bossIntro);
+/* Badges and loot sparkle at the top where their toast appears */
+Sound.badge = (orig => function(){ orig(); try{ juBurst(window.innerWidth / 2, 96, 14, ["#FFD45C", "#9D91FF", "#FFFFFF"], 90); }catch(e){} })(Sound.badge);
+Sound.loot = (orig => function(){ orig(); try{ juBurst(window.innerWidth / 2, 96, 14, ["#F2B01E", "#4FD195", "#FFFFFF"], 90); }catch(e){} })(Sound.loot);
+
+/* HUD: streak catches fire, level ups get a banner */
+let juBadge = "";
+renderHud = wrap("renderHud", "juice", renderHud, orig => function(){
+  orig.apply(this, arguments);
+  if(!S) return;
+  const st = S.stats.streak || 0, h = $("hudStreak");
+  if(h){ h.classList.toggle("jx-hot", st >= 5 && st < 10); h.classList.toggle("jx-blaze", st >= 10); }
+  const b = $("hudBadge"), txt = b ? b.textContent : "";
+  if(juBadge && txt && txt !== juBadge && !$("game").hidden){ juBanner(t("ju_level") + " " + txt, "lvl"); const c = juCenter(b); juBurst(c.x, c.y, 18, null, 90); }
+  juBadge = txt;
+});
+
+/* The correct-answer verdict gets a spinning star */
+renderExtras = wrap("renderExtras", "juice", renderExtras, orig => function(fresh){
+  orig.apply(this, arguments);
+  const j = $("judgeCard");
+  if(fresh && juOn() && j && !j.hidden && j.classList.contains("ok") && !j.querySelector(".jx-star")){
+    const h = j.querySelector("h2, h3, .head, b"); if(h){ const s = document.createElement("span"); s.className = "jx-star"; s.setAttribute("aria-hidden", "true"); s.textContent = " ⭐"; h.appendChild(s); }
+  }
+});
+
+/* Results screen: letters drop in, wins rain pixels */
+showOver = wrap("showOver", "juice", showOver, orig => function(){
+  orig.apply(this, arguments);
+  juBadge = ""; juXp = null;
+  if(!juOn()) return;
+  try{
+    const ti = $("overTitle"), word = ti.textContent, win = S && S.status === "conquered";
+    ti.classList.toggle("win", !!win);
+    ti.setAttribute("aria-label", word);
+    ti.innerHTML = [...word].map((c, i) => c === " " ? " " : `<span class="jx-l" aria-hidden="true" style="--i:${i}">${esc(c)}</span>`).join("");
+    if(win && juOn()){ const c = juCenter($("overEmoji")); [0, 350, 700].forEach(d => setTimeout(() => juBurst(c.x, c.y, 22, null, 160), d)); }
+  }catch(e){}
+});
+
+/* Pulse with the music */
+document.addEventListener("pgm-beat", e => {
+  if(!juOn()) return;
+  const cls = e.detail && e.detail.big ? "jx-beatbig" : "jx-beat";
+  for(const sel of [".hero", "#menuMusicBtn", "#hudBadge", "#overEmoji"]){
+    const el = document.querySelector(sel); if(!el || !el.offsetParent) continue;
+    el.classList.remove("jx-beat", "jx-beatbig"); void el.offsetWidth; el.classList.add(cls);
+  }
+});
+
+/* "Now playing" cartridge tag */
+let juNp = null;
+document.addEventListener("pgm-track", e => {
+  if(!e.detail || !Music.isOn()) return;
+  if(juNp) juNp.remove();
+  const n = document.createElement("div"); n.className = "jx-np"; n.setAttribute("role", "status");
+  n.innerHTML = `<span class="eq" aria-hidden="true"><i></i><i></i><i></i></span><span><small>♪ ${esc(t("nowPlaying"))}</small><b>${esc(e.detail.name)}</b></span>`;
+  document.body.appendChild(n); juNp = n;
+  setTimeout(() => { if(n === juNp){ n.remove(); juNp = null; } }, juOn() ? 3300 : 2500);
+});
 
 /* ===================== World Languages: Mandarin Chinese (A1–A2, simplified + pinyin, taught through English) =====================
    w: [hanzi, english, pinyin]   s: [english, hanzi words separated by spaces, pinyin with one entry per word] */
@@ -19304,6 +19894,10 @@ const SFX = (() => {
   const baseUnlock = Sound.unlock;
   Sound.unlock = function(){ try{ baseUnlock(); }catch(e){} try{ if(Sound.isOn()) SFX.ensure(); }catch(e){} };
   for(const n of SFX.names) Sound[n] = arg => SFX.play(n, arg);
+  // these three also carry the arcade visuals of juice.js (back in 2.35)
+  Sound.bossIntro = () => { SFX.play("bossIntro"); try{ juFlash("#E5384F"); juShake($("feed"), "jx-quake"); juBanner(t("ju_boss"), "boss"); }catch(e){} };
+  Sound.badge = () => { SFX.play("badge"); try{ juBurst(window.innerWidth / 2, 96, 14, ["#FFD45C", "#9D91FF", "#FFFFFF"], 90); }catch(e){} };
+  Sound.loot = () => { SFX.play("loot"); try{ juBurst(window.innerWidth / 2, 96, 14, ["#F2B01E", "#4FD195", "#FFFFFF"], 90); }catch(e){} };
 })();
 
 /* Main game: one clear sound per outcome instead of a generic beep */
@@ -21204,7 +21798,7 @@ function luCheckLevel(){
   for(let L = p.lvl + 1; L <= now; L++){
     const ti = luTitle(L);
     luBanner(`<span class="lb-t"><b>${esc(t("luUp"))}</b><small>${esc(t("luLevel", {n:L}))} · ${esc(ti.name)}</small></span>`, "lvl", 1700);
-    setTimeout(() => { try{ Sound.levelUp(); }catch(e){} }, 0);
+    setTimeout(() => { try{ Sound.levelUp(); confetti(110); }catch(e){} }, 0);
   }
   p.lvl = now; saveProfile();
 }
@@ -21250,6 +21844,7 @@ function luChBanner(P, L){
     const head = ev.all ? t("luAllClear") : t(P.cs === 1 && S.mode === 11 ? "luFoeClear" : "luChClear", {n:ev.ch});
     luBanner(`<span class="lb-big">${ev.all ? "🏆" : "✓"}</span><span class="lb-t"><b>${esc(head)}</b><small>+1 ⭐${ev.all || ev.ch >= ev.of ? "" : " · " + esc(t("luChNext", {n:ev.ch + 1}))}</small></span>`, "", 1400);
     try{ Sound.star(Math.min(2, (ev.ch - 1) % 3)); }catch(e){}
+    try{ confetti(ev.all ? 140 : 45); }catch(e){}          // 3.0: a little confetti for every chapter, a lot for a whole level
   }
 }
 renderHud = wrap("renderHud", "levelup", renderHud, orig => function(){ orig(); try{ luHud(); }catch(e){} });
@@ -21631,7 +22226,7 @@ let focusOn = foGet(FO_KEY) === "on";
 .gdcoach.done{border-color:var(--sea,#2BB7D4)}
 .frfocus{display:flex;gap:10px;align-items:flex-start;margin:12px 0 4px;font-size:.95rem;line-height:1.4;cursor:pointer}
 .frfocus input{width:22px;height:22px;flex:none;margin-top:1px}
-html.pgm-focus #fx,
+html.pgm-focus .jx-np,html.pgm-focus #bgfx,html.pgm-focus .jx-layer,html.pgm-focus .jx-banner,html.pgm-focus #fx,
 html.pgm-focus #luBan,html.pgm-focus #questCard,html.pgm-focus .hero .glyphs,html.pgm-focus .lu-rank{display:none!important}
 html.pgm-focus body{background:var(--bg)!important}
 html.pgm-focus .mode .frbadge{animation:none}
@@ -22098,7 +22693,7 @@ Object.assign(I18N.es, {
 .gnl p{margin:0 0 6px;line-height:1.45}
 .gnl ul{margin:0;padding-left:18px;color:var(--muted)}
 .gnl li b{color:var(--ink);font-weight:600}
-#questCard{display:none!important}
+/* 3.0: daily quests are shown again (2.34 hid them) */
 .streview{display:block;margin:-4px 0 12px;font-weight:700;color:var(--violet,#5B3FD9);background:none;border:0;padding:4px 0;font:inherit;cursor:pointer;text-decoration:underline}
 `;
   document.head.appendChild(css);
@@ -22310,6 +22905,431 @@ renderMenu = wrap("renderMenu", "study", renderMenu, orig => function(){
 });
 
 if(window.__PGM_TEST) window.__study = {studyOpen, studyClose, plQuestions, plStart, plAnswer, get PL(){ return PL; }, gnRender, setQ:v => { gnQ = v; }, ev:x => eval(x)};
+
+/* ===================== 3.0: daily XP goal, streak freezes and the weekly league =====================
+   Duolingo-style motivation, kept light (Emmanuel: "a fusion of Duolingo and Airlearn, gamification but not
+   to the extreme").
+   - Daily goal in XP (Casual 20 / Regular 50 / Serious 100 / Intense 150), shown as a ring on the menu card.
+     It replaces the old "20 right answers" goal (profile.goal is parked very high so its toast never fires).
+   - Streak freezes: start with one, earn one at every 7-day streak (hold at most 2). If a whole day is missed,
+     one freeze is used up and the streak carries on.
+   - Weekly league: 20 players (you + 19 offline rivals with names), six tiers from Bronze to Diamond. Rivals'
+     XP grows through the week from a seeded pace that follows your own recent daily XP, so it stays close.
+     Monday: top 5 move up, bottom 5 move down (no move if you earned nothing that week).
+   State: profile.lg = {goal, day, dxp, hit, freeze, used:[days], ms, wk, wxp, base, seed, tier, res, hist:{day:xp}}.
+   Nothing is recorded in two-player games. */
+Object.assign(I18N.en, {lg_goal:"Daily goal", lg_goalXp:"{x}/{g} XP", lg_goalHit:"🎯 Daily goal reached!", lg_pick:"Daily goal",
+  lg_pickSub:"How much do you want to practise each day?", lg_g20:"Casual", lg_g50:"Regular", lg_g100:"Serious", lg_g150:"Intense",
+  lg_perDay:"{x} XP a day", lg_streak:"day streak", lg_freeze:"Streak freezes: {n}", lg_freezeGot:"❄️ You earned a streak freeze!",
+  lg_freezeUsed:"❄️ A streak freeze saved your {n}-day streak.", lg_league:"{t} League", lg_rank:"#{n}", lg_title:"{t} League",
+  lg_left:"{d} days left", lg_left1:"Last day!", lg_up:"Top 5 move up", lg_down:"Bottom 5 move down", lg_top:"Top tier: stay in the top 5",
+  lg_you:"You", lg_xp:"{x} XP", lg_close:"Close", lg_resUp:"You finished #{n} and moved up to the {t} League!",
+  lg_resDown:"You finished #{n} and moved down to the {t} League.", lg_resStay:"You finished #{n} and stay in the {t} League.",
+  lg_resTitle:"Last week's league", lg_ok:"Nice!", lg_how:"Earn XP in any mode to climb. Rivals practise through the week too.",
+  lg_total:"total XP",
+  lgt_0:"Bronze", lgt_1:"Silver", lgt_2:"Gold", lgt_3:"Sapphire", lgt_4:"Ruby", lgt_5:"Diamond"});
+Object.assign(I18N.es, {lg_goal:"Meta diaria", lg_goalXp:"{x}/{g} XP", lg_goalHit:"🎯 ¡Meta diaria cumplida!", lg_pick:"Meta diaria",
+  lg_pickSub:"¿Cuánto quieres practicar cada día?", lg_g20:"Relajada", lg_g50:"Normal", lg_g100:"Seria", lg_g150:"Intensa",
+  lg_perDay:"{x} XP al día", lg_streak:"días de racha", lg_freeze:"Protectores de racha: {n}", lg_freezeGot:"❄️ ¡Ganaste un protector de racha!",
+  lg_freezeUsed:"❄️ Un protector salvó tu racha de {n} días.", lg_league:"Liga {t}", lg_rank:"#{n}", lg_title:"Liga {t}",
+  lg_left:"Quedan {d} días", lg_left1:"¡Último día!", lg_up:"Los 5 primeros suben", lg_down:"Los 5 últimos bajan", lg_top:"Liga más alta: quédate entre los 5 primeros",
+  lg_you:"Tú", lg_xp:"{x} XP", lg_close:"Cerrar", lg_resUp:"Terminaste #{n} y subes a la Liga {t}.",
+  lg_resDown:"Terminaste #{n} y bajas a la Liga {t}.", lg_resStay:"Terminaste #{n} y sigues en la Liga {t}.",
+  lg_resTitle:"La liga de la semana pasada", lg_ok:"¡Genial!", lg_how:"Gana XP en cualquier modo para subir. Los rivales también practican durante la semana.",
+  lg_total:"XP total",
+  lgt_0:"Bronce", lgt_1:"Plata", lgt_2:"Oro", lgt_3:"Zafiro", lgt_4:"Rubí", lgt_5:"Diamante"});
+
+profile.lg = {};
+const LG_GOALS = [20, 50, 100, 150];
+const LG_ICO = ["🥉", "🥈", "🥇", "🔷", "♦️", "💎"];
+const LG_COL = ["#B87333", "#8A94A6", "#E0A500", "#2F6FDE", "#D2334A", "#21B5C9"];
+const LG_SIZE = 20, LG_MOVE = 5;
+const LG_NAMES = ["Sofía", "Mateo", "Lucía", "Diego", "Camille", "Hugo", "Léa", "João", "Ana", "Mei", "Wei", "Yusuf", "Layla", "Omar",
+  "Aiko", "Liam", "Emma", "Noah", "Priya", "Carlos", "Valentina", "Kofi", "Amara", "Ivan", "Zara", "Ethan", "Chloé", "Rafael", "Hana", "Samir",
+  "Inés", "Tomás", "Nadia", "Bruno", "Elena", "Malik", "Yara", "Lucas", "Mariam", "Chen"];
+const LG_AV = ["🦊", "🐼", "🐯", "🐨", "🐸", "🦉", "🐙", "🦄", "🐧", "🐻", "🐰", "🐶", "🐱", "🐵", "🐳", "🦋", "🐢", "🦜", "🐝", "🦔"];
+
+const lgTP = () => typeof TP !== "undefined" && TP.on;
+const lgDay = (off) => { const d = new Date(); d.setDate(d.getDate() + (off || 0)); return dayStr(d); };
+function lgWeek(d){ const x = d ? new Date(d) : new Date(); x.setHours(0, 0, 0, 0); x.setDate(x.getDate() - (x.getDay() + 6) % 7); return dayStr(x); }
+function lgProg(){   // how far through the week we are, 0..1
+  const now = new Date(), m = new Date(now); m.setHours(0, 0, 0, 0); m.setDate(m.getDate() - (m.getDay() + 6) % 7);
+  return Math.min(1, Math.max(0, (now - m) / (7 * 864e5)));
+}
+function lgHash(s){ let h = 2166136261; for(let i = 0; i < s.length; i++){ h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
+function lgRng(seed){ let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+
+function lgP(){
+  const p = profile.lg && typeof profile.lg === "object" ? profile.lg : (profile.lg = {});
+  if(!LG_GOALS.includes(p.goal)) p.goal = 50;
+  if(typeof p.dxp !== "number") p.dxp = 0;
+  if(typeof p.freeze !== "number") p.freeze = 1;
+  if(!Array.isArray(p.used)) p.used = [];
+  if(typeof p.tier !== "number") p.tier = 0;
+  if(typeof p.wxp !== "number") p.wxp = 0;
+  if(!p.hist || typeof p.hist !== "object") p.hist = {};
+  profile.goal = 1e9;    // the old "right answers" goal is replaced by the XP goal
+  return p;
+}
+/* your average XP on the days you practised in the last two weeks (the rivals' pace follows it) */
+function lgAvg(p){
+  const v = []; for(let i = 1; i <= 14; i++){ const x = p.hist[lgDay(-i)]; if(x > 0) v.push(x); }
+  return v.length ? v.reduce((a, b) => a + b, 0) / v.length : Math.max(30, p.goal);
+}
+function lgRivals(p, prog){
+  const r = lgRng(lgHash(p.wk + "|" + p.tier + "|" + p.seed));
+  const names = LG_NAMES.slice(), out = [];
+  for(let i = 0; i < LG_SIZE - 1; i++){
+    const n = names.splice(Math.floor(r() * names.length), 1)[0], av = LG_AV[Math.floor(r() * LG_AV.length)];
+    const u = r(), mult = u < .15 ? 0.05 + r() * 0.25 : u < .85 ? 0.45 + r() * 0.9 : 1.35 + r() * 0.8;
+    const style = Math.floor(r() * 3), target = Math.round(p.base * mult * 6.2);
+    const sh = style === 0 ? prog : style === 1 ? Math.sqrt(prog) : Math.pow(prog, 1.7);
+    out.push({n, av, xp:Math.round(target * sh / 5) * 5});
+  }
+  return out;
+}
+function lgTable(p, prog){
+  const all = lgRivals(p, prog).concat([{n:t("lg_you"), av:"🦁", xp:p.wxp, me:true}]);
+  all.sort((a, b) => b.xp - a.xp || (a.me ? -1 : b.me ? 1 : 0));
+  return all;
+}
+const lgRank = (p, prog) => lgTable(p, prog == null ? lgProg() : prog).findIndex(x => x.me) + 1;
+function lgNewWeek(p, wk){
+  p.wk = wk; p.wxp = 0; p.seed = Math.floor(Math.random() * 1e9);
+  p.base = Math.round(Math.min(320, Math.max(25, lgAvg(p))) * (1 + 0.12 * p.tier));
+}
+/* day and week roll-over: freezes, last week's result */
+function lgRoll(){
+  const p = lgP(), today = lgDay(0), wk = lgWeek();
+  if(p.day !== today){
+    p.day = today; p.dxp = 0;
+    // a whole day missed with a live streak: a freeze keeps it going
+    if(profile.streak > 0 && profile.last && profile.last === lgDay(-2) && p.freeze > 0){
+      p.freeze--; p.used.push(lgDay(-1)); p.used = p.used.slice(-20);
+      profile.last = yesterdayStr();
+      p.note = "freeze";
+    }
+    const keys = Object.keys(p.hist).sort(); while(keys.length > 30) delete p.hist[keys.shift()];
+  }
+  if(!p.wk) lgNewWeek(p, wk);
+  else if(p.wk !== wk){
+    if(p.wxp > 0){
+      const rank = lgRank(p, 1), old = p.tier;
+      if(rank <= LG_MOVE && p.tier < 5) p.tier++;
+      else if(rank > LG_SIZE - LG_MOVE && p.tier > 0) p.tier--;
+      p.res = {rank, from:old, to:p.tier};
+    }
+    lgNewWeek(p, wk);
+  }
+  return p;
+}
+
+recordAnswer = wrap("recordAnswer", "league", recordAnswer, orig => function(correct, xp, forced){
+  if(lgTP()) return orig.apply(this, arguments);
+  let p; try{ p = lgRoll(); }catch(e){}
+  const r = orig.apply(this, arguments);
+  try{
+    if(correct && xp > 0){
+      const before = p.dxp;
+      p.dxp += xp; p.wxp += xp; p.hist[p.day] = (p.hist[p.day] || 0) + xp;
+      if(before < p.goal && p.dxp >= p.goal && p.hit !== p.day){
+        p.hit = p.day;
+        setTimeout(() => { try{ Sound.levelUp(); confetti(130); toast(t("lg_goalHit"), "badge"); }catch(e){} }, 1200);
+      }
+    }
+    if(profile.streak > 0 && profile.streak % 7 === 0 && p.ms !== profile.streak && profile.last === profile.today){
+      p.ms = profile.streak;
+      if(p.freeze < 2){ p.freeze++; setTimeout(() => { try{ toast(t("lg_freezeGot"), "badge"); }catch(e){} }, 2200); }
+    }
+    saveProfile();
+  }catch(e){}
+  return r;
+});
+
+/* ---------- the menu card: goal ring, streak, league, total XP ---------- */
+(() => {
+  const css = document.createElement("style");
+  css.textContent = `
+#dailyCard.lgcard{padding:12px 12px 10px}
+.lgrow{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;align-items:stretch}
+.lgcell{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:6px 2px;border:0;border-radius:14px;background:none;color:var(--ink);font:inherit;text-align:center;min-width:0;cursor:default}
+button.lgcell{cursor:pointer}
+button.lgcell:hover,button.lgcell:focus-visible{background:var(--field,#F1EEFB)}
+.lgcell b{font-size:1.15rem;line-height:1.1;font-weight:800;white-space:nowrap}
+.lgcell small{font-size:.72rem;color:var(--muted);line-height:1.2;overflow-wrap:anywhere}
+.lgring{position:relative;width:3.4rem;height:3.4rem}
+.lgring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.lgring circle{fill:none;stroke-width:5}
+.lgring .bg{stroke:var(--line)}
+.lgring .fg{stroke:var(--gold-deep,#E0A500);stroke-linecap:round;transition:stroke-dashoffset .6s ease}
+.lgring.done .fg{stroke:#2BB673}
+.lgring span{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:.78rem}
+.lgfire{font-size:1.6rem;line-height:1}
+.lgfire.off{filter:grayscale(1);opacity:.5}
+.lgfrz{font-size:.72rem;color:#2F6FDE;font-weight:700}
+.lgtier{font-size:1.6rem;line-height:1}
+.lgtable{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:4px}
+.lgtable li{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:12px;background:var(--card);border:1px solid var(--line)}
+.lgtable li.me{border:2px solid var(--violet,#5B3FD9);background:var(--field,#F1EEFB);font-weight:800}
+.lgtable .rk{width:1.8rem;text-align:right;font-weight:800;color:var(--muted)}
+.lgtable li.up .rk{color:#2BB673}.lgtable li.dn .rk{color:#D2334A}
+.lgtable .av{font-size:1.3rem}
+.lgtable .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lgtable .xp{font-weight:700;white-space:nowrap}
+.lgzone{font-size:.78rem;font-weight:800;letter-spacing:.03em;text-transform:uppercase;margin:6px 4px 0;color:#2BB673}
+.lgzone.dn{color:#D2334A}
+.lghead{display:flex;align-items:center;gap:12px;margin:2px 0 6px}
+.lghead .lgtier{font-size:2.6rem}
+.lghead small{display:block;color:var(--muted);font-weight:600}
+.lggoals{display:grid;gap:8px;margin-top:8px}
+.lggoals button{display:flex;justify-content:space-between;align-items:center;padding:12px 14px;border:2px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink);font:inherit;font-weight:700;cursor:pointer;min-height:48px;gap:8px}
+.lggoals button[aria-pressed="true"]{border-color:var(--violet,#5B3FD9);background:var(--field,#F1EEFB)}
+.lggoals small{color:var(--muted);font-weight:600}
+.lgres{text-align:center;padding:6px 0 4px}
+.lgres .lgtier{font-size:3.4rem;display:block;margin-bottom:6px}
+.lgres p{font-size:1.1rem;font-weight:700;line-height:1.4;margin:0 0 12px}
+`;
+  document.head.appendChild(css);
+  const back = document.createElement("div");
+  back.className = "vaback"; back.id = "lgSheet"; back.hidden = true;
+  back.innerHTML = `<div class="vasheet stsheet" role="dialog" aria-modal="true" aria-labelledby="lgTitle"><div class="sthead"><h2 class="display" id="lgTitle"></h2><button class="ghost" id="lgClose"></button></div><div id="lgBody"></div></div>`;
+  document.body.appendChild(back);
+  back.addEventListener("click", e => { if(e.target === back || e.target.id === "lgClose" || e.target.closest("[data-lgok]")) back.hidden = true; });
+  back.addEventListener("click", e => {
+    const g = e.target.closest("[data-goal]"); if(!g) return;
+    const p = lgP(); p.goal = +g.dataset.goal; saveProfile(); back.hidden = true; renderDaily();
+    try{ Sound.select(); }catch(e){}
+  });
+})();
+
+function lgCard(){
+  const el = $("dailyCard"); if(!el) return;
+  const p = lgRoll(), st = liveStreak(), pct = Math.min(1, p.dxp / p.goal), C = 2 * Math.PI * 22;
+  const today = profile.last === profile.today;
+  el.classList.add("lgcard");
+  el.innerHTML = `<div class="lgrow">
+    <button class="lgcell" id="lgGoalBtn" type="button" aria-label="${esc(t("lg_goal"))}: ${esc(t("lg_goalXp", {x:p.dxp, g:p.goal}))}">
+      <span class="lgring${pct >= 1 ? " done" : ""}"><svg viewBox="0 0 50 50" aria-hidden="true"><circle class="bg" cx="25" cy="25" r="22"/><circle class="fg" cx="25" cy="25" r="22" stroke-dasharray="${C.toFixed(1)}" stroke-dashoffset="${(C * (1 - pct)).toFixed(1)}"/></svg><span>${pct >= 1 ? "✓" : Math.min(p.dxp, 999)}</span></span>
+      <small>${esc(t("lg_goalXp", {x:Math.min(p.dxp, 9999), g:p.goal}))}</small></button>
+    <div class="lgcell" title="${esc(t("lg_freeze", {n:p.freeze}))}"><span class="lgfire${today ? "" : " off"}" aria-hidden="true">🔥</span> <b>${st}</b><small>${esc(t("lg_streak"))}</small>${p.freeze ? `<span class="lgfrz">❄️×${p.freeze}</span>` : ""}</div>
+    <button class="lgcell" id="lgBtn" type="button"><span class="lgtier" aria-hidden="true">${LG_ICO[p.tier]}</span><b>${esc(t("lg_rank", {n:lgRank(p)}))}</b><small>${esc(t("lg_league", {t:t("lgt_" + p.tier)}))}</small></button>
+    <div class="lgcell"><span class="lgtier" aria-hidden="true">⭐</span><b>${profile.xp >= 1e4 ? Math.round(profile.xp / 1000) + "k" : profile.xp.toLocaleString("en-US")}</b><small>${esc(t("lg_total"))}</small></div>
+  </div>`;
+  $("lgGoalBtn").onclick = () => lgOpen("goal");
+  $("lgBtn").onclick = () => lgOpen("league");
+  // things to say once: a freeze was used, or last week's result
+  if(p.note === "freeze"){ p.note = ""; saveProfile(); setTimeout(() => { try{ toast(t("lg_freezeUsed", {n:liveStreak()}), "badge"); }catch(e){} }, 600); }
+  if(p.res && !lgTP() && $("lgSheet").hidden && !window.__PGM_TEST) setTimeout(() => { if(p.res && $("menu") && !$("menu").hidden) lgOpen("result"); }, 900);
+}
+renderDaily = wrap("renderDaily", "league", renderDaily, orig => function(){ orig(); try{ lgCard(); }catch(e){} });
+
+function lgOpen(view){
+  const p = lgRoll(), sh = $("lgSheet"), body = $("lgBody");
+  $("lgClose").textContent = "✕ " + t("lg_close");
+  if(view === "goal"){
+    $("lgTitle").textContent = t("lg_pick");
+    body.innerHTML = `<p class="note">${esc(t("lg_pickSub"))}</p><div class="lggoals">` + LG_GOALS.map(g =>
+      `<button type="button" data-goal="${g}" aria-pressed="${p.goal === g}"><span>${esc(t("lg_g" + g))}</span><small>${esc(t("lg_perDay", {x:g}))}</small></button>`).join("") + `</div>`;
+  }
+  else if(view === "result" && p.res){
+    const r = p.res, key = r.to > r.from ? "lg_resUp" : r.to < r.from ? "lg_resDown" : "lg_resStay";
+    $("lgTitle").textContent = t("lg_resTitle");
+    body.innerHTML = `<div class="lgres"><span class="lgtier" aria-hidden="true">${LG_ICO[r.to]}</span><p>${esc(t(key, {n:r.rank, t:t("lgt_" + r.to)}))}</p><button class="primary" data-lgok="1">${esc(t("lg_ok"))}</button></div>`;
+    if(r.to > r.from) setTimeout(() => { try{ Sound.stageClear(); confetti(160); }catch(e){} }, 200);
+    p.res = null; saveProfile();
+  }
+  else {
+    const prog = lgProg(), rows = lgTable(p, prog), left = Math.max(1, 7 - Math.floor(prog * 7));
+    $("lgTitle").textContent = t("lg_title", {t:t("lgt_" + p.tier)});
+    let html = `<div class="lghead"><span class="lgtier" aria-hidden="true">${LG_ICO[p.tier]}</span><div><b>${esc(left === 1 ? t("lg_left1") : t("lg_left", {d:left}))}</b><small>${esc(p.tier < 5 ? t("lg_up") : t("lg_top"))}${p.tier > 0 ? " · " + esc(t("lg_down")) : ""}</small></div></div><p class="note">${esc(t("lg_how"))}</p><ol class="lgtable">`;
+    rows.forEach((x, i) => {
+      const n = i + 1, up = n <= LG_MOVE && p.tier < 5, dn = n > LG_SIZE - LG_MOVE && p.tier > 0;
+      if(n === LG_SIZE - LG_MOVE + 1 && p.tier > 0) html += `</ol><p class="lgzone dn">▼ ${esc(t("lg_down"))}</p><ol class="lgtable" start="${n}">`;
+      html += `<li class="${x.me ? "me" : ""}${up ? " up" : ""}${dn ? " dn" : ""}"><span class="rk">${n}</span><span class="av" aria-hidden="true">${x.av}</span><span class="nm">${esc(x.n)}</span><span class="xp">${esc(t("lg_xp", {x:x.xp}))}</span></li>`;
+      if(n === LG_MOVE && p.tier < 5) html += `</ol><p class="lgzone">▲ ${esc(t("lg_up"))}</p><ol class="lgtable" start="${n + 1}">`;
+    });
+    body.innerHTML = html + `</ol>`;
+  }
+  sh.hidden = false;
+  try{ Sound.unlock(); Sound.tap(); }catch(e){}
+  const me = body.querySelector("li.me"); if(me && me.scrollIntoView) setTimeout(() => me.scrollIntoView({block:"center"}), 30);
+}
+if(window.__PGM_TEST) window.__league = {lgP, lgRoll, lgRank, lgTable, lgOpen, lgWeek, lgProg, LG_GOALS, ev:s => eval(s)};
+
+/* ===================== 3.0: the lesson path =====================
+   A Duolingo-style winding path of the Practice lessons for the course and level: done lessons are gold,
+   the next one pulses, lessons being learned show how far along they are. Every 6 lessons a unit header.
+   The menu shows a small card with the next few lessons; tapping it opens the whole path.
+   Practice still picks and interleaves the lessons itself (practice.js), so a lesson node opens its rule and
+   a button that starts or continues Practice at that level; it never takes the course apart.
+   Progress: profile.path["<code>|<level>"] = titles mastered, merged from every Practice / Level Select save. */
+Object.assign(I18N.en, {pa_title:"Your path", pa_card:"{lang} · {lv}", pa_count:"{d}/{n} lessons", pa_open:"Open path",
+  pa_unit:"Unit {n}", pa_start:"Start", pa_cont:"Continue", pa_done:"Done", pa_learning:"Learning", pa_next:"Up next", pa_later:"Later",
+  pa_play:"Practise {lv}", pa_close:"Close", pa_end:"{lv} complete", pa_endSub:"Every lesson of the level mastered.",
+  pa_strand_g:"Grammar", pa_strand_t:"Topic", pa_strand_f:"Conversation"});
+Object.assign(I18N.es, {pa_title:"Tu camino", pa_card:"{lang} · {lv}", pa_count:"{d}/{n} lecciones", pa_open:"Abrir camino",
+  pa_unit:"Unidad {n}", pa_start:"Empezar", pa_cont:"Continuar", pa_done:"Hecha", pa_learning:"Aprendiendo", pa_next:"La siguiente", pa_later:"Más tarde",
+  pa_play:"Practicar {lv}", pa_close:"Cerrar", pa_end:"{lv} completado", pa_endSub:"Todas las lecciones del nivel dominadas.",
+  pa_strand_g:"Gramática", pa_strand_t:"Tema", pa_strand_f:"Conversación"});
+
+profile.path = {};
+const PA_ICO = {g:"📐", t:"🧭", f:"💬"};
+let paLv = null, paSel = -1;
+
+const paCode = () => LANG_CODE[setup.target];
+function paLevels(){ try{ return levelsFor(1, setup.target).filter(l => COURSE[paCode()] && COURSE[paCode()][l]); }catch(e){ return Object.keys(COURSE[paCode()] || {}); } }
+function paKey(code, lv){ return code + "|" + lv; }
+/* copy what the current Practice / Level Select save has mastered into the lifetime record */
+function paSync(){
+  if(typeof S === "undefined" || !S || !S.syllabus || !(S.mode === 1 || S.mode === 2) || !S.cefr) return;
+  if(typeof TP !== "undefined" && TP.on) return;
+  const code = LANG_CODE[S.target], k = paKey(code, S.level);
+  const have = new Set(Array.isArray(profile.path[k]) ? profile.path[k] : []);
+  let grew = false;
+  S.syllabus.forEach((s, i) => { if(S.done[i] && !have.has(s)){ have.add(s); grew = true; } });
+  if(grew){ profile.path[k] = [...have]; try{ saveProfile(); }catch(e){} }
+}
+/* the path for a course level: lessons in Practice order with their state */
+function paNodes(lv){
+  const code = paCode(), list = COURSE[code] && COURSE[code][lv]; if(!list) return [];
+  if(!profile.path || typeof profile.path !== "object") profile.path = {};
+  const done = new Set(Array.isArray(profile.path[paKey(code, lv)]) ? profile.path[paKey(code, lv)] : []);
+  const live = typeof S !== "undefined" && S && S.syllabus && S.cefr && (S.mode === 1 || S.mode === 2) && S.target === setup.target && S.level === lv ? S : null;
+  const order = typeof cefrOrder === "function" ? cefrOrder(code, lv) : list.map((_, i) => i);
+  const out = order.map(i => {
+    const l = list[i], n = {t:l.t, k:l.k || "g", b:l.b || "", st:done.has(l.t) ? 3 : 0};
+    if(live && n.st < 3){
+      const j = live.syllabus.findIndex(s => s === l.t);
+      if(j >= 0 && live.done[j]) n.st = 3;
+      else { const sr = (live.srs || []).find(x => String(x.k).toLowerCase() === l.t.toLowerCase()); if(sr) n.st = Math.min(2, 1 + (sr.c || 0)); }
+    }
+    return n;
+  });
+  const cur = out.findIndex(n => n.st < 3);
+  out.forEach((n, i) => { n.cur = i === cur; });
+  return out;
+}
+const paTip = b => esc(String(b || "").split(/\n/)[0]).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>");
+const paLang = () => { try{ return langLabel(setup.target); }catch(e){ return setup.target; } };
+
+(() => {
+  const css = document.createElement("style");
+  css.textContent = `
+#pathCard{display:block;width:100%;margin:0 0 16px;padding:12px 14px;border:2px solid var(--line);border-radius:18px;background:var(--card);color:var(--ink);font:inherit;text-align:left;cursor:pointer}
+#pathCard:hover,#pathCard:focus-visible{border-color:var(--violet,#5B3FD9)}
+.pchead{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.pchead b{font-size:1.05rem}
+.pchead small{color:var(--muted);font-weight:600}
+.pchead .go{margin-left:auto;color:var(--violet,#5B3FD9);font-weight:800;font-size:.9rem;white-space:nowrap}
+.pcrow{display:flex;align-items:center;gap:6px;margin-top:10px;overflow:hidden}
+.pcrow i{flex:none;width:2.3rem;height:2.3rem;border-radius:50%;display:flex;align-items:center;justify-content:center;font-style:normal;font-size:1rem;background:var(--line);color:var(--muted);box-shadow:inset 0 -3px 0 rgba(0,0,0,.12)}
+.pcrow i.d{background:#F6C443;color:#5A3B00}
+.pcrow i.c{background:var(--violet,#5B3FD9);color:#fff;transform:scale(1.12)}
+.pcrow i.l{background:#CFC6FA;color:#3B2A99}
+.pcrow em{flex:1;height:4px;border-radius:2px;background:var(--line);min-width:6px}
+.pcbar{height:6px;border-radius:4px;background:var(--line);overflow:hidden;margin-top:10px}
+.pcbar i{display:block;height:100%;background:#F6C443}
+.patabs{display:flex;gap:6px;flex-wrap:wrap;margin:2px 0 10px}
+.patabs button{padding:6px 14px;border-radius:999px;border:2px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-weight:700;cursor:pointer}
+.patabs button[aria-pressed="true"]{background:var(--violet,#5B3FD9);border-color:var(--violet,#5B3FD9);color:#fff}
+.pamap{position:relative;padding:4px 0 16px}
+.paunit{margin:14px 0 8px;padding:10px 14px;border-radius:14px;background:var(--violet,#5B3FD9);color:#fff;font-weight:800}
+.paunit small{display:block;font-weight:600;opacity:.85}
+.parow{position:relative;height:6.6rem}
+.panode{position:absolute;top:1.9rem;transform:translateX(-50%);width:4rem;height:4rem;border-radius:50%;border:0;font:inherit;font-size:1.5rem;cursor:pointer;
+  background:var(--line);color:var(--muted);box-shadow:inset 0 -6px 0 rgba(0,0,0,.14)}
+.panode.d{background:#F6C443;color:#5A3B00}
+.panode.l{background:#CFC6FA;color:#3B2A99}
+.panode.c{background:var(--violet,#5B3FD9);color:#fff;animation:paPulse 1.6s ease-in-out infinite}
+.panode .ring{position:absolute;inset:-6px;border-radius:50%;border:3px solid transparent}
+.panode.c .ring{border-color:rgba(91,63,217,.35)}
+@keyframes paPulse{0%,100%{transform:translateX(-50%) scale(1)}50%{transform:translateX(-50%) scale(1.07)}}
+body.noanim .panode.c{animation:none}
+.pabub{position:absolute;top:.1rem;transform:translateX(-50%);background:var(--card);border:2px solid var(--violet,#5B3FD9);color:var(--violet,#5B3FD9);font-weight:800;font-size:.8rem;padding:3px 10px;border-radius:10px;white-space:nowrap;pointer-events:none;text-transform:uppercase;letter-spacing:.04em}
+.papop{margin:4px 0 10px;padding:12px 14px;border-radius:14px;border:2px solid var(--line);background:var(--field,#F1EEFB)}
+.papop h3{margin:0 0 4px;font-size:1.05rem;overflow-wrap:anywhere}
+.papop h3 small{font-weight:600;color:var(--muted);margin-left:6px}
+.papop p{margin:0 0 10px;line-height:1.45;overflow-wrap:anywhere}
+.paend{text-align:center;padding:10px 0;font-weight:800}
+.paend .big{font-size:2.4rem;display:block}
+.paend small{display:block;color:var(--muted);font-weight:600}
+`;
+  document.head.appendChild(css);
+  const back = document.createElement("div");
+  back.className = "vaback"; back.id = "paSheet"; back.hidden = true;
+  back.innerHTML = `<div class="vasheet stsheet" role="dialog" aria-modal="true" aria-labelledby="paTitle"><div class="sthead"><h2 class="display" id="paTitle"></h2><button class="ghost" id="paClose"></button></div><div id="paBody"></div></div>`;
+  document.body.appendChild(back);
+  back.addEventListener("click", e => {
+    if(e.target === back || e.target.id === "paClose"){ back.hidden = true; return; }
+    const tab = e.target.closest("[data-palv]"); if(tab){ paLv = tab.dataset.palv; paSel = -1; paRender(); return; }
+    const nd = e.target.closest("[data-pan]"); if(nd){ const i = +nd.dataset.pan; paSel = paSel === i ? -1 : i; paRender(i); try{ Sound.tap(); }catch(e){} return; }
+    const go = e.target.closest("[data-pago]"); if(go){ back.hidden = true; paPlay(go.dataset.pago); }
+  });
+})();
+
+function paOpen(){
+  paSync();
+  const lvs = paLevels();
+  paLv = lvs.includes(setup.level) ? setup.level : lvs[0];
+  paSel = -1;
+  $("paSheet").hidden = false; paRender();
+  const c = $("paBody").querySelector(".panode.c"); if(c && c.scrollIntoView) setTimeout(() => c.scrollIntoView({block:"center"}), 30);
+  try{ Sound.unlock(); Sound.tap(); }catch(e){}
+}
+function paRender(focusI){
+  $("paTitle").textContent = t("pa_title");
+  $("paClose").textContent = "✕ " + t("pa_close");
+  const lvs = paLevels(), nodes = paNodes(paLv);
+  const done = nodes.filter(n => n.st === 3).length;
+  let html = `<div class="patabs">` + lvs.map(l => `<button type="button" data-palv="${esc(l)}" aria-pressed="${l === paLv}">${esc(l)}</button>`).join("") + `</div>`;
+  html += `<p class="note"><b>${esc(t("pa_card", {lang:paLang(), lv:paLv}))}</b> · ${esc(t("pa_count", {d:done, n:nodes.length}))}</p><div class="pamap">`;
+  nodes.forEach((n, i) => {
+    if(i % 6 === 0){
+      const u = nodes.slice(i, i + 6);
+      html += `<div class="paunit">${esc(t("pa_unit", {n:i / 6 + 1}))}<small>${esc(u.map(x => x.t).slice(0, 3).join(" · "))}${u.length > 3 ? " …" : ""}</small></div>`;
+    }
+    const x = 50 + Math.sin(i * 0.95) * 26, cls = n.st === 3 ? "d" : n.cur ? "c" : n.st > 0 ? "l" : "";
+    const ico = n.st === 3 ? "✓" : PA_ICO[n.k] || "📐";
+    const lbl = n.st === 3 ? t("pa_done") : n.cur ? t("pa_next") : n.st > 0 ? t("pa_learning") : t("pa_later");
+    html += `<div class="parow"><button type="button" class="panode ${cls}" data-pan="${i}" style="left:${x.toFixed(1)}%" aria-label="${esc(n.t)}: ${esc(lbl)}"><span class="ring"></span>${ico}</button>${n.cur ? `<span class="pabub" style="left:${x.toFixed(1)}%">${esc(typeof S !== "undefined" && S && S.status === "playing" && S.level === paLv && S.target === setup.target && (S.mode === 1 || S.mode === 2) ? t("pa_cont") : t("pa_start"))}</span>` : ""}</div>`;
+    if(paSel === i){
+      html += `<div class="papop" id="paPop"><h3>${esc(n.t)}<small>${esc(t("pa_strand_" + n.k))} · ${esc(lbl)}</small></h3>${n.b ? `<p>${paTip(n.b)}</p>` : ""}<button class="primary" data-pago="${esc(paLv)}">▶ ${esc(t("pa_play", {lv:paLv}))}</button></div>`;
+    }
+  });
+  if(nodes.length && done === nodes.length) html += `<div class="paend"><span class="big">🏆</span>${esc(t("pa_end", {lv:paLv}))}<small>${esc(t("pa_endSub"))}</small></div>`;
+  $("paBody").innerHTML = html + `</div>`;
+  if(focusI != null){ const pop = $("paPop"); if(pop && pop.scrollIntoView) pop.scrollIntoView({block:"nearest"}); }
+}
+/* start or continue Practice at a level */
+function paPlay(lv){
+  const live = typeof S !== "undefined" && S && S.status === "playing" && S.target === setup.target && S.level === lv && (S.mode === 1 || S.mode === 2);
+  if(live && $("continueBtn")){ $("continueBtn").click(); return; }
+  setup.mode = 1; setup.level = lv;
+  startNew();
+}
+function paCard(){
+  const menu = $("menu"); if(!menu) return;
+  let card = $("pathCard");
+  if(!card){
+    card = document.createElement("button"); card.id = "pathCard"; card.type = "button";
+    card.addEventListener("click", paOpen);
+  }
+  const anchor = $("stReview") && !$("stReview").hidden ? $("stReview") : $("goCard");
+  if(anchor && card.previousElementSibling !== anchor) anchor.after(card);
+  else if(!anchor && !card.parentNode) return;
+  paSync();
+  const lvs = paLevels(), lv = lvs.includes(setup.level) ? setup.level : lvs[0];
+  const nodes = paNodes(lv); if(!nodes.length){ card.hidden = true; return; }
+  card.hidden = false;
+  const done = nodes.filter(n => n.st === 3).length, cur = Math.max(0, nodes.findIndex(n => n.cur));
+  const from = Math.max(0, Math.min(cur - 1, nodes.length - 5)), shown = nodes.slice(from, from + 5);
+  const dots = shown.map((n, j) => `${j ? "<em></em>" : ""}<i class="${n.st === 3 ? "d" : n.cur ? "c" : n.st ? "l" : ""}" aria-hidden="true">${n.st === 3 ? "✓" : PA_ICO[n.k] || "📐"}</i>`).join("");
+  card.innerHTML = `<span class="pchead"><b>📍 ${esc(t("pa_title"))}</b><small>${esc(t("pa_card", {lang:paLang(), lv}))} · ${esc(t("pa_count", {d:done, n:nodes.length}))}</small><span class="go">${esc(t("pa_open"))} ›</span></span><span class="pcrow">${dots}</span><span class="pcbar"><i style="width:${Math.round(100 * done / nodes.length)}%"></i></span>`;
+  card.setAttribute("aria-label", `${t("pa_title")}: ${t("pa_count", {d:done, n:nodes.length})}`);
+}
+renderMenu = wrap("renderMenu", "path", renderMenu, orig => function(){ const r = orig.apply(this, arguments); try{ paCard(); }catch(e){} return r; });
+recordAnswer = wrap("recordAnswer", "path", recordAnswer, orig => function(){ const r = orig.apply(this, arguments); try{ paSync(); }catch(e){} return r; });
+if(window.__PGM_TEST) window.__path = {paNodes, paSync, paOpen, paRender, paCard, paPlay, setLv:v => { paLv = v; }};
 
 function sail(id){
   const old = S;

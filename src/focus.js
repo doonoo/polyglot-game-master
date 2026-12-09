@@ -61,7 +61,7 @@ let focusOn = foGet(FO_KEY) === "on";
 .gdcoach.done{border-color:var(--sea,#2BB7D4)}
 .frfocus{display:flex;gap:10px;align-items:flex-start;margin:12px 0 4px;font-size:.95rem;line-height:1.4;cursor:pointer}
 .frfocus input{width:22px;height:22px;flex:none;margin-top:1px}
-html.pgm-focus #fx,
+html.pgm-focus .jx-np,html.pgm-focus #bgfx,html.pgm-focus .jx-layer,html.pgm-focus .jx-banner,html.pgm-focus #fx,
 html.pgm-focus #luBan,html.pgm-focus #questCard,html.pgm-focus .hero .glyphs,html.pgm-focus .lu-rank{display:none!important}
 html.pgm-focus body{background:var(--bg)!important}
 html.pgm-focus .mode .frbadge{animation:none}

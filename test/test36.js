@@ -17,8 +17,8 @@ const key = s => String(s || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]
 
   /* ---------- the arcade layer is gone ---------- */
   for(const id of ["fnChest", "fnShop", "fnBg", "luBook"]) if($(id)) fail("still in the page:", id);
-  for(const g of ["funAdd", "funShop", "fnMenu", "luGive", "juBurst"]) if(ST.ev(`typeof ${g}`) !== "undefined") fail("still defined:", g);
-  if(w.localStorage.getItem("pgm-music") === null && ST.ev("Music.isOn()")) fail("music should be off by default");
+  for(const g of ["funAdd", "funShop", "fnMenu", "luGive"]) if(ST.ev(`typeof ${g}`) !== "undefined") fail("still defined:", g);
+  if(w.localStorage.getItem("pgm-music") === null && !ST.ev("Music.isOn()")) fail("music should be on by default (2.35)");
   if(!d.querySelector("#luCard") || /sticker|🪙|Den/i.test($("luCard").textContent)) fail("level card still mentions stickers or coins", $("luCard") && $("luCard").textContent);
 
   /* ---------- Study tools sheet ---------- */

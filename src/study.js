@@ -69,7 +69,7 @@ Object.assign(I18N.es, {
 .gnl p{margin:0 0 6px;line-height:1.45}
 .gnl ul{margin:0;padding-left:18px;color:var(--muted)}
 .gnl li b{color:var(--ink);font-weight:600}
-#questCard{display:none!important}
+/* 3.0: daily quests are shown again (2.34 hid them) */
 .streview{display:block;margin:-4px 0 12px;font-weight:700;color:var(--violet,#5B3FD9);background:none;border:0;padding:4px 0;font:inherit;cursor:pointer;text-decoration:underline}
 `;
   document.head.appendChild(css);
