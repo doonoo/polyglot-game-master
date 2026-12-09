@@ -8,11 +8,11 @@
    - #optMore: Clock, Answer mode and Players fold into "More options" with a one-line summary of the current values.
    - Guided first exercise: a brand-new player's first three Practice turns go Meaning Match → Quick Pick →
      Classic Mine (understand, recognise, then write), each with a one-line coach (#gdCoach). Flag pgm-guided.
-   - Leo's Den says what coins are for (looks only; they never lock lessons) and points to Focus mode.
+   - (2.34: coins, the chest and Leo's Den are gone, so the Den note went too.)
    Off under __PGM_TEST unless __FOCUS_FORCE (guide: __GUIDE_FORCE). */
 Object.assign(I18N.en, {
-  fo_chip:"Focus", fo_on:"Focus mode on", fo_title:"Focus mode", fo_sub:"No music, motion, coins or pop-ups",
-  fo_fr:"🧘 Focus mode: no music, motion, coins or pop-ups. Change it any time with 🧘 in the menu.",
+  fo_chip:"Focus", fo_on:"Focus mode on", fo_title:"Focus mode", fo_sub:"No music, motion or pop-ups",
+  fo_fr:"🧘 Focus mode: no music, motion or pop-ups. Change it any time with 🧘 in the menu.",
   go_start:"Start", go_first:"Start your first lesson", go_cont:"Continue", go_change:"Change mode or level ↓",
   go_new:"About 5 minutes · a short rule, then quick practice",
   om_title:"More options", om_tp1:"1 player", om_tp2:"2 players", om_type:"Type answers", om_mc:"Multiple choice",
@@ -22,11 +22,10 @@ Object.assign(I18N.en, {
   gd_4:"That's how every lesson works: a short rule, then practice. Anything you miss comes back later.",
   gd_x:"Step {n} of 3 · Answer the question below. Mistakes are fine: you'll see the fix and why.",
   gd_top:"👋 Read the short rule and words first. Your question comes after them.", gd_jump:"Go to my question ↓",
-  fo_den:"Coins and stickers are only for fun: they dress up Leo and change the background. They never lock or unlock lessons. Prefer a quiet screen? Turn on 🧘 Focus mode in the menu."
 });
 Object.assign(I18N.es, {
-  fo_chip:"Concentración", fo_on:"Modo concentración activado", fo_title:"Modo concentración", fo_sub:"Sin música, animaciones, monedas ni avisos",
-  fo_fr:"🧘 Modo concentración: sin música, animaciones, monedas ni avisos. Cámbialo cuando quieras con 🧘 en el menú.",
+  fo_chip:"Concentración", fo_on:"Modo concentración activado", fo_title:"Modo concentración", fo_sub:"Sin música, animaciones ni avisos",
+  fo_fr:"🧘 Modo concentración: sin música, animaciones ni avisos. Cámbialo cuando quieras con 🧘 en el menú.",
   go_start:"Empezar", go_first:"Empieza tu primera lección", go_cont:"Continuar", go_change:"Cambiar modo o nivel ↓",
   go_new:"Unos 5 minutos · una regla breve y luego práctica rápida",
   om_title:"Más opciones", om_tp1:"1 jugador", om_tp2:"2 jugadores", om_type:"Escribir", om_mc:"Opción múltiple",
@@ -36,7 +35,6 @@ Object.assign(I18N.es, {
   gd_4:"Así funciona cada lección: una regla breve y luego práctica. Lo que falles volverá más tarde.",
   gd_x:"Paso {n} de 3 · Responde la pregunta de abajo. Equivocarse está bien: verás la corrección y el porqué.",
   gd_top:"👋 Lee primero la regla breve y las palabras. Tu pregunta viene después.", gd_jump:"Ir a mi pregunta ↓",
-  fo_den:"Las monedas y pegatinas son solo para divertirse: visten a Leo y cambian el fondo. Nunca bloquean ni desbloquean lecciones. ¿Prefieres una pantalla tranquila? Activa 🧘 Modo concentración en el menú."
 });
 const FO_KEY = "pgm-focus", FO_MUS = "pgm-focus-music", GD_KEY = "pgm-guided", OM_KEY = "pgm-opts";
 const foGet = k => { try{ return localStorage.getItem(k); }catch(e){ return null; } };
@@ -61,13 +59,11 @@ let focusOn = foGet(FO_KEY) === "on";
 .gdcoach{border:2px solid var(--violet,#5B3FD9);border-left-width:6px;border-radius:14px;background:var(--card);padding:10px 14px;margin:0 0 12px;font-weight:700;line-height:1.4}
 #gdTop button{display:block;margin:8px 0 0;min-height:44px;padding:8px 14px;border-radius:12px;border:2px solid var(--violet,#5B3FD9);background:var(--violet,#5B3FD9);color:#fff;font:inherit;font-weight:700;cursor:pointer}
 .gdcoach.done{border-color:var(--sea,#2BB7D4)}
-.fodnote{margin:8px 0 12px;padding:10px 12px;border-radius:12px;background:var(--field,#F1EEFB);font-size:.92rem;line-height:1.45}
 .frfocus{display:flex;gap:10px;align-items:flex-start;margin:12px 0 4px;font-size:.95rem;line-height:1.4;cursor:pointer}
 .frfocus input{width:22px;height:22px;flex:none;margin-top:1px}
-html.pgm-focus #fnChest,html.pgm-focus .fn-coins,html.pgm-focus #fnBg,html.pgm-focus .jx-np,html.pgm-focus #fx,
+html.pgm-focus #fx,
 html.pgm-focus #luBan,html.pgm-focus #questCard,html.pgm-focus .hero .glyphs,html.pgm-focus .lu-rank{display:none!important}
 html.pgm-focus body{background:var(--bg)!important}
-html.pgm-focus #challengeCard.fn-fire,html.pgm-focus #challengeCard.fn-blaze{box-shadow:none!important;outline:none!important}
 html.pgm-focus .mode .frbadge{animation:none}
 `;
   document.head.appendChild(css);
@@ -141,16 +137,6 @@ toast = wrap("toast", "focus", toast, orig => function(text, kind){
 luBanner = wrap("luBanner", "focus", luBanner, orig => function(){
   if(focusOn) return;
   return orig.apply(this, arguments);
-});
-funShop = wrap("funShop", "focus", funShop, orig => function(){
-  const r = orig.apply(this, arguments);
-  const sh = $("fnShop");
-  if(sh && !sh.querySelector(".fodnote")){
-    const n = document.createElement("p"); n.className = "fodnote"; n.textContent = t("fo_den");
-    const after = sh.querySelector(".lb-in > .note") || sh.querySelector(".lb-head");
-    if(after) after.after(n); else sh.prepend(n);
-  }
-  return r;
 });
 
 /* ---------- Start / Continue ---------- */
@@ -252,4 +238,4 @@ renderGame = wrap("renderGame", "focus", renderGame, orig => function(){ const r
 
 setFocus(focusOn, true);
 goRender();
-if(window.__PGM_TEST) window.__focus = {toast:(...a) => toast(...a), luBanner:(...a) => luBanner(...a), funShop:() => funShop(), setTP:v => { TP.on = v; }, setFocus, isOn:() => focusOn, goRender, omRender, gdLive, gdRender, GD_GAMES};
+if(window.__PGM_TEST) window.__focus = {toast:(...a) => toast(...a), luBanner:(...a) => luBanner(...a), setTP:v => { TP.on = v; }, setFocus, isOn:() => focusOn, goRender, omRender, gdLive, gdRender, GD_GAMES};

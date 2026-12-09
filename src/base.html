@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Polyglot Game Master</title>
+<title>PolyMaster</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
@@ -237,7 +237,7 @@ details.panel[open] summary::after{content:"–"}
   <div class="topbar"><button class="chip mus" id="menuMusicBtn"></button><label for="uiSel">🌐 <span data-i18n="appLang">App language</span></label><select id="uiSel"></select></div>
   <p class="ui-status" id="uiStatus" hidden></p>
   <header class="hero">
-    <h1 class="title display">Polyglot<span>Game Master</span></h1>
+    <h1 class="title display">Poly<span>Master</span></h1>
     <p class="lede" data-i18n="lede">Mine sentences, build vocab and level up from A1 to C2. Your Game Master teaches, tests, and does not sugarcoat.</p>
     <div class="glyphs" aria-hidden="true"><span>¡Hola!</span><span>Bonjour</span><span>Ciao</span><span>こんにちは</span><span>Olá</span><span>안녕</span></div>
   </header>
@@ -1266,7 +1266,7 @@ function playOutcome(prevPlan){
 /* ===================== Background music ===================== */
 const Music = (() => {
   let ctx = null, master = null, duckG = null, noise = null, timer = null, on = true, vol = 0.5, mood = "main", next = 0, step = 0, bar = 0;
-  try{ on = localStorage.getItem("pgm-music") !== "off"; const v = parseFloat(localStorage.getItem("pgm-music-vol")); if(!isNaN(v)) vol = v; }catch(e){}
+  try{ on = localStorage.getItem("pgm-music") === "on"; const v = parseFloat(localStorage.getItem("pgm-music-vol")); if(!isNaN(v)) vol = v; }catch(e){}
   const mf = m => 440 * Math.pow(2, (m - 69) / 12);
   const TR = {
     main:{bpm:104, wave:"square", cut:2200, arpVol:.04, chords:[[60,64,67],[57,60,64],[53,57,60],[55,59,62]], arp:[0,1,2,3,2,1,0,1,0,1,2,3,2,1,2,1], bass:{0:0,6:12,8:0,10:7,14:12}, kick:[0,8,10], snare:[4,12], hat:[2,6,10,14], hatVol:.04},

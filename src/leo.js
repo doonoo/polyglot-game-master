@@ -4,8 +4,8 @@
    - answer card: Leo replaces the ✓ / ✕ stamp (cheer, wink for a typo, sad, thinking when you give up);
    - end screen: Leo replaces the big emoji (cheer on a win, sad on game over, wow when time runs out).
    Motion follows the Animations switch and reduced motion (anim.js adds .noanim to <html>). */
-Object.assign(I18N.en, {leo_name:"Leo, your Game Master"});
-Object.assign(I18N.es, {leo_name:"Leo, tu Game Master"});
+Object.assign(I18N.en, {leo_name:"Leo, the PolyMaster lion"});
+Object.assign(I18N.es, {leo_name:"Leo, el león de PolyMaster"});
 const LEO_HI = ["¡Hola!", "Hello!", "Bonjour !", "Olá!", "你好！", "مرحبا!", "¡Vamos!", "Let's go!", "Allez !", "Bora!", "加油！", "يلا!"];
 (() => {
   const css = document.createElement("style");

@@ -208,7 +208,7 @@ const Chip = (() => {
   let ctx = null, master = null, duckG = null, waves = {}, noiseBuf = null, built = {};
   let on = true, vol = 0.5, timer = null, cur = null, pos = 0, next = 0, wanted = "title", fixed = "auto", moodPend = false;
   try{
-    on = localStorage.getItem("pgm-music") !== "off";
+    on = localStorage.getItem("pgm-music") === "on";
     const v = parseFloat(localStorage.getItem("pgm-music-vol")); if(!isNaN(v)) vol = v;
     fixed = localStorage.getItem("pgm-track") || "auto";
   }catch(e){}

@@ -151,7 +151,7 @@ function nextQ(){
 }
 const mmss = ms => { const s = Math.round(ms / 1000); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); };
 function shareText(r){
-  return `Polyglot Game Master · ${t("daily")} ${r.d}\n${langLabel(r.target)} ${r.level}\n${r.marks.map(m => m ? "🟩" : "🟥").join("")} ${r.score}/${r.marks.length} · ${r.time}`;
+  return `PolyMaster · ${t("daily")} ${r.d}\n${langLabel(r.target)} ${r.level}\n${r.marks.map(m => m ? "🟩" : "🟥").join("")} ${r.score}/${r.marks.length} · ${r.time}`;
 }
 function finishQ(){
   Q.done = true;

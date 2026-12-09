@@ -14,7 +14,7 @@ Object.assign(I18N.en, {
   luBookNote:"Clear chapters, level up and win battles to fill your book. Shiny ones are rare!",
   luRare0:"Common", luRare1:"Rare", luRare2:"Epic", luRare3:"Legendary",
   luP0:"Animals", luP1:"Snacks", luP2:"Nature", luP3:"Sports", luP4:"Travel", luP5:"Ocean", luP6:"Magic", luP7:"Legends",
-  luT0:"Cub", luT1:"Explorer", luT2:"Adventurer", luT3:"Word Knight", luT4:"Hero", luT5:"Champion", luT6:"Star Speaker", luT7:"Legend", luT8:"Polyglot Master",
+  luT0:"Newcomer", luT1:"Learner", luT2:"Regular", luT3:"Committed", luT4:"Dedicated", luT5:"Seasoned", luT6:"Advanced", luT7:"Expert", luT8:"Master", luMyProg:"Study tools",
   luR1:"Bronze", luR2:"Silver", luR3:"Gold", luR4:"Diamond", luR5:"Crown"
 });
 Object.assign(I18N.es, {
@@ -25,22 +25,11 @@ Object.assign(I18N.es, {
   luBookNote:"Supera capítulos, sube de nivel y gana batallas para llenar tu álbum. ¡Las brillantes son raras!",
   luRare0:"Común", luRare1:"Rara", luRare2:"Épica", luRare3:"Legendaria",
   luP0:"Animales", luP1:"Comida", luP2:"Naturaleza", luP3:"Deportes", luP4:"Viajes", luP5:"Océano", luP6:"Magia", luP7:"Leyendas",
-  luT0:"Cachorro", luT1:"Explorador", luT2:"Aventurero", luT3:"Caballero de palabras", luT4:"Héroe", luT5:"Campeón", luT6:"Estrella", luT7:"Leyenda", luT8:"Maestro políglota",
+  luT0:"Principiante", luT1:"Aprendiz", luT2:"Constante", luT3:"Comprometido", luT4:"Dedicado", luT5:"Veterano", luT6:"Avanzado", luT7:"Experto", luT8:"Maestro", luMyProg:"Herramientas de estudio",
   luR1:"Bronce", luR2:"Plata", luR3:"Oro", luR4:"Diamante", luR5:"Corona"
 });
 
 /* ---------- data ---------- */
-const LU_PAGES = [
-  {r:0, s:["🐶","🐱","🐭","🐹","🐰","🦊","🐻","🐼","🐨","🐯","🐮","🐷"]},
-  {r:0, s:["🍎","🍌","🍉","🍇","🍓","🍒","🍕","🍔","🌮","🍩","🍪","🧁"]},
-  {r:0, s:["🌻","🌵","🌴","🍄","🌈","⛄","🌊","🔥","⭐","🌙","☀️","❄️"]},
-  {r:0, s:["⚽","🏀","🏈","⚾","🎾","🏐","🛹","🪁","🎳","🏓","🥊","🎯"]},
-  {r:1, s:["🚀","🚁","🚂","⛵","🚲","🏎️","🚒","🛸","🎡","🏰","🗽","🗼"]},
-  {r:1, s:["🐙","🦑","🦀","🐠","🐬","🐳","🦈","🐢","🦭","🪼","🐚","🦞"]},
-  {r:2, s:["🦄","🐉","🧙","🧚","🧜","🔮","🪄","💎","🎩","👻","🤖","👽"]},
-  {r:3, s:["🦁","👑","🏆","🐲","🦅","🌋","🪐","☄️","🗿","🦖","🦕","🐋"]}
-];
-const LU_ALL = LU_PAGES.flatMap(p => p.s.map(e => ({e, r:p.r})));
 const LU_TITLES = [[1, "🐾"], [5, "🧭"], [10, "🎒"], [15, "🛡️"], [20, "🦸"], [25, "🏆"], [30, "🌟"], [40, "🐉"], [50, "👑"]];
 const LU_RANKS = [[3, "🥉"], [10, "🥈"], [25, "🥇"], [50, "💎"], [100, "👑"]];
 /* total XP needed to reach level L: quick at first (level 2 after 4 right answers), slower later */
@@ -64,23 +53,10 @@ function luP(){
   if(!p.init){
     // players who were here before 2.19 start at the level their XP earns, with a few stickers to begin the book
     p.init = true; p.lvl = luLevelOf(profile.xp || 0);
-    for(let i = 0; i < Math.min(24, Math.floor(p.lvl / 2)); i++) luGive(0);
     saveProfile();
   }
   return p;
 }
-const luOwned = () => Object.keys(profile.lu.stk || {}).filter(e => profile.lu.stk[e] > 0).length;
-/* a sticker: rarity rolled (minR raises the floor), an unowned one first */
-function luGive(minR){
-  const p = profile.lu, x = Math.random();
-  let r = x < 0.7 ? 0 : x < 0.92 ? 1 : 2;
-  r = Math.max(r, minR || 0);
-  const pool = LU_ALL.filter(s => s.r === r), fresh = pool.filter(s => !p.stk[s.e]);
-  const pick = (fresh.length ? fresh : pool)[Math.floor(Math.random() * (fresh.length ? fresh : pool).length)];
-  p.stk[pick.e] = (p.stk[pick.e] || 0) + 1;
-  return {e:pick.e, r:pick.r, n:p.stk[pick.e]};
-}
-
 /* ---------- the run: chapters of whatever the mode is working through ----------
    The syllabus (or words, rounds, foes, scenes) is untouched; it is only read through progress()
    and cut into small chapters, so a clear comes every few concepts instead of once per level. */
@@ -92,15 +68,12 @@ function luProg(st){
   const cs = luChSize(p.d), chs = Math.ceil(p.d / cs);
   return {n:Math.min(p.n, p.d), d:p.d, cs, chs, ch:Math.floor(Math.min(p.n, p.d) / cs), label:p.label, key:st.mode + "|" + st.level + "|" + p.d + "|" + (st.cycles || 0) + "|" + (st.island || "")};
 }
-function luAward(st, n, sticker){
+function luAward(st, n){
   st.lu.stars += n;
-  if(luTP()) return null;
+  if(luTP()) return;
   const p = luP(), k = luModeKey(st.mode);
   p.stars += n; p.mstar[k] = (p.mstar[k] || 0) + n;
-  let got = null;
-  if(sticker != null){ got = luGive(sticker); st.lu.got.push(got.e); }
   saveProfile();
-  return got;
 }
 applyResult = wrap("applyResult", "levelup", applyResult, orig => function(st, correct, plan){
   const before = luProg(st);
@@ -115,11 +88,8 @@ applyResult = wrap("applyResult", "levelup", applyResult, orig => function(st, c
   else if(before && now && st.status !== "playing" && now.n >= before.n){ cleared = now.ch - before.ch; chapter = now.ch; total = now.chs; }
   L.fx = null;
   if(cleared > 0){
-    if(!luTP()) profile.lu.stc = (+profile.lu.stc || 0) + cleared;
-    const won = st.status === "conquered";
-    const got = luAward(st, cleared, won ? 1 : (profile.lu.stc % 2 === 0 ? 0 : null));
-    if(typeof funAdd === "function") funAdd(10 * cleared, st);
-    L.ev = {id:L.n, ch:chapter, of:total, got:got && got.e, all:chapter >= total};
+    luAward(st, cleared);
+    L.ev = {id:L.n, ch:chapter, of:total, all:chapter >= total};
   }
 });
 
@@ -142,17 +112,14 @@ function luCheckLevel(){
   const p = luP(), now = luLevelOf(profile.xp || 0);
   if(now <= p.lvl) return;
   for(let L = p.lvl + 1; L <= now; L++){
-    const got = luGive(L % 5 === 0 ? 3 : L % 3 === 0 ? 1 : 0), ti = luTitle(L);
-    if(typeof funAdd === "function") funAdd(25);
-    luBanner(`<span class="lb-leo">${typeof lionSVG === "function" ? lionSVG("cheer", {crown:L >= 20}) : "🦁"}</span><span class="lb-t"><b>${esc(t("luUp"))}</b><small>${esc(t("luLevel", {n:L}))} · ${ti.ico} ${esc(ti.name)} · +25 🪙</small></span>` +
-      (got ? `<span class="lb-stk r${got.r}">${got.e}</span>` : ""), "lvl", 1700);
-    setTimeout(() => { try{ Sound.levelUp(); }catch(e){} confetti(90); }, 0);
+    const ti = luTitle(L);
+    luBanner(`<span class="lb-t"><b>${esc(t("luUp"))}</b><small>${esc(t("luLevel", {n:L}))} · ${esc(ti.name)}</small></span>`, "lvl", 1700);
+    setTimeout(() => { try{ Sound.levelUp(); }catch(e){} }, 0);
   }
   p.lvl = now; saveProfile();
 }
 recordAnswer = wrap("recordAnswer", "levelup", recordAnswer, orig => function(){
   const r = orig.apply(this, arguments);
-  if(arguments[0] && !arguments[2] && S && typeof funAdd === "function") funAdd(1, S);   // a coin for every right answer
   setTimeout(luCheckLevel, 700);
   return r;
 });
@@ -191,9 +158,8 @@ function luChBanner(P, L){
     const ev = L.ev;
     if(seg){ seg.classList.remove("burst"); void seg.offsetWidth; seg.classList.add("burst"); }
     const head = ev.all ? t("luAllClear") : t(P.cs === 1 && S.mode === 11 ? "luFoeClear" : "luChClear", {n:ev.ch});
-    luBanner(`<span class="lb-big">${ev.all ? "🏆" : "🎉"}</span><span class="lb-t"><b>${esc(head)}</b><small>+1 ⭐ · +10 🪙${ev.all || ev.ch >= ev.of ? "" : " · " + esc(t("luChNext", {n:ev.ch + 1}))}</small></span>` + (ev.got ? `<span class="lb-stk">${ev.got}</span>` : ""), "ch", 1400);
-    try{ Sound.star(Math.min(2, (ev.ch - 1) % 3)); if(ev.got) setTimeout(() => Sound.loot(), 350); }catch(e){}
-    confetti(60);
+    luBanner(`<span class="lb-big">${ev.all ? "🏆" : "✓"}</span><span class="lb-t"><b>${esc(head)}</b><small>+1 ⭐${ev.all || ev.ch >= ev.of ? "" : " · " + esc(t("luChNext", {n:ev.ch + 1}))}</small></span>`, "", 1400);
+    try{ Sound.star(Math.min(2, (ev.ch - 1) % 3)); }catch(e){}
   }
 }
 renderHud = wrap("renderHud", "levelup", renderHud, orig => function(){ orig(); try{ luHud(); }catch(e){} });
@@ -216,8 +182,7 @@ showOver = wrap("showOver", "levelup", showOver, orig => function(){
     const ms = luP().mstar[luModeKey(S.mode)] || 0, rk = luRank(ms);
     html += ` · ${rk.i >= 0 ? rk.ico + " " + esc(t("luRank", {rank:rk.name})) + " · " : ""}${esc(rk.next ? t("luNextRank", {n:rk.next.need, rank:rk.next.ico + " " + rk.next.name}) : t("luTopRank"))}`;
   }
-  if(S.funC) html += ` · 🪙 +${S.funC} ${esc(t("fnRun"))}`;
-  html += `</small>${(L.got || []).length ? `<span class="lu-got">${L.got.join(" ")}</span>` : ""}</div>`;
+  html += `</small></div>`;
   $("overStats").insertAdjacentHTML("beforeend", html);
 });
 
@@ -231,16 +196,15 @@ function luMenu(){
     card = document.createElement("button"); card.id = "luCard"; card.className = "lucard"; card.type = "button";
     const anchor = $("dailyCard") || $("continueBtn");
     anchor.before(card);
-    card.addEventListener("click", () => { try{ Sound.unlock(); Sound.tap(); }catch(e){} if(typeof funShop === "function") funShop(); else luBook(); });
+    card.addEventListener("click", () => { try{ Sound.unlock(); Sound.tap(); }catch(e){} if(typeof studyOpen === "function") studyOpen(); });
   }
   const L = p.lvl, ti = luTitle(L), a = luNeed(L), b = luNeed(L + 1), x = profile.xp || 0;
   const pct = Math.max(0, Math.min(100, Math.round(100 * (x - a) / Math.max(1, b - a))));
-  card.innerHTML = `<span class="lc-leo">${typeof lionSVG === "function" ? lionSVG("happy", {crown:L >= 20}) : "🦁"}</span>` +
-    `<span class="lc-main"><b>${esc(t("luLevel", {n:L}))} · ${ti.ico} ${esc(ti.name)}</b>` +
+  card.innerHTML = `<span class="lc-main"><b>${esc(t("luLevel", {n:L}))} · ${esc(ti.name)}</b>` +
     `<span class="lc-bar"><i style="width:${pct}%"></i></span>` +
     `<small>${esc(t("luToNext", {x:(x - a).toLocaleString("en-US"), y:(b - a).toLocaleString("en-US"), n:L + 1}))}</small>` +
-    `<small class="lc-row">⭐ ${esc(t("luStarsTot", {n:p.stars}))} · 🎴 ${esc(t("luStk", {n:luOwned(), d:LU_ALL.length}))} ›</small></span>`;
-  card.setAttribute("aria-label", t("luBook"));
+    `<small class="lc-row">⭐ ${esc(t("luStarsTot", {n:p.stars}))} · ${esc(t("luMyProg"))} ›</small></span>`;
+  card.setAttribute("aria-label", t("luMyProg"));
   document.querySelectorAll("#menu [data-mode]").forEach(el => {
     const ms = p.mstar[luModeKey(+el.dataset.mode)] || 0, rk = luRank(ms);
     let chip = el.querySelector(".lu-rank");
@@ -249,25 +213,9 @@ function luMenu(){
     chip.textContent = (rk.ico ? rk.ico + " " : "") + ms + "⭐";
     chip.title = rk.next ? t("luNextRank", {n:rk.next.need, rank:rk.next.name}) : t("luTopRank");
   });
-  if(typeof fnMenu === "function") fnMenu();
 }
 renderMenu = wrap("renderMenu", "levelup", renderMenu, orig => function(){ orig(); luMenu(); });
 showMenu = wrap("showMenu", "levelup", showMenu, orig => function(){ const r = orig.apply(this, arguments); luMenu(); return r; });
-
-function luBook(){
-  let ov = $("luBook");
-  if(!ov){
-    ov = document.createElement("div"); ov.id = "luBook"; ov.className = "lubook"; ov.setAttribute("role", "dialog"); ov.setAttribute("aria-modal", "true");
-    document.body.appendChild(ov);
-    ov.addEventListener("click", e => { if(e.target === ov || e.target.closest("[data-luclose]")){ ov.hidden = true; try{ Sound.tap(); }catch(err){} } });
-  }
-  const p = luP();
-  ov.innerHTML = `<div class="lb-in"><div class="lb-head"><b>🎴 ${esc(t("luBook"))}</b><span>${esc(t("luStk", {n:luOwned(), d:LU_ALL.length}))}</span><button class="ghost" data-luclose>✕ <span>${esc(t("luClose"))}</span></button></div>` +
-    `<p class="note">${esc(t("luBookNote"))}</p>` +
-    LU_PAGES.map((pg, i) => `<h3>${esc(t("luP" + i))} <small class="r${pg.r}">${esc(t("luRare" + pg.r))}</small></h3><div class="lb-grid">` +
-      pg.s.map(e => { const n = p.stk[e] || 0; return `<span class="lb-s r${pg.r}${n ? "" : " no"}">${n ? e : "❔"}${n > 1 ? `<small>×${n}</small>` : ""}</span>`; }).join("") + `</div>`).join("") + `</div>`;
-  ov.hidden = false;
-}
 
 /* ---------- styles ---------- */
 (() => {
@@ -346,4 +294,4 @@ body.noanim .luseg i,body.noanim .luseg b,body.noanim .luseg .dmg,body.noanim .l
   document.head.appendChild(css);
 })();
 
-if(window.__PGM_TEST) window.__lu = {luLevelOf, luNeed, luRank, luGive, luP, luBook, LU_ALL, luCheckLevel, luChSize};
+if(window.__PGM_TEST) window.__lu = {luLevelOf, luNeed, luRank, luP, luCheckLevel, luChSize};

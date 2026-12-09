@@ -71,13 +71,6 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   if(!w.document.body.classList.contains("noanim")) fail("Animations off should survive leaving Focus");
   w.localStorage.removeItem("pgm-anim");
 
-  /* ---------- Leo's Den note ---------- */
-  F.funShop();
-  const note = w.document.querySelector("#fnShop .fodnote");
-  if(!note || !/never lock or unlock lessons/.test(note.textContent)) fail("Leo's Den should explain coins", note && note.textContent);
-  F.funShop();
-  if(w.document.querySelectorAll("#fnShop .fodnote").length !== 1) fail("coin note should appear once");
-
   /* ---------- Focus is remembered on reload ---------- */
   dom.window.close();
   dom = mk(); w = dom.window;
@@ -131,6 +124,6 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   if(w.__focus.gdLive({mode:1, stats:{answered:0}})) fail("no guide in two-player games");
 
   dom.window.close();
-  console.log(fails ? `test34: ${fails} failure(s)` : "test34: Focus, Start card, More options, guide, Den note OK");
+  console.log(fails ? `test34: ${fails} failure(s)` : "test34: Focus, Start card, More options, guide OK");
   process.exit(fails ? 1 : 0);
 })();

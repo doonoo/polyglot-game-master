@@ -1,6 +1,6 @@
-# Polyglot Game Master
+# PolyMaster
 
-<img src="www/icons/icon-192.png" alt="Leo the lion, the Polyglot Game Master mascot" width="110" align="right">
+<img src="www/icons/icon-192.png" alt="Leo the lion, the PolyMaster mascot" width="110" align="right">
 
 Learn **Spanish** (for English speakers), **English** (for Spanish speakers), or **French**, **Portuguese**, **Mandarin Chinese** and **Arabic** (for English speakers) with mini-games.
 Free, open source, works offline. No account, no ads, no tracking.
@@ -9,7 +9,7 @@ Free, open source, works offline. No account, no ads, no tracking.
 
 ## Trailer
 
-[![Watch the Polyglot Game Master trailer (38 seconds)](docs/trailer-poster.jpg)](https://doonoo.github.io/polyglot-game-master/trailer.mp4)
+[![Watch the trailer (38 seconds)](docs/trailer-poster.jpg)](https://doonoo.github.io/polyglot-game-master/trailer.mp4)
 
 A 38-second look at the game, filmed from the real app, with an 8-bit soundtrack.
 
@@ -35,11 +35,13 @@ On desktop: the game mode list and a round in progress.
 
 - **📖 Read & listen first:** each new Practice lesson starts with a short reading of the lesson's easiest sentences (the one your question uses is left out). Meanings start hidden: try to understand each line, tap it to hear it and see what it means, answer a one-tap meaning check, then go on to the rule and the practice. Input you understand comes first, drills second.
 - **👂 Listen & Pick:** in review, some Meaning Match rounds hide the sentence and play it aloud; pick what it means (👁 Show the text is always there). Both can be switched off in the 🎛️ panel or under More options.
-- **Clear start and 🧘 Focus mode:** a Start / Continue button right under the title, a guided first lesson (understand, recognise, then write), and a Focus mode that turns off music, motion, coins and reward pop-ups.
+- **🧭 Study tools:** tap your level card on the menu. **Find my level** asks a few quick questions from the course itself (what does this mean, which sentence is correct) and suggests where to start, so you don't have to sit through A1 if you're past it. **Grammar notes** lists every lesson's rule by level with examples and a search box. Fix my mistakes, the phrasebook, stats and the progress backup are there too.
+- **Calm by default:** no coins, chests, stickers, confetti or arcade effects, and music starts off. The focus is the language.
+- **Clear start and 🧘 Focus mode:** a Start / Continue button right under the title, a guided first lesson (understand, recognise, then write), and a Focus mode that turns off music, motion and reward pop-ups.
 - **Full CEFR levels (A1 to B2):** every level covers grammar, everyday topics (food, home, travel, work, health, media, society...) and communication (introducing yourself, ordering, directions, invitations, opinions, complaints, formal emails...). Practice mode teaches each lesson, then brings it back until you recall it twice, and mixes in verb, tricky-pair and number drills.
 - **8-bit sound effects:** NES-style effects built from the same chip voices as the soundtrack: a stage-clear fanfare when you beat a level, a game-over tune when you lose, and sounds for combos, lost hearts, stars, unlocks, tiles, matched pairs, badges, loot and every part of a boss fight. The 🔊 sound switch turns them off.
 - **Six languages:** Spanish and English both ways, plus French, Portuguese, Mandarin Chinese and Arabic as full courses taught through English (levels A1–B2, about 425 sentences each, most with a real learner mistake to spot in Error Hunter; Numbers, Conjugation and Tricky Pairs go up to A2 or B1). Every mode works in every language, fitted to it: Numbers use each language's own number words, clock and money; Conjugation drills real French, Portuguese and Arabic verb tables (in Mandarin, whose verbs don't change, it becomes **Measure Words**: 个, 本, 张, 了, 过); Tricky Pairs covers each language's classic confusions (tu/vous, ser/estar, 不/没, هذا/هذه); plus Vocab, Island Hopper, Custom and two stories per language. Mandarin shows pinyin and Arabic shows transliteration; you can tap tiles or type in plain letters (Chinese ignores tones and spaces, Arabic ignores vowel marks), and Arabic is laid out right to left.
-- **🦁 Leo, your Game Master:** a lion mascot and app icon. Leo sits on the main menu (tap him for a hello in another language), cheers on right answers, winks at small typos, looks sad on misses and shows up on the end screen.
+- **🦁 Leo:** a lion mascot and app icon. Leo sits on the main menu (tap him for a hello in another language), cheers on right answers, winks at small typos, looks sad on misses and shows up on the end screen.
 - **Multiple-choice mini-games:** 🔘 Quick Pick (pick the right translation), 💡 Meaning Match (pick what it means), ✅ Right or Wrong (is this sentence correct?) and 🔎 Spot the Mistake (find the sentence with the error) rotate in with the typing games in Practice, Level Select, Survivor, Vocab, Conjugation, Tricky Pairs and Custom. After a Right or Wrong or Spot the Mistake answer, the card shows the sentence with the mistake crossed out and the correct version highlighted.
 - **More tap mini-games:** 🧩 Gap Fill (pick the missing word), 🔀 Order Up (pick the sentence in the right order), ⚖️ Meaning Check (does it mean this?), 🔢 Number Pick and 🔣 Number Match (digits ↔ words) in Numbers, and 👤 Who's Doing It? and 🕵️ Tense Detective (who does it, which tense) in Conjugation. They play in every language.
 - **Made for phones:** on a phone the answer box, accent keys and Submit sit in a bar at the bottom of the screen. After a right answer the card shrinks to one line and the next question is right there; with a clock on (Brisk, Blitz, Time Attack) lessons fold to one line and the keyboard stays up.
@@ -55,8 +57,7 @@ On desktop: the game mode list and a round in progress.
 - **Listening:** tap 🔊 to hear any sentence with the device's own text-to-speech voices.
 - **Dictation (where supported):** a 🎤 button in the answer box lets you say your answer instead of typing it.
 - **Idioms and slang:** everyday idioms (B1), body and animal idioms (B2), and regional slang (B2). For Spanish that means Mexico, Spain, Argentina, Colombia and the Caribbean; for English, the US and the UK. There is also an Island Hopper island of sayings.
-- **Level Up 🎁:** whatever a mode works through (syllabus concepts, words, rounds, foes, scenes) is split into short chapters shown as steps in the top bar; the syllabus itself is unchanged. Every chapter cleared earns a ⭐ with a quick banner. Lifetime XP raises your player level (titles from Cub to Polyglot Master, and Leo wears a crown from level 20), stars give each mode a rank from 🥉 Bronze to 👑 Crown, and chapter clears and level-ups fill a 96-sticker book with common, rare, epic and legendary stickers. Each mode has its own colour theme.
-- **Leo's Den 🎩:** coins 🪙 for every right answer, chapter and level-up, plus a free daily treasure chest. Spend them on hats and face gear for Leo (he wears them everywhere he appears) and on animated worlds for the whole app: Space, Ocean, Jungle, Candy Land, Snow Day and Neon Arcade. The question card catches fire on a streak of 3 and blazes from 6.
+- **Level Up:** whatever a mode works through (syllabus concepts, words, rounds, foes, scenes) is split into short chapters shown as steps in the top bar; the syllabus itself is unchanged. Every chapter cleared earns a ⭐. Lifetime XP raises your player level, and stars give each mode a rank.
 - **Card Clash 🃏:** a card battle. Each turn deals a hand of word cards for a sentence, with decoys mixed in (including words from real learner mistakes). Play them in order to attack; longer sentences and right answers in a row hit harder, and reusing a word from the last sentence gives a **Linked!** bonus. Beat three foes with five hearts.
 - **Easy start:** the first time you open the app, pick a course and one button starts Practice. A "Start here" badge marks it on the menu until your first game is done.
 - **Grammar Gym:** pick the grammar points you want (ser vs estar, the preterite, French reflexive verbs, Mandarin's 了…) from any level and drill only those. Each round shows the rule, then tests it with grammar-focused games; misses come back until you get them right. The end screen rates every point (✅ solid, 🟡 getting there, 🔴 needs work), and **🎯 My weak spots** builds a workout from the points you miss most, including misses in Practice, Level Select, Survivor and Custom. French, Portuguese, Mandarin and Arabic have their own grammar lessons for it (avoir and the subjunctive, por and para, 的 / 把 / 被, the article ال and the dual…), each sentence paired with a real learner mistake.

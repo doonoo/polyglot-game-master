@@ -112,12 +112,10 @@ function start(mode, level){
   /* ---------- player level, menu card, ranks, book ---------- */
   if(LU.luLevelOf(0) !== 1 || LU.luLevelOf(LU.luNeed(2)) !== 2 || LU.luLevelOf(LU.luNeed(2) - 1) !== 1) fail("level curve");
   for(let L = 2; L < 60; L++) if(LU.luNeed(L + 1) <= LU.luNeed(L)) fail("level curve not rising", L);
-  const own0 = Object.keys(P.profile.lu.stk).length, lv0 = P.profile.lu.lvl;
+  const lv0 = P.profile.lu.lvl;
   P.profile.xp = LU.luNeed(lv0 + 3) + 1;
   LU.luCheckLevel();
   if(P.profile.lu.lvl !== lv0 + 3) fail("level up", lv0, P.profile.lu.lvl);
-  const own1 = Object.values(P.profile.lu.stk).reduce((a, b) => a + b, 0);
-  if(own1 < own0 + 3) fail("no sticker per level", own0, own1);
   if(!$("luBan")) fail("no level-up banner");
 
   d.querySelector('#modes [data-mode="11"]').click();
@@ -125,11 +123,9 @@ function start(mode, level){
   const chip = d.querySelector('#menu [data-mode="1"] .lu-rank');
   if(!chip || !/⭐/.test(chip.textContent)) fail("no rank chip on the Practice card");
   $("luCard").click();
-  if(!$("fnShop") || $("fnShop").hidden) fail("Leo's Den did not open");
-  else $("fnShop").querySelector('[data-fntab="stickers"]').click();
-  if(!$("luBook") || $("luBook").hidden) fail("sticker book did not open");
-  else if($("luBook").querySelectorAll(".lb-s").length !== LU.LU_ALL.length) fail("sticker slots", $("luBook").querySelectorAll(".lb-s").length);
-  if(new Set(LU.LU_ALL.map(s => s.e)).size !== LU.LU_ALL.length) fail("duplicate stickers");
+  if(!$("stSheet") || $("stSheet").hidden) fail("the level card should open Study tools");
+  else w.__study.studyClose();
+  if(P.profile.fun !== undefined && P.profile.fun.coins) fail("coins should be gone", JSON.stringify(P.profile.fun));
   const r = LU.luRank(12); if(r.i !== 1 || !r.next || r.next.need !== 13) fail("rank math", JSON.stringify(r));
   /* ---------- phone + any clock: a miss shows the right answer on the next question, no scrolling ---------- */
   {
@@ -152,6 +148,6 @@ function start(mode, level){
     dom2.window.close();
   }
   if(errs.length) fail("errors", errs.join(" // "));
-  console.log(fails ? `test26: ${fails} failure(s)` : "test26: level up, chapters, monsters, stars, stickers and the Card Clash clock OK");
+  console.log(fails ? `test26: ${fails} failure(s)` : "test26: level up, chapters, stars, no monsters or stickers, and the Card Clash clock OK");
   process.exit(fails ? 1 : 0);
 })();

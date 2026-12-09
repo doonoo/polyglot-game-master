@@ -20,11 +20,11 @@ $("feed").addEventListener("click", e => {
 
 /* ===================== Extra interface text for this edition ===================== */
 Object.assign(I18N.en, {
-  lede:"Mine sentences, build vocab and level up. Your Game Master teaches, tests, and does not sugarcoat.",
+  lede:"Learn a language with real sentences: a short rule, then practice, with every mistake explained. Free, offline, no ads.",
   m1d:"Work through a 15-concept syllabus per level and climb the ranks.",
   lvSoon:"More levels arrive with the next content pack.",
   override:"My answer was right",
-  islandLabel:"Pick an island, or let the Game Master surprise you.",
+  islandLabel:"Pick an island, or let the app surprise you.",
   evC2:"Top level cleared", evC2T:"You beat the highest level in this pack. Victory lap: the syllabus restarts.",
   evC2W:"Vocab pack cleared", evC2WT:"50 more words down. The onslaught continues.",
   fell:"You fell at {lvl} with {n} concepts cleared.",
@@ -54,11 +54,11 @@ Object.assign(I18N.en, {
   voiceTip:"Sounds robotic? ⭐ marks the natural-sounding voices. Microsoft Edge has free natural voices on any computer. On iPhone, download an Enhanced or Premium voice in Settings › Accessibility › Spoken Content › Voices. On Android, install Google Speech Services voices."
 });
 Object.assign(I18N.es, {
-  lede:"Practica con frases reales, amplía tu vocabulario y sube de nivel. Tu Game Master enseña, pone a prueba y no endulza nada.",
+  lede:"Aprende un idioma con frases reales: una regla breve y luego práctica, con cada error explicado. Gratis, sin conexión, sin anuncios.",
   m1d:"Avanza por un temario de 15 conceptos por nivel y sube de rango.",
   lvSoon:"Habrá más niveles en el próximo paquete de contenido.",
   override:"Mi respuesta era correcta",
-  islandLabel:"Elige una isla o deja que el Game Master te sorprenda.",
+  islandLabel:"Elige una isla o deja que la app te sorprenda.",
   evC2:"Nivel máximo superado", evC2T:"Venciste el nivel más alto de este paquete. Vuelta de honor: el temario vuelve a empezar.",
   evC2W:"Paquete de vocabulario superado", evC2WT:"50 palabras más. La avalancha continúa.",
   fell:"Caíste en {lvl} con {n} conceptos superados.",
@@ -132,7 +132,7 @@ Object.assign(I18N.en, {
   n_next:"Next: {w} · {x}", n_channel:"Practice reminders", n_channelD:"Daily practice, streak and quest reminders",
   n_banner:"Want a daily reminder so you don't lose your streak?", n_bannerYes:"Remind me", n_bannerNo:"Not now", n_onToast:"Reminders on. See you at {x}!",
   n_r1t:"⏰ Time for {lang}!", n_r1b:"Your 5-minute lesson is waiting. Next up: {x}.", n_r1b0:"Your 5-minute lesson is waiting.",
-  n_r2t:"🎮 Your Game Master is waiting", n_r2b:"Five minutes of {lang} is all it takes today.",
+  n_r2t:"📘 Your next lesson is ready", n_r2b:"Five minutes of {lang} is all it takes today.",
   n_r3b:"One quick lesson keeps your {lang} growing.",
   n_r4t:"🎯 Today's quests", n_r4b:"{a}, {b} and {c}. +30 XP each.",
   n_r5t:"📅 New daily challenge", n_r5b:"10 questions, same for everyone today. Can you get 10/10?",
@@ -159,7 +159,7 @@ Object.assign(I18N.es, {
   n_next:"Próximo: {w} · {x}", n_channel:"Recordatorios de práctica", n_channelD:"Recordatorios de práctica diaria, racha y misiones",
   n_banner:"¿Quieres un recordatorio diario para no perder tu racha?", n_bannerYes:"Recuérdame", n_bannerNo:"Ahora no", n_onToast:"Recordatorios activados. ¡Nos vemos a las {x}!",
   n_r1t:"⏰ ¡Hora de {lang}!", n_r1b:"Tu lección de 5 minutos te espera. Siguiente: {x}.", n_r1b0:"Tu lección de 5 minutos te espera.",
-  n_r2t:"🎮 Tu Game Master te espera", n_r2b:"Hoy bastan cinco minutos de {lang}.",
+  n_r2t:"📘 Tu próxima lección está lista", n_r2b:"Hoy bastan cinco minutos de {lang}.",
   n_r3b:"Una lección rápida hace crecer tu {lang}.",
   n_r4t:"🎯 Misiones de hoy", n_r4b:"{a}, {b} y {c}. +30 XP cada una.",
   n_r5t:"📅 Nuevo reto diario", n_r5b:"10 preguntas, las mismas para todos hoy. ¿Sacarás 10/10?",

@@ -1,6 +1,6 @@
 {
-  "name": "Polyglot Game Master",
-  "short_name": "Polyglot",
+  "name": "PolyMaster",
+  "short_name": "PolyMaster",
   "description": "Learn Spanish or English with games, stories, full CEFR levels and daily quests. Works offline.",
   "lang": "en",
   "start_url": "./",
