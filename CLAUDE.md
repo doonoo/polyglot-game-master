@@ -233,6 +233,7 @@ Read this first in any new chat about this project. It is the short version of e
 Current version: 3.0.0, versionCode 64 (2.34.1 = 63; 2.33.0 / 61 never shipped alone) (2.19.0 went to the PWA and artifact only, never as an APK release).
 
 ## Working with Emmanuel
+- **Standing permission (Emmanuel, 2026-12-11):** Claude may push to `main` of doonoo/polyglot-game-master and publish GitHub releases (the release checklist above, including the release page in Chrome and the artifact) without asking first. Secrets, force pushes and other repos are still off limits.
 - He likes short, direct answers and wants Claude to take the initiative on scope.
 - Grading should accept any answer that's genuinely right, even if it's more advanced than the lesson or uses a different common phrase, while still showing the lesson's own version. Don't make a valid answer look like a mistake.
 - He often sends phone screenshots of bugs.
