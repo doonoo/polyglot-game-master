@@ -150,6 +150,9 @@ function paPlay(lv){
   startNew();
 }
 function paCard(){
+  // 3.1: the path is Story Mode now (story.js), a mode card like the rest; no card on the menu
+  const old = $("pathCard"); if(old) old.remove();
+  return;
   const menu = $("menu"); if(!menu) return;
   let card = $("pathCard");
   if(!card){

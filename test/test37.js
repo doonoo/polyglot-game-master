@@ -92,7 +92,8 @@ const day = off => { const d = new Date(); d.setDate(d.getDate() + off); return 
 
   /* ---------- the path ---------- */
   ev("renderMenu()");
-  if(!$("pathCard") || $("pathCard").hidden) fail("path card missing");
+  // 3.1: the path is Story Mode (test38); the menu card is gone, the sheet and the record stay
+  if($("pathCard") && !$("pathCard").hidden) fail("path card should be gone from the menu");
   let courses = 0;
   for(const tgt of ["Spanish", "English", "French", "Portuguese", "Mandarin Chinese", "Arabic"]){
     ev(`setup.target = ${JSON.stringify(tgt)}`);
