@@ -1,0 +1,1 @@
+PolyMaster 3.1.1: the progress bar in Practice now moves from your first answers. A lesson still counts as done once you have recalled it twice, but lessons you are learning now fill part of the bar (a third when taught, two thirds after one recall), and the top line shows how many you are learning.

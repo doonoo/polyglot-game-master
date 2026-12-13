@@ -1,0 +1,1 @@
+PolyMaster 3.1.1: la barra de progreso de Práctica ahora avanza desde tus primeras respuestas. Una lección sigue contando como terminada cuando la recuerdas dos veces, pero las lecciones que estás aprendiendo llenan parte de la barra (un tercio al enseñarse, dos tercios tras recordarla una vez) y la línea superior muestra cuántas estás aprendiendo.

@@ -47,7 +47,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     // practiced today: nothing today, tomorrow's reminder mentions 5 days
     P.profile.last = P.profile.today;
     s = P.buildSchedule(now);
-    if(s.some(n => n.id < 1010)) fail(lang, "reminder today after practice");
+    if(s.some(n => n.id < 1010 && n.id !== 1007)) fail(lang, "reminder today after practice");   // 1007 = the Sunday recap, fine on a Sunday
     if(!s.some(n => n.id === 1011 && /5/.test(n.title))) fail(lang, "tomorrow streak saver", JSON.stringify(s.slice(0, 3)));
     // reschedule replaces old ones
     await P.reschedule(); await P.reschedule();

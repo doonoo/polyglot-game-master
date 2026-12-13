@@ -7,7 +7,7 @@
    Profile: profile.lu = {lvl, stars, mstar:{mode:stars}, stk:{emoji:count}, stc, init}. Nothing is recorded in
    two-player games. applyResult runs twice per turn (preview clone, then S); only the pass on S counts. */
 Object.assign(I18N.en, {
-  luCh:"Ch {n}/{d}", luBoss:"BOSS", luMonHp:"{name}: {hp} of {max} HP", luCrit:"CRIT!", luMonDown:"{name} defeated!", luBossDown:"BOSS {name} defeated!", luMonBook:"Monsters", luMonNote:"Every chapter is a monster. Beat them all to fill the book!", luMonsRun:"monsters beaten", luChClear:"Chapter {n} clear!", luChNext:"chapter {n} next", luAllClear:"All chapters clear!", luFoeClear:"Foe {n} down!",
+  luCh:"Ch {n}/{d}", luLearn:"{n} learning", luLearnA:"{n} more lessons being learned", luBoss:"BOSS", luMonHp:"{name}: {hp} of {max} HP", luCrit:"CRIT!", luMonDown:"{name} defeated!", luBossDown:"BOSS {name} defeated!", luMonBook:"Monsters", luMonNote:"Every chapter is a monster. Beat them all to fill the book!", luMonsRun:"monsters beaten", luChClear:"Chapter {n} clear!", luChNext:"chapter {n} next", luAllClear:"All chapters clear!", luFoeClear:"Foe {n} down!",
   luUp:"LEVEL UP!", luLevel:"Level {n}", luToNext:"{x} / {y} XP to level {n}", luStarsTot:"{n} stars", luStk:"{n} / {d} stickers",
   luBook:"Sticker book", luNewStk:"New sticker!", luDupStk:"Sticker ×{n}", luClose:"Close",
   luRunStars:"stars this run", luRank:"{rank} rank", luNextRank:"{n} ⭐ to {rank}", luTopRank:"Top rank!",
@@ -18,7 +18,7 @@ Object.assign(I18N.en, {
   luR1:"Bronze", luR2:"Silver", luR3:"Gold", luR4:"Diamond", luR5:"Crown"
 });
 Object.assign(I18N.es, {
-  luCh:"Cap. {n}/{d}", luBoss:"JEFE", luMonHp:"{name}: {hp} de {max} PV", luCrit:"¡CRÍTICO!", luMonDown:"¡{name} vencido!", luBossDown:"¡JEFE {name} vencido!", luMonBook:"Monstruos", luMonNote:"Cada capítulo es un monstruo. ¡Véncelos a todos para llenar el álbum!", luMonsRun:"monstruos vencidos", luChClear:"¡Capítulo {n} superado!", luChNext:"sigue el capítulo {n}", luAllClear:"¡Todos los capítulos superados!", luFoeClear:"¡Rival {n} vencido!",
+  luCh:"Cap. {n}/{d}", luLearn:"{n} en curso", luLearnA:"{n} lecciones más en aprendizaje", luBoss:"JEFE", luMonHp:"{name}: {hp} de {max} PV", luCrit:"¡CRÍTICO!", luMonDown:"¡{name} vencido!", luBossDown:"¡JEFE {name} vencido!", luMonBook:"Monstruos", luMonNote:"Cada capítulo es un monstruo. ¡Véncelos a todos para llenar el álbum!", luMonsRun:"monstruos vencidos", luChClear:"¡Capítulo {n} superado!", luChNext:"sigue el capítulo {n}", luAllClear:"¡Todos los capítulos superados!", luFoeClear:"¡Rival {n} vencido!",
   luUp:"¡SUBES DE NIVEL!", luLevel:"Nivel {n}", luToNext:"{x} / {y} XP para el nivel {n}", luStarsTot:"{n} estrellas", luStk:"{n} / {d} pegatinas",
   luBook:"Álbum de pegatinas", luNewStk:"¡Pegatina nueva!", luDupStk:"Pegatina ×{n}", luClose:"Cerrar",
   luRunStars:"estrellas en esta partida", luRank:"Rango {rank}", luNextRank:"{n} ⭐ para {rank}", luTopRank:"¡Rango máximo!",
@@ -126,6 +126,17 @@ recordAnswer = wrap("recordAnswer", "levelup", recordAnswer, orig => function(){
 
 /* ---------- in game: the top bar shows the chapter's steps ---------- */
 let luShown = -1;
+/* 3.1.1: partial credit. In Practice / Level Select a lesson only counts once it is taught and then
+   recalled twice, so a new player's bar sat at 0 for many answers. Lessons on their way (in the srs
+   queue) fill the next cells by a third (taught) or two thirds (recalled once). Display only:
+   progress(), chapters and stars are unchanged. */
+function luPartials(st){
+  try{
+    if(!st || !st.syllabus || !st.srs || typeof isMastery !== "function" || !isMastery(st)) return [];
+    const keys = new Set(st.syllabus.map((s, i) => st.done[i] ? null : String(s).toLowerCase()).filter(Boolean));
+    return st.srs.filter(x => x && keys.has(String(x.k).toLowerCase())).map(x => Math.min(2, 1 + (x.c || 0))).sort((a, b) => b - a);
+  }catch(e){ return []; }
+}
 function luHud(){
   if(!S || $("game").hidden) return;
   const bar = $("hudBar") && $("hudBar").parentElement; if(!bar) return;
@@ -138,16 +149,23 @@ function luHud(){
   m.textContent = (lv ? "🦁" + lv + " · " : "") + "⭐" + L.stars + " · " + m.textContent;
   if(!P){ seg.hidden = true; bar.hidden = false; return; }
   bar.hidden = true; seg.hidden = false;
-  let cells, lab;
-  if(P.cs === 1){ cells = Array.from({length:P.d}, (_, i) => i < P.n ? 2 : i === P.n ? 1 : 0); lab = P.label; }
+  let cells, lab, first;
+  const part = luPartials(S);
+  if(P.cs === 1){ first = P.n; cells = Array.from({length:P.d}, (_, i) => i < P.n ? 2 : i === P.n ? 1 : 0); lab = P.label; }
   else {
     const start = Math.min(P.ch, P.chs - 1) * P.cs, size = Math.min(P.cs, P.d - start), inCh = P.n - start;
+    first = inCh;
     cells = Array.from({length:size}, (_, i) => i < inCh ? 2 : i === inCh ? 1 : 0);
     lab = t("luCh", {n:Math.min(P.ch + 1, P.chs), d:P.chs}) + " · " + P.n + "/" + P.d;
   }
+  if(part.length) lab += " · " + t("luLearn", {n:part.length});
   $("hudProg").textContent = lab;
-  seg.innerHTML = cells.map((c, i) => `<i class="${c === 2 ? "on" : c === 1 ? "cur" : ""}" style="--i:${i}"></i>`).join("") + `<b aria-hidden="true">${P.cs === 1 ? "🏆" : "🎁"}</b>`;
-  seg.setAttribute("role", "img"); seg.setAttribute("aria-label", P.label);
+  seg.innerHTML = cells.map((c, i) => {
+    const p = i >= first ? part[i - first] : 0;
+    const cls = [c === 2 ? "on" : c === 1 ? "cur" : "", p && c !== 2 ? "p" + p : ""].filter(Boolean).join(" ");
+    return `<i class="${cls}" style="--i:${i}"></i>`;
+  }).join("") + `<b aria-hidden="true">${P.cs === 1 ? "🏆" : "🎁"}</b>`;
+  seg.setAttribute("role", "img"); seg.setAttribute("aria-label", P.label + (part.length ? ", " + t("luLearnA", {n:part.length}) : ""));
   luChBanner(P, L);
 }
 function luChBanner(P, L){
@@ -266,6 +284,8 @@ showMenu = wrap("showMenu", "levelup", showMenu, orig => function(){ const r = o
 .luseg i{flex:1;height:10px;border-radius:5px;background:var(--line);transition:background .3s}
 .luseg i.on{background:linear-gradient(180deg,#FFE066,#F2B01E);box-shadow:0 0 6px rgba(242,176,30,.6);animation:luPip .45s cubic-bezier(.2,1.6,.4,1) both;animation-delay:calc(var(--i) * 40ms)}
 .luseg i.cur{background:var(--violet-soft,#ECE9FF);box-shadow:inset 0 0 0 2px var(--violet,#5B4BD6);animation:luCur 1.2s ease-in-out infinite}
+.luseg i.p1{background:linear-gradient(90deg,#FFE066 0 33%,var(--line) 33%)}
+.luseg i.p2{background:linear-gradient(90deg,#FFE066 0 66%,var(--line) 66%)}
 .luseg b{font-size:.95rem;line-height:1}
 .luseg.burst b{animation:luGift .6s cubic-bezier(.2,1.6,.4,1)}
 @keyframes luPip{from{transform:scaleY(.2)}to{transform:none}}
