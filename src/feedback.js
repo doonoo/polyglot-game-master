@@ -164,7 +164,7 @@ renderExtras = wrap("renderExtras", "feedback", renderExtras, orig => function(f
 
 (() => {
   const css = document.createElement("style");
-  css.textContent = `.judge .fbmean{margin:6px 0 8px;padding:6px 10px;border-radius:10px;background:rgba(255,255,255,.08);overflow-wrap:anywhere;line-height:1.35}
+  css.textContent = `.judge .fbmean{grid-column:1/-1;margin:6px 0 8px;padding:6px 10px;border-radius:10px;background:rgba(255,255,255,.08);overflow-wrap:anywhere;line-height:1.35}
 .judge .fbmean b{margin-right:4px}
 .judge.jmini .fbmean{display:block;margin:4px 0 0}`;
   document.head.appendChild(css);
