@@ -9,9 +9,9 @@ Free, open source, works offline. No account, no ads, no tracking.
 
 ## Trailer
 
-[![Watch the trailer (38 seconds)](docs/trailer-poster.jpg)](https://doonoo.github.io/polyglot-game-master/trailer.mp4)
+[![Watch the trailer (46 seconds)](docs/trailer-poster.jpg)](https://doonoo.github.io/polyglot-game-master/trailer.mp4)
 
-A 38-second look at the game, filmed from the real app in November 2026 (version 2.x, when it was still called Polyglot Game Master). The look and the core games are the same, but it predates Story Mode, the daily XP goal and league, and the new soundtrack. The screenshots below are current (3.1).
+A 46-second look at PolyMaster 3.1, filmed from the real app: tap mini-games, feedback on every miss, Story Mode, Mandarin with pinyin and the game modes, with music from the app's own soundtrack.
 
 ## Screenshots
 
