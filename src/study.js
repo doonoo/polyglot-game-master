@@ -18,7 +18,7 @@ Object.assign(I18N.en, {
   pl_go:"Start", pl_q:"Question {n}", pl_mean:"What does this mean?", pl_right:"Which sentence is correct?", pl_unsure:"Not sure",
   pl_done:"Start at {lv}", pl_done_d:"You got {c} of {a} right. {lv} is where the course starts teaching things you don't know yet.",
   pl_done_top:"You passed every level. Start at {lv} to keep it sharp, or pick any level in the menu.",
-  pl_start:"▶ Start {lv} Practice", pl_menu:"Back to the menu", pl_fr:"Not a beginner? Find my level",
+  pl_start:"▶ Start {lv} in Story Mode", pl_menu:"Back to the menu", pl_fr:"Not a beginner? Find my level",
   pl_none:"This course doesn't have enough sentences for a level check yet.",
   gn_title:"Grammar notes", gn_search:"Search the rules", gn_empty:"No rule matches that search.",
   gn_k_g:"Grammar", gn_k_t:"Topic", gn_k_f:"Communication"
@@ -32,7 +32,7 @@ Object.assign(I18N.es, {
   pl_go:"Empezar", pl_q:"Pregunta {n}", pl_mean:"¿Qué significa esto?", pl_right:"¿Qué frase es correcta?", pl_unsure:"No estoy seguro",
   pl_done:"Empieza en {lv}", pl_done_d:"Acertaste {c} de {a}. En {lv} el curso empieza a enseñarte lo que aún no sabes.",
   pl_done_top:"Superaste todos los niveles. Empieza en {lv} para mantenerte en forma, o elige cualquier nivel en el menú.",
-  pl_start:"▶ Empezar Práctica {lv}", pl_menu:"Volver al menú", pl_fr:"¿No eres principiante? Encuentra tu nivel",
+  pl_start:"▶ Empezar {lv} en el modo historia", pl_menu:"Volver al menú", pl_fr:"¿No eres principiante? Encuentra tu nivel",
   pl_none:"Este curso aún no tiene suficientes frases para comprobar el nivel.",
   gn_title:"Apuntes de gramática", gn_search:"Busca en las reglas", gn_empty:"Ninguna regla coincide con la búsqueda.",
   gn_k_g:"Gramática", gn_k_t:"Tema", gn_k_f:"Comunicación"
@@ -197,7 +197,7 @@ function plFinish(){
   const lv = PL.result;
   studyClose();
   if(typeof frSet === "function"){ frSet(FR_KEY); const fs = $("frSheet"); if(fs) fs.hidden = true; }
-  setup.mode = 1; setup.level = lv; renderMenu();
+  setup.mode = MODES.some(m => m.id === 16) ? 16 : 1; setup.level = lv; renderMenu();   // 3.2: Story Mode teaches the level
   $("startBtn").click();
 }
 

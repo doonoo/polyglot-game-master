@@ -525,6 +525,19 @@ function bossWrap(L, plan, task){
   return {boss, task:`👹 ${boss} ${L.bossTask} ${task}`};
 }
 
+/* ---------- 3.2: sentence rotation across runs (localStorage pgm-seen = {item:tick}) ---------- */
+const IT_KEY = "pgm-seen", IT_MAX = 900;
+const IT_SEEN = (() => { try{ const o = JSON.parse(localStorage.getItem(IT_KEY) || "{}"); return o && typeof o === "object" ? o : {}; }catch(e){ return {}; } })();
+let itTick = Object.values(IT_SEEN).reduce((a, b) => Math.max(a, +b || 0), 0);
+const itSeen = k => +IT_SEEN[String(k)] || 0;
+function itMark(k){
+  if(!k) return;
+  IT_SEEN[String(k)] = ++itTick;
+  const keys = Object.keys(IT_SEEN);
+  if(keys.length > IT_MAX){ keys.sort((a, b) => IT_SEEN[a] - IT_SEEN[b]).slice(0, keys.length - IT_MAX).forEach(x => delete IT_SEEN[x]); }
+  try{ localStorage.setItem(IT_KEY, JSON.stringify(IT_SEEN)); }catch(e){}
+}
+
 function genSentence(st, plan, c, review, res){
   const nat = LANG_CODE[st.native], tgt = LANG_CODE[st.target], L = GMT[nat], surv = st.mode === 3;
   const recent = new Set(st.recentK || []);
@@ -551,6 +564,12 @@ function genSentence(st, plan, c, review, res){
     const want = pool.filter(x => x.g === plan.game);
     if(want.length) pool = want;
     else { const notLast = pool.filter(x => x.g !== st.lastGame); if(notLast.length) pool = notLast; }
+  }
+  // 3.2: across runs, the sentences seen least recently come first (older half of the pool), so replaying a
+  // lesson or a level serves different lines instead of the same ones in the same spots
+  if(pool.length > 2){
+    const sc = pool.map(x => itSeen(x.it[1])).sort((a, b) => a - b), cut = sc[Math.floor((sc.length - 1) / 2)];
+    const older = pool.filter(x => itSeen(x.it[1]) <= cut); if(older.length) pool = older;
   }
   const sel = pick(pool), it = sel.it, N = canon(it[0]), T = canon(it[1]);
   const ch = {game:sel.g, al:tgt, k:"s", acc:[it[1]], answerKey:T, hint:"", tests:c.t, speak:"", cw:(c.w || []).slice(0, 6), why: c.island ? `**${T}** = ${N}` : c.b, mean:sel.g === "Reverse Mine" ? T : N};
@@ -691,7 +710,7 @@ function runTurn(answer, force){
   if(j) recordAnswer(j.correct, (S.xp || 0) - xp0, !!force);
   recordTurn(prev, j && Object.assign({gaveUp: answer === null}, j));
   if(S.status === "playing"){
-    if(res._k) S.recentK = (S.recentK || []).concat(res._k).slice(-12);
+    if(res._k){ S.recentK = (S.recentK || []).concat(res._k).slice(-12); itMark(String(res._k).split("|").slice(1).join("|")); }
     if(res._seen) S.seenW = (res._reset ? [] : (S.seenW || [])).concat(res._seen).slice(-400);
     save();
   }

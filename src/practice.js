@@ -21,6 +21,7 @@ function cefrOrder(tgt, lv){
   while(s < side.length) out.push(side[s++]);
   return CEFR_ORDER[key] = out;
 }
+const PR_EASY = new Set(["Meaning Match", "Meaning Check", "Quick Pick", "Right or Wrong"]);
 const isCefr = st => st && st.cefr && (st.mode === 1 || st.mode === 2 || st.mode === 3);
 const isMastery = st => isCefr(st) && st.mode !== 3;   // Survivor is a gauntlet: one correct answer clears a lesson
 syllabusFor = wrap("syllabusFor", "practice", syllabusFor, orig => function(st){
@@ -49,7 +50,7 @@ generate = wrap("generate", "practice", generate, orig => function(st, plan){
   if(plan && plan.kind === "mix"){
     const m = mixState(st, plan.src);
     const res = orig(m, {kind:"syllabus", idx:Math.min(plan.idx, m.syllabus.length - 1), game:plan.game, boss:false, scene:plan.scene, style:plan.style});
-    if(res && res.lesson) res.lesson = Object.assign({}, res.lesson, {title:"🔀 " + t("mixT") + " · " + (res.lesson.title || ""), body:t("mixB")});
+    if(res && res.lesson) res.lesson = Object.assign({}, res.lesson, {title:"🔀 " + t("mixT") + " · " + (res.lesson.title || ""), body:st.mode === 3 ? t("mixB") : "", words:st.mode === 3 ? res.lesson.words : []});
     if(res && st.mode === 3){   // keep Survivor rules: no hints, no word lists, no spotlight
       if(res.lesson) res.lesson.words = [];
       if(res.challenge) res.challenge.hint = "";
@@ -57,14 +58,25 @@ generate = wrap("generate", "practice", generate, orig => function(st, plan){
     }
     return res;
   }
-  return orig(st, plan);
+  const res = orig(st, plan);
+  // 3.2: Practice is practice. Teaching (rule cards, word lists, Read & listen first) lives in Story Mode;
+  // here the turn goes straight to the question and the answer card still explains it afterwards.
+  // (S.mode, not st.mode: Story Mode, Grammar Gym, Card Clash and Sandbox build their rounds on mode-2 copies)
+  if(res && res.lesson && typeof S !== "undefined" && S && (S.mode === 1 || S.mode === 2) && st.mode === S.mode && !(plan && plan.boss)){
+    // the words still go into the phrasebook, as they did when the card showed them
+    try{ if(typeof bankAdd === "function") for(const w of res.lesson.words || []) if(w && w.w) bankAdd(LANG_CODE[st.target], w.w, w.m); }catch(e){}
+    res.lesson = Object.assign({}, res.lesson, {body:"", words:[]});
+  }
+  return res;
 });
 
 makePlanCore = wrap("makePlanCore", "practice", makePlanCore, orig => function(st, rolls, exclude){
   const p = orig(st, rolls, exclude);
   if(!p || !isCefr(st) || !st.syllabus || p.newSyllabus) return p;
   const n = st.stats.answered;
-  if(n >= 4 && n % 5 === 4){
+  // 3.2: mixed-in rounds come at random (about 1 in 5), not on every fifth turn
+  const mixRoll = (rolls.y * 97) % 1;
+  if(n >= 3 && mixRoll < 0.2){
     const srcs = mixSources(st);
     if(srcs.length){
       const src = srcs[Math.floor(rolls.s * srcs.length)], m = mixState(st, src);
@@ -82,9 +94,22 @@ makePlanCore = wrap("makePlanCore", "practice", makePlanCore, orig => function(s
   if(due.length && (!fresh.length || st.srs.length >= 3 || rolls.r < 0.45)){
     due.sort((a, b) => a.c - b.c);
     const pool = due.slice(0, Math.max(1, Math.ceil(due.length / 2)));
-    return {kind:"srs", key:pool[Math.floor(rolls.s * pool.length)].k, game};
+    const sr = pool[Math.floor(rolls.s * pool.length)];
+    // 3.2: once a lesson has been recalled, the quick "pick the meaning" rounds give way to harder ones
+    let g2 = game;
+    if(sr.c >= 1 && PR_EASY.has(game)){
+      const hard = gamesFor(st).filter(x => !PR_EASY.has(x) && x !== st.lastGame);
+      if(hard.length) g2 = hard[Math.floor(((rolls.g * 31) % 1) * hard.length)];
+    }
+    return {kind:"srs", key:sr.k, game:g2};
   }
-  if(fresh.length){ const nx = fresh.find(i => i > exIdx); return {kind:"syllabus", idx:nx !== undefined ? nx : fresh[0], game}; }
+  // 3.2: no fixed order. Lessons already cleared in Story Mode come first, in a different order every run.
+  if(fresh.length){
+    const met = new Set(Array.isArray((profile.path || {})[LANG_CODE[st.target] + "|" + st.level]) ? profile.path[LANG_CODE[st.target] + "|" + st.level].map(low) : []);
+    const known = fresh.filter(i => met.has(low(st.syllabus[i])));
+    const pool = known.length ? known : fresh;
+    return {kind:"syllabus", idx:pool[Math.floor(((rolls.c * 53) % 1) * pool.length)], game};
+  }
   if(st.srs.length) return {kind:"srs", key:st.srs[0].k, game};
   return p;
 });

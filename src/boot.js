@@ -175,24 +175,24 @@ Object.assign(I18N.es, {
   n_wkt:"📊 Tu semana en resumen", n_wkb:"{d} días de práctica y {c} respuestas correctas. ¡Sigue así!", n_wkb0:"Esta semana no practicaste. ¡Empieza de nuevo mañana!",
 });
 Object.assign(I18N.en, {
-  m1d:"Master a full CEFR level: grammar, everyday topics and real-life communication, with spaced review. Then climb to the next level.",
+  m1d:"Drill a whole CEFR level in a mixed, different order every run: grammar, topics and communication, with spaced review. No lessons, just practice (learn them in Story Mode).",
   m2d:"Stay on one CEFR level and keep practising all of it: grammar, topics and communication.",
   evLvlT:"You mastered all of {prev}. The next level starts now.",
   strand_g:"Grammar", strand_t:"Topics and vocabulary", strand_f:"Communication",
-  cefrMastery:"{lvl} mastery: {p}%", cefrHow:"Each lesson is taught once, then you must recall it correctly twice in later rounds. ●●● = mastered.",
+  cefrMastery:"{lvl} mastery: {p}%", cefrHow:"Each lesson comes up once, then you must recall it correctly twice in later rounds. ●●● = mastered. Lessons cleared in Story Mode come first.",
   dotsTip:"Taught · recalled once · mastered", mixT:"Mixed review", mixB:"A quick drill from another part of this level.",
-  mix_7:"verb forms", mix_8:"tricky pairs", mix_4:"numbers", mixIn:"Every few rounds, a mixed drill: {x}.",
+  mix_7:"verb forms", mix_8:"tricky pairs", mix_4:"numbers", mixIn:"Now and then, a mixed drill: {x}.",
   m3d:"Survive every CEFR level from A1 to B2 on 3 hearts: grammar, topics, communication, verbs, tricky pairs and numbers. No hints, strict accents. Every miss costs a heart.",
   fell:"You fell at {lvl} with {n} lessons cleared.", cefrCleared:"{lvl}: {d}/{n} lessons cleared ({p}%)", cefrSurv:"One correct answer clears a lesson. Mixed drills cost a heart too if you miss.",
 });
 Object.assign(I18N.es, {
-  m1d:"Domina un nivel completo del MCER: gramática, temas cotidianos y comunicación real, con repaso espaciado. Luego sube al siguiente nivel.",
+  m1d:"Practica un nivel entero del MCER en un orden distinto cada vez: gramática, temas y comunicación, con repaso espaciado. Sin lecciones, solo práctica (se aprenden en el modo historia).",
   m2d:"Quédate en un nivel del MCER y practícalo entero: gramática, temas y comunicación.",
   evLvlT:"Dominaste todo el {prev}. Empieza el siguiente nivel.",
   strand_g:"Gramática", strand_t:"Temas y vocabulario", strand_f:"Comunicación",
-  cefrMastery:"Dominio del {lvl}: {p}%", cefrHow:"Cada lección se enseña una vez y luego debes recordarla bien dos veces en rondas posteriores. ●●● = dominada.",
+  cefrMastery:"Dominio del {lvl}: {p}%", cefrHow:"Cada lección sale una vez y luego debes recordarla bien dos veces en rondas posteriores. ●●● = dominada. Primero salen las lecciones superadas en el modo historia.",
   dotsTip:"Enseñada · recordada una vez · dominada", mixT:"Repaso mixto", mixB:"Un ejercicio rápido de otra parte de este nivel.",
-  mix_7:"formas verbales", mix_8:"pares engañosos", mix_4:"números", mixIn:"Cada pocas rondas, un ejercicio mixto: {x}.",
+  mix_7:"formas verbales", mix_8:"pares engañosos", mix_4:"números", mixIn:"De vez en cuando, un ejercicio mixto: {x}.",
   m3d:"Sobrevive a todos los niveles del MCER, de A1 a B2, con 3 corazones: gramática, temas, comunicación, verbos, pares engañosos y números. Sin pistas y con tildes estrictas. Cada error cuesta un corazón.",
   fell:"Caíste en {lvl} con {n} lecciones superadas.", cefrCleared:"{lvl}: {d}/{n} lecciones superadas ({p}%)", cefrSurv:"Una respuesta correcta supera una lección. Los ejercicios mixtos también cuestan un corazón si fallas.",
 });

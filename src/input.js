@@ -1,7 +1,8 @@
 /* ===================== Input first (2.33) =====================
    From a Reddit reader: drills teach you *about* a language, but a language is acquired mostly through lots
    of input you can understand. Two changes, both display layers (no new mode, no change to grading or saves):
-   - 📖 Read & listen first (#inRead): when Practice / Level Select reaches a NEW lesson (syllabus plan), a short
+   - 📖 Read & listen first (#inRead): since 3.2 only in Story Mode, before the first round of a lesson stage
+     (Emmanuel: Practice is practice, Story Mode is where you learn). It was on Practice's new lessons. A short
      reading of the lesson's easiest sentences sits above the rule. Meanings are hidden: the player tries to
      understand first, taps a line to hear it and see what it means, then answers one quick meaning check.
      The sentence the turn's question is built from is left out, so the reading never gives the answer away.
@@ -15,14 +16,14 @@ Object.assign(I18N.en, {
   in_title:"Read & listen first", in_sub:"Try to understand each line before the practice. Tap a line to hear it and see what it means.",
   in_all:"Show all meanings", in_hide:"Hide meanings", in_q:"Quick check: which line means “{m}”?",
   in_ok:"Yes! You understood it.", in_no:"Not quite: it's the highlighted line.", in_done:"Got it: on to the lesson ↓", in_again:"▾ Read again",
-  in_set:"Read first before each new lesson", li_set:"Listening rounds in review",
+  in_set:"Read first before each Story lesson", li_set:"Listening rounds in review",
   "game.Listen & Pick":"Listen & Pick", li_task:"Listen, then pick what it means.", li_play:"Play again", li_show:"Show the text"
 });
 Object.assign(I18N.es, {
   in_title:"Primero lee y escucha", in_sub:"Intenta entender cada línea antes de practicar. Toca una línea para oírla y ver qué significa.",
   in_all:"Ver todos los significados", in_hide:"Ocultar significados", in_q:"Comprueba: ¿qué línea significa «{m}»?",
   in_ok:"¡Sí! Lo has entendido.", in_no:"Casi: es la línea marcada.", in_done:"Entendido: a la lección ↓", in_again:"▾ Volver a leer",
-  in_set:"Lectura antes de cada lección nueva", li_set:"Rondas de escucha en el repaso",
+  in_set:"Lectura antes de cada lección del modo historia", li_set:"Rondas de escucha en el repaso",
   "game.Listen & Pick":"Escucha y elige", li_task:"Escucha y elige lo que significa.", li_play:"Otra vez", li_show:"Ver el texto"
 });
 GAME_ICO["Listen & Pick"] = "👂";
@@ -89,17 +90,17 @@ const inHash = s => { let h = 7; for(const ch of String(s)) h = (h * 31 + ch.cod
 /* ---------- 📖 Read & listen first ---------- */
 function inLive(){
   if(window.__PGM_TEST && !window.__INPUT_FORCE) return false;
-  if(!inOn || !S || S.status !== "playing" || !(S.mode === 1 || S.mode === 2)) return false;
+  // 3.2: only in Story Mode, before the first round of a lesson stage (Practice is practice now)
+  if(!inOn || !S || S.status !== "playing" || S.mode !== 16 || !S.sty || S.sty.kind !== "l" || S.sty.asked > 0) return false;
   if(typeof TP !== "undefined" && TP.on) return false;
-  if(typeof gdLive === "function" && gdLive(S)) return false;
   const c = S.current;
-  if(!c || !c.plan || c.plan.kind !== "syllabus" || c.plan.boss) return false;
+  if(!c || !c.plan || c.plan.kind !== "sty" || c.plan.boss) return false;
   if(S.clock && S.clock !== "off") return false;
   return true;
 }
 // the lesson's easiest sentences, minus the one the question is built from
 function inLines(){
-  const c = S.current, lesson = conceptAt(S, c.plan.idx);
+  const c = S.current, lesson = ((COURSE[LANG_CODE[S.target]] || {})[S.sty.lv] || [])[c.plan.idx];
   if(!lesson || !Array.isArray(lesson.it)) return null;
   const ch = c.challenge || {}, code = LANG_CODE[S.target];
   const avoid = new Set([ch.mean, ch.target, ch.answerKey].concat((ch.acc || []).flatMap(a => expand(String(a)).slice(0, 24))).map(inKey).filter(Boolean));

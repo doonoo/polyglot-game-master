@@ -98,7 +98,7 @@ const key = s => String(s || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]
   if(R.result !== "A2") fail("unsure from A2 should suggest A2", R.result);
   if(JSON.parse(w.localStorage.getItem("pgm-place") || "{}").es !== "A2") fail("placement not remembered");
   d.querySelector('[data-pl="start"]').click();
-  if(!P.S || P.S.mode !== 1 || P.S.level !== "A2") fail("Start should begin Practice at A2", P.S && P.S.mode, P.S && P.S.level);
+  if(!P.S || P.S.mode !== 16 || P.S.level !== "A2") fail("Start should begin Story Mode at A2", P.S && P.S.mode, P.S && P.S.level);
   if(!$("stSheet").hidden) fail("sheet should close on Start");
 
   /* ---------- mistakes link under Start ---------- */

@@ -73,12 +73,12 @@ const mk = (extra) => new JSDOM(html, {runScripts:"dangerously", pretendToBeVisu
   if($("frSheet").hidden) fail("first-run sheet should open for a brand-new player");
   const courses = [...w.document.querySelectorAll("#frSheet [data-frcourse]")].map(b => b.dataset.frcourse);
   if(courses.length !== 6 || courses[0] !== "Spanish") fail("course list", courses);
-  if(!w.document.querySelector('#modes [data-mode="1"] .frbadge:not([hidden])')) fail("Start here badge missing on Practice");
+  if(!w.document.querySelector('#modes [data-mode="16"] .frbadge:not([hidden])')) fail("Start here badge missing on Story Mode");
   w.document.querySelector('#frSheet [data-frcourse="Mandarin Chinese"]').click();
   if(!$("frGo")) fail("Start with Practice button missing after picking a course");
   if($("targetSel").value !== "Mandarin Chinese") fail("course not set", $("targetSel").value);
   $("frGo").click();
-  if($("game").hidden || !P.S || P.S.mode !== 1 || P.S.target !== "Mandarin Chinese" || P.S.level !== "A1") fail("Start with Practice should start Mandarin A1 Practice", P.S && [P.S.mode, P.S.target, P.S.level]);
+  if($("game").hidden || !P.S || P.S.mode !== 16 || P.S.target !== "Mandarin Chinese" || P.S.level !== "A1") fail("Start should begin Mandarin A1 Story Mode (3.2)", P.S && [P.S.mode, P.S.target, P.S.level]);
   if(w.localStorage.getItem("pgm-firstrun") !== "done") fail("first-run flag not saved");
   // not again: flag set, or a player who has played
   if(F.frIsNew()) fail("should not count as new after the sheet");

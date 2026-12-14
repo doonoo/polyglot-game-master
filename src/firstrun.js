@@ -1,19 +1,19 @@
 /* ===================== First run: "start here" (2.17) =====================
    A brand-new player (nothing answered yet, no game to resume, never seen this) gets one sheet over the menu:
-   pick a course, then one big "Start with Practice" button (A1, mode 1) or "Show me the menu".
+   pick a course, then one big "Start with Story Mode" button (A1, mode 16 since 3.2; Practice before) or "Show me the menu".
    Until a first game ends, the Practice card carries a "Start here" badge.
    Flags in localStorage: pgm-firstrun = "done" once the sheet is closed, pgm-firstgame = "done" after a first game.
    Off under __PGM_TEST unless __FIRSTRUN_FORCE. */
 Object.assign(I18N.en, {
   fr_title:"Welcome! What do you want to learn?", fr_note:"You can change the course or the app language from the menu any time.",
-  fr_go_title:"Start with Practice", fr_go_note:"Each lesson explains one rule, then you practise it with quick games. When you want more, there are 10 other modes in the menu.",
-  fr_go:"▶ Start with Practice", fr_menu:"Show me the menu", fr_back:"← Pick another course", fr_badge:"Start here",
+  fr_go_title:"Start with Story Mode", fr_go_note:"Each stage teaches one lesson: read and listen first, then play quick games on it. Practice and the other modes in the menu are there when you want to drill.",
+  fr_go:"▶ Start with Story Mode", fr_menu:"Show me the menu", fr_back:"← Pick another course", fr_badge:"Start here",
   fr_es:"Learn Spanish", fr_en:"Aprender inglés (en español)", fr_xl:"Learn {l} (taught in English)"
 });
 Object.assign(I18N.es, {
   fr_title:"¡Bienvenido! ¿Qué quieres aprender?", fr_note:"Puedes cambiar el curso o el idioma de la app desde el menú cuando quieras.",
-  fr_go_title:"Empieza con Práctica", fr_go_note:"Cada lección explica una regla y luego la practicas con juegos rápidos. Cuando quieras más, hay otros 10 modos en el menú.",
-  fr_go:"▶ Empezar con Práctica", fr_menu:"Ver el menú", fr_back:"← Elegir otro curso", fr_badge:"Empieza aquí",
+  fr_go_title:"Empieza con el modo historia", fr_go_note:"Cada etapa enseña una lección: primero lees y escuchas, luego juegas con ella. Práctica y los demás modos del menú están ahí cuando quieras repasar.",
+  fr_go:"▶ Empezar el modo historia", fr_menu:"Ver el menú", fr_back:"← Elegir otro curso", fr_badge:"Empieza aquí",
   fr_es:"Learn Spanish (in English)", fr_en:"Aprender inglés", fr_xl:"Aprender {l} (en inglés)"
 });
 const FR_KEY = "pgm-firstrun", FR_GAME = "pgm-firstgame";
@@ -81,16 +81,18 @@ function frRender(){
   }
 }
 function frOpen(){ frPick = null; frRender(); $("frSheet").hidden = false; setTimeout(() => { const b = document.querySelector("#frSheet .frcourse"); if(b) b.focus(); }, 30); }
+// 3.2: new players start in Story Mode (where the lessons are taught); Practice is for practising
+const FR_MODE = () => MODES.some(m => m.id === 16) ? 16 : 1;
 function frClose(){ $("frSheet").hidden = true; frSet(FR_KEY); renderMenu(); }
 function frChoose(v){
   const s = $("targetSel"); s.value = v; s.dispatchEvent(new Event("change", {bubbles:true}));
-  setup.mode = 1; setup.level = "A1"; renderMenu();
+  setup.mode = FR_MODE(); setup.level = "A1"; renderMenu();
   frPick = v; frRender();
   setTimeout(() => { const g = $("frGo"); if(g) g.focus(); }, 30);
 }
 function frStart(){
   $("frSheet").hidden = true; frSet(FR_KEY);
-  setup.mode = 1; setup.level = "A1"; renderMenu();
+  setup.mode = FR_MODE(); setup.level = "A1"; renderMenu();
   try{ Sound.unlock(); }catch(e){}
   $("startBtn").click();
 }
@@ -110,10 +112,10 @@ function frIsNew(){
   try{ if(loadSave()) return false; }catch(e){}
   return true;
 }
-// "Start here" on the Practice card until a first game has ended
+// "Start here" on the Story Mode card (Practice before 3.2) until a first game has ended
 renderMenu = wrap("renderMenu", "firstrun", renderMenu, orig => function(){
   orig.apply(this, arguments);
-  const card = document.querySelector('#modes [data-mode="1"]');
+  const card = document.querySelector(`#modes [data-mode="${FR_MODE()}"]`);
   if(!card) return;
   let b = card.querySelector(".frbadge");
   const show = !frGet(FR_GAME) && profile.answered < 10;

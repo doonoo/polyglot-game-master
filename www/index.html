@@ -4538,6 +4538,19 @@ function bossWrap(L, plan, task){
   return {boss, task:`👹 ${boss} ${L.bossTask} ${task}`};
 }
 
+/* ---------- 3.2: sentence rotation across runs (localStorage pgm-seen = {item:tick}) ---------- */
+const IT_KEY = "pgm-seen", IT_MAX = 900;
+const IT_SEEN = (() => { try{ const o = JSON.parse(localStorage.getItem(IT_KEY) || "{}"); return o && typeof o === "object" ? o : {}; }catch(e){ return {}; } })();
+let itTick = Object.values(IT_SEEN).reduce((a, b) => Math.max(a, +b || 0), 0);
+const itSeen = k => +IT_SEEN[String(k)] || 0;
+function itMark(k){
+  if(!k) return;
+  IT_SEEN[String(k)] = ++itTick;
+  const keys = Object.keys(IT_SEEN);
+  if(keys.length > IT_MAX){ keys.sort((a, b) => IT_SEEN[a] - IT_SEEN[b]).slice(0, keys.length - IT_MAX).forEach(x => delete IT_SEEN[x]); }
+  try{ localStorage.setItem(IT_KEY, JSON.stringify(IT_SEEN)); }catch(e){}
+}
+
 function genSentence(st, plan, c, review, res){
   const nat = LANG_CODE[st.native], tgt = LANG_CODE[st.target], L = GMT[nat], surv = st.mode === 3;
   const recent = new Set(st.recentK || []);
@@ -4564,6 +4577,12 @@ function genSentence(st, plan, c, review, res){
     const want = pool.filter(x => x.g === plan.game);
     if(want.length) pool = want;
     else { const notLast = pool.filter(x => x.g !== st.lastGame); if(notLast.length) pool = notLast; }
+  }
+  // 3.2: across runs, the sentences seen least recently come first (older half of the pool), so replaying a
+  // lesson or a level serves different lines instead of the same ones in the same spots
+  if(pool.length > 2){
+    const sc = pool.map(x => itSeen(x.it[1])).sort((a, b) => a - b), cut = sc[Math.floor((sc.length - 1) / 2)];
+    const older = pool.filter(x => itSeen(x.it[1]) <= cut); if(older.length) pool = older;
   }
   const sel = pick(pool), it = sel.it, N = canon(it[0]), T = canon(it[1]);
   const ch = {game:sel.g, al:tgt, k:"s", acc:[it[1]], answerKey:T, hint:"", tests:c.t, speak:"", cw:(c.w || []).slice(0, 6), why: c.island ? `**${T}** = ${N}` : c.b, mean:sel.g === "Reverse Mine" ? T : N};
@@ -4704,7 +4723,7 @@ function runTurn(answer, force){
   if(j) recordAnswer(j.correct, (S.xp || 0) - xp0, !!force);
   recordTurn(prev, j && Object.assign({gaveUp: answer === null}, j));
   if(S.status === "playing"){
-    if(res._k) S.recentK = (S.recentK || []).concat(res._k).slice(-12);
+    if(res._k){ S.recentK = (S.recentK || []).concat(res._k).slice(-12); itMark(String(res._k).split("|").slice(1).join("|")); }
     if(res._seen) S.seenW = (res._reset ? [] : (S.seenW || [])).concat(res._seen).slice(-400);
     save();
   }
@@ -11741,6 +11760,7 @@ function cefrOrder(tgt, lv){
   while(s < side.length) out.push(side[s++]);
   return CEFR_ORDER[key] = out;
 }
+const PR_EASY = new Set(["Meaning Match", "Meaning Check", "Quick Pick", "Right or Wrong"]);
 const isCefr = st => st && st.cefr && (st.mode === 1 || st.mode === 2 || st.mode === 3);
 const isMastery = st => isCefr(st) && st.mode !== 3;   // Survivor is a gauntlet: one correct answer clears a lesson
 syllabusFor = wrap("syllabusFor", "practice", syllabusFor, orig => function(st){
@@ -11769,7 +11789,7 @@ generate = wrap("generate", "practice", generate, orig => function(st, plan){
   if(plan && plan.kind === "mix"){
     const m = mixState(st, plan.src);
     const res = orig(m, {kind:"syllabus", idx:Math.min(plan.idx, m.syllabus.length - 1), game:plan.game, boss:false, scene:plan.scene, style:plan.style});
-    if(res && res.lesson) res.lesson = Object.assign({}, res.lesson, {title:"🔀 " + t("mixT") + " · " + (res.lesson.title || ""), body:t("mixB")});
+    if(res && res.lesson) res.lesson = Object.assign({}, res.lesson, {title:"🔀 " + t("mixT") + " · " + (res.lesson.title || ""), body:st.mode === 3 ? t("mixB") : "", words:st.mode === 3 ? res.lesson.words : []});
     if(res && st.mode === 3){   // keep Survivor rules: no hints, no word lists, no spotlight
       if(res.lesson) res.lesson.words = [];
       if(res.challenge) res.challenge.hint = "";
@@ -11777,14 +11797,25 @@ generate = wrap("generate", "practice", generate, orig => function(st, plan){
     }
     return res;
   }
-  return orig(st, plan);
+  const res = orig(st, plan);
+  // 3.2: Practice is practice. Teaching (rule cards, word lists, Read & listen first) lives in Story Mode;
+  // here the turn goes straight to the question and the answer card still explains it afterwards.
+  // (S.mode, not st.mode: Story Mode, Grammar Gym, Card Clash and Sandbox build their rounds on mode-2 copies)
+  if(res && res.lesson && typeof S !== "undefined" && S && (S.mode === 1 || S.mode === 2) && st.mode === S.mode && !(plan && plan.boss)){
+    // the words still go into the phrasebook, as they did when the card showed them
+    try{ if(typeof bankAdd === "function") for(const w of res.lesson.words || []) if(w && w.w) bankAdd(LANG_CODE[st.target], w.w, w.m); }catch(e){}
+    res.lesson = Object.assign({}, res.lesson, {body:"", words:[]});
+  }
+  return res;
 });
 
 makePlanCore = wrap("makePlanCore", "practice", makePlanCore, orig => function(st, rolls, exclude){
   const p = orig(st, rolls, exclude);
   if(!p || !isCefr(st) || !st.syllabus || p.newSyllabus) return p;
   const n = st.stats.answered;
-  if(n >= 4 && n % 5 === 4){
+  // 3.2: mixed-in rounds come at random (about 1 in 5), not on every fifth turn
+  const mixRoll = (rolls.y * 97) % 1;
+  if(n >= 3 && mixRoll < 0.2){
     const srcs = mixSources(st);
     if(srcs.length){
       const src = srcs[Math.floor(rolls.s * srcs.length)], m = mixState(st, src);
@@ -11802,9 +11833,22 @@ makePlanCore = wrap("makePlanCore", "practice", makePlanCore, orig => function(s
   if(due.length && (!fresh.length || st.srs.length >= 3 || rolls.r < 0.45)){
     due.sort((a, b) => a.c - b.c);
     const pool = due.slice(0, Math.max(1, Math.ceil(due.length / 2)));
-    return {kind:"srs", key:pool[Math.floor(rolls.s * pool.length)].k, game};
+    const sr = pool[Math.floor(rolls.s * pool.length)];
+    // 3.2: once a lesson has been recalled, the quick "pick the meaning" rounds give way to harder ones
+    let g2 = game;
+    if(sr.c >= 1 && PR_EASY.has(game)){
+      const hard = gamesFor(st).filter(x => !PR_EASY.has(x) && x !== st.lastGame);
+      if(hard.length) g2 = hard[Math.floor(((rolls.g * 31) % 1) * hard.length)];
+    }
+    return {kind:"srs", key:sr.k, game:g2};
   }
-  if(fresh.length){ const nx = fresh.find(i => i > exIdx); return {kind:"syllabus", idx:nx !== undefined ? nx : fresh[0], game}; }
+  // 3.2: no fixed order. Lessons already cleared in Story Mode come first, in a different order every run.
+  if(fresh.length){
+    const met = new Set(Array.isArray((profile.path || {})[LANG_CODE[st.target] + "|" + st.level]) ? profile.path[LANG_CODE[st.target] + "|" + st.level].map(low) : []);
+    const known = fresh.filter(i => met.has(low(st.syllabus[i])));
+    const pool = known.length ? known : fresh;
+    return {kind:"syllabus", idx:pool[Math.floor(((rolls.c * 53) % 1) * pool.length)], game};
+  }
   if(st.srs.length) return {kind:"srs", key:st.srs[0].k, game};
   return p;
 });
@@ -16907,6 +16951,136 @@ WL.zh.units.push(
      ["This dish was made by my mom.","这 个 菜 是 我 妈妈 做 的","zhè ge cài shì wǒ māma zuò de","这 个 菜 是 我 妈妈 做 了"]]}
 );
 
+/* ===================== Mandarin: more sentences for the thin lessons (3.2) =====================
+   Four more sentences for every lesson that had only six (A1–B1 grammar units, every B2 unit):
+   [english, target (words split by spaces), pinyin (one entry per word, first reading), planted mistake].
+   Pushed by unit title before langs.js runs. */
+(() => {
+  const M = {
+  "的: possession":[
+    ["This is my teacher's car.","这 是 我 老师 的 车","zhè shì wǒ lǎoshī de chē","这 是 我 的 老师 车"],
+    ["Whose bag is this?","这 是 谁 的 包","zhè shì shéi de bāo","这 是 的 谁 包"],
+    ["My friend's dog is very big.","我 朋友 的 狗 很 大","wǒ péngyou de gǒu hěn dà","我 的 朋友 狗 很 大"],
+    ["That is our school.","那 是 我们 的 学校","nà shì wǒmen de xuéxiào","那 是 学校 的 我们"]],
+  "很 + adjectives":[
+    ["The weather is very hot today.","今天 天气 很 热","jīntiān tiānqì hěn rè","今天 天气 是 热"],
+    ["My little brother is tall.","我 弟弟 很 高","wǒ dìdi hěn gāo","我 弟弟 是 高"],
+    ["This dish isn't spicy.","这 个 菜 不 辣","zhè ge cài bú là","这 个 菜 不 是 辣"],
+    ["This city is very beautiful.","这 个 城市 很 漂亮","zhè ge chéngshì hěn piàoliang","这 个 城市 是 漂亮"]],
+  "Question words":[
+    ["Who is your teacher?","你 的 老师 是 谁","nǐ de lǎoshī shì shéi","你 的 老师 是 谁 吗"],
+    ["What would you like to buy?","你 想 买 什么","nǐ xiǎng mǎi shénme","你 想 买 什么 吗"],
+    ["Where do you work?","你 在 哪儿 工作","nǐ zài nǎr gōngzuò","你 工作 在 哪儿"],
+    ["When are you coming?","你 什么 时候 来","nǐ shénme shíhou lái","你 来 什么 时候"]],
+  "在: where things are":[
+    ["The phone is on the bed.","手机 在 床 上","shǒujī zài chuáng shang","手机 是 床 上"],
+    ["My mum is at the office.","我 妈妈 在 公司","wǒ māma zài gōngsī","我 妈妈 是 公司"],
+    ["The cat is in the box.","猫 在 盒子 里","māo zài hézi li","猫 在 里 盒子"],
+    ["We study at school.","我们 在 学校 学习","wǒmen zài xuéxiào xuéxí","我们 学习 在 学校"]],
+  "想 and 要: wanting":[
+    ["I'd like to drink coffee.","我 想 喝 咖啡","wǒ xiǎng hē kāfēi","我 喝 想 咖啡"],
+    ["She wants to buy a new phone.","她 要 买 新 手机|她 想 买 新 手机","tā yào mǎi xīn shǒujī","她 要 买 手机 新"],
+    ["I don't want to go.","我 不 想 去","wǒ bù xiǎng qù","我 不 去 想"],
+    ["We are going to Beijing next week.","我们 下 个 星期 要 去 北京","wǒmen xià ge xīngqī yào qù Běijīng","我们 要 去 北京 下 个 星期"]],
+  "能, 可以 and 会: can":[
+    ["Can you speak Chinese?","你 会 说 中文 吗","nǐ huì shuō Zhōngwén ma","你 会 中文 说 吗"],
+    ["May I sit here?","我 可以 坐 这儿 吗","wǒ kěyǐ zuò zhèr ma","我 会 坐 这儿 吗"],
+    ["I can't come tomorrow.","我 明天 不 能 来","wǒ míngtiān bù néng lái","我 不 能 来 明天"],
+    ["My son can play the piano.","我 儿子 会 弹 钢琴","wǒ érzi huì tán gāngqín","我 儿子 弹 钢琴 会"]],
+  "正在: in the middle of":[
+    ["He is reading a book.","他 在 看 书|他 正在 看 书","tā zài kàn shū","他 看 在 书"],
+    ["We are having dinner.","我们 正在 吃 晚饭|我们 在 吃 晚饭","wǒmen zhèngzài chī wǎnfàn","我们 吃 正在 晚饭"],
+    ["What are they doing?","他们 在 做 什么|他们 在 干 什么","tāmen zài zuò shénme","他们 做 在 什么"],
+    ["She isn't watching TV.","她 没 在 看 电视","tā méi zài kàn diànshì","她 看 没 在 电视"]],
+  "Word order: when and where":[
+    ["I go to the gym every day.","我 每天 去 健身房","wǒ měitiān qù jiànshēnfáng","我 去 健身房 每天"],
+    ["He works in Shanghai.","他 在 上海 工作","tā zài Shànghǎi gōngzuò","他 工作 在 上海"],
+    ["We met at the station yesterday.","我们 昨天 在 车站 见面 了|昨天 我们 在 车站 见面 了","wǒmen zuótiān zài chēzhàn jiànmiàn le","我们 在 车站 见面 了 昨天"],
+    ["She eats lunch at school at noon.","她 中午 在 学校 吃 午饭","tā zhōngwǔ zài xuéxiào chī wǔfàn","她 在 学校 吃 午饭 中午"]],
+  "把: doing something to it":[
+    ["Please close the window.","请 把 窗户 关 上","qǐng bǎ chuānghu guān shang","请 把 窗户 关"],
+    ["I put the keys on the table.","我 把 钥匙 放 在 桌子 上 了|我 把 钥匙 放 在 桌子 上","wǒ bǎ yàoshi fàng zài zhuōzi shang le","我 放 把 钥匙 在 桌子 上"],
+    ["She drank the milk.","她 把 牛奶 喝 了","tā bǎ niúnǎi hē le","她 把 牛奶 喝"],
+    ["Don't lose the ticket.","别 把 票 丢 了","bié bǎ piào diū le","别 把 票 丢"]],
+  "被: the passive":[
+    ["My bike was stolen.","我 的 自行车 被 偷 了","wǒ de zìxíngchē bèi tōu le","我 的 自行车 被 偷"],
+    ["The fish was eaten by the cat.","鱼 被 猫 吃 了","yú bèi māo chī le","鱼 被 猫 吃"],
+    ["He was criticised by the boss.","他 被 老板 批评 了","tā bèi lǎobǎn pīpíng le","他 被 批评 老板 了"],
+    ["The window was broken by the wind.","窗户 被 风 吹 坏 了","chuānghu bèi fēng chuī huài le","窗户 被 吹 坏 了 风"]],
+  "Results: 完, 到, 懂":[
+    ["I finished eating.","我 吃 完 了","wǒ chī wán le","我 完 吃 了"],
+    ["Did you understand this book?","你 看 懂 这 本 书 了 吗|你 看 懂 了 这 本 书 吗","nǐ kàn dǒng zhè běn shū le ma","你 懂 看 这 本 书 了 吗"],
+    ["I found my phone.","我 找 到 我 的 手机 了|我 找 到 手机 了","wǒ zhǎo dào wǒ de shǒujī le","我 到 找 我 的 手机 了"],
+    ["She has finished writing the letter.","她 写 完 信 了|她 把 信 写 完 了","tā xiě wán xìn le","她 写 信 完 了"]],
+  "因为…所以…: because… so…":[
+    ["Because I was sick, I didn't go to work.","因为 我 病 了 所以 没 去 上班|因为 我 生病 了 所以 没 去 上班","yīnwèi wǒ bìng le suǒyǐ méi qù shàngbān","所以 我 病 了 因为 没 去 上班"],
+    ["Because it was too expensive, I didn't buy it.","因为 太 贵 了 所以 我 没 买","yīnwèi tài guì le suǒyǐ wǒ méi mǎi","因为 太 贵 了 我 所以 没 买"],
+    ["Because he is busy, he can't come.","因为 他 很 忙 所以 不 能 来","yīnwèi tā hěn máng suǒyǐ bù néng lái","他 很 忙 因为 所以 不 能 来"],
+    ["Because of the traffic jam, we were late.","因为 堵车 所以 我们 迟到 了","yīnwèi dǔchē suǒyǐ wǒmen chídào le","所以 堵车 因为 我们 迟到 了"]],
+  "虽然…但是…: although… but…":[
+    ["Although it's raining, we're still going.","虽然 下雨 但是 我们 还是 去","suīrán xiàyǔ dànshì wǒmen háishi qù","虽然 下雨 我们 还是 去 但是"],
+    ["Although he's young, he is very smart.","虽然 他 很 年轻 但是 很 聪明","suīrán tā hěn niánqīng dànshì hěn cōngming","虽然 他 很 年轻 很 聪明 但是"],
+    ["Although maths is hard, I like it.","虽然 数学 很 难 但是 我 很 喜欢","suīrán shùxué hěn nán dànshì wǒ hěn xǐhuan","但是 数学 很 难 虽然 我 很 喜欢"],
+    ["Although I'm tired, I don't want to sleep.","虽然 我 很 累 但是 我 不 想 睡觉","suīrán wǒ hěn lèi dànshì wǒ bù xiǎng shuìjiào","虽然 我 很 累 我 但是 不 想 睡觉"]],
+  "News and society":[
+    ["The president will give a speech tonight.","总统 今天 晚上 会 发表 讲话","zǒngtǒng jīntiān wǎnshang huì fābiǎo jiǎnghuà","总统 会 发表 讲话 今天 晚上"],
+    ["Prices rose a lot this year.","今年 物价 涨 了 很 多","jīnnián wùjià zhǎng le hěn duō","物价 涨 了 很 多 今年"],
+    ["Apparently the minister is going to resign.","据说 部长 要 辞职 了","jùshuō bùzhǎng yào cízhí le","部长 据说 辞职 要 了"],
+    ["Thousands of people took part in the protest.","成千上万 的 人 参加 了 抗议","chéngqiānshàngwàn de rén cānjiā le kàngyì","成千上万 人 的 参加 了 抗议"]],
+  "The environment":[
+    ["The air is getting worse and worse.","空气 越来越 差","kōngqì yuèláiyuè chà","空气 越来越 很 差"],
+    ["We should use less plastic.","我们 应该 少 用 塑料","wǒmen yīnggāi shǎo yòng sùliào","我们 应该 用 少 塑料"],
+    ["Don't waste food.","别 浪费 食物|不要 浪费 食物","bié làngfèi shíwù","别 食物 浪费"],
+    ["We must protect the forests.","我们 必须 保护 森林","wǒmen bìxū bǎohù sēnlín","我们 保护 必须 森林"]],
+  "Careers and interviews":[
+    ["I've been studying Chinese for two years.","我 学 中文 学 了 两 年 了|我 学 了 两 年 中文 了","wǒ xué Zhōngwén xué le liǎng nián le","我 两 年 学 了 中文"],
+    ["She is applying for a job at a bank.","她 在 申请 银行 的 工作","tā zài shēnqǐng yínháng de gōngzuò","她 在 申请 给 银行 的 工作"],
+    ["He has a lot of management experience.","他 很 有 管理 经验","tā hěn yǒu guǎnlǐ jīngyàn","他 有 很 管理 经验"],
+    ["The interview went very well.","面试 很 顺利","miànshì hěn shùnlì","面试 是 顺利"]],
+  "Health and lifestyle":[
+    ["I'm under a lot of stress at work.","我 工作 压力 很 大","wǒ gōngzuò yālì hěn dà","我 工作 压力 很 多"],
+    ["He runs every morning.","他 每天 早上 跑步","tā měitiān zǎoshang pǎobù","他 跑步 每天 早上"],
+    ["Eating vegetables is important for your health.","吃 蔬菜 对 健康 很 重要","chī shūcài duì jiànkāng hěn zhòngyào","吃 蔬菜 很 重要 对 健康"],
+    ["She quit drinking last year.","她 去年 戒酒 了","tā qùnián jièjiǔ le","她 戒酒 了 去年"]],
+  "Science and technology":[
+    ["The internet makes life more convenient.","互联网 让 生活 更 方便","hùliánwǎng ràng shēnghuó gèng fāngbiàn","互联网 让 生活 更 很 方便"],
+    ["This software was developed by a young team.","这 个 软件 是 一 个 年轻 团队 开发 的","zhè ge ruǎnjiàn shì yí gè niánqīng tuánduì kāifā de","这 个 软件 是 一 个 年轻 团队 开发 了"],
+    ["Scientists need a lot of data.","科学家 需要 很 多 数据","kēxuéjiā xūyào hěn duō shùjù","科学家 需要 多 数据"],
+    ["Robots will make work faster.","机器人 会 让 工作 更 快","jīqìrén huì ràng gōngzuò gèng kuài","机器人 会 让 工作 更 很 快"]],
+  "Money and banking":[
+    ["Can you lend me fifty yuan?","你 能 借给 我 五十 块 吗|你 可以 借给 我 五十 块 吗","nǐ néng jiègěi wǒ wǔshí kuài ma","你 能 跟 我 借 五十 块 吗"],
+    ["I borrowed a book from my friend.","我 跟 朋友 借 了 一 本 书|我 向 朋友 借 了 一 本 书","wǒ gēn péngyou jiè le yì běn shū","我 借给 朋友 了 一 本 书"],
+    ["We save money every month.","我们 每 个 月 都 存钱","wǒmen měi ge yuè dōu cúnqián","我们 存钱 每 个 月"],
+    ["He spends too much money.","他 花 太 多 钱 了|他 花钱 太 多 了","tā huā tài duō qián le","他 花 太 多 了 钱"]],
+  "Culture and the arts":[
+    ["The film takes place in Shanghai.","这 部 电影 发生 在 上海|电影 的 故事 发生 在 上海","zhè bù diànyǐng fāshēng zài Shànghǎi","这 部 电影 发生 上海"],
+    ["This song was written by a famous singer.","这 首 歌 是 一 位 有名 的 歌手 写 的","zhè shǒu gē shì yí wèi yǒumíng de gēshǒu xiě de","这 首 歌 是 写 一 位 有名 的 歌手 的"],
+    ["We went to a concert last night.","我们 昨天 晚上 看 了 一 场 音乐会","wǒmen zuótiān wǎnshang kàn le yì chǎng yīnyuèhuì","我们 昨天 晚上 看 了 一 本 音乐会"],
+    ["She won a prize.","她 得 了 一 个 奖|她 获得 了 一 个 奖","tā dé le yí gè jiǎng","她 得 了 一 本 奖"]],
+  "连…都: even":[
+    ["He can't even cook rice.","他 连 米饭 都 不 会 做","tā lián mǐfàn dōu bú huì zuò","他 连 米饭 不 会 做"],
+    ["Even my grandma uses WeChat.","连 我 奶奶 都 用 微信","lián wǒ nǎinai dōu yòng Wēixìn","连 我 奶奶 用 微信"],
+    ["I didn't even have breakfast.","我 连 早饭 都 没 吃","wǒ lián zǎofàn dōu méi chī","我 连 早饭 没 吃 都"],
+    ["She didn't even look at me.","她 连 看 都 没 看 我","tā lián kàn dōu méi kàn wǒ","她 连 看 没 看 我"]],
+  "不但…而且…: not only… but also":[
+    ["He can not only sing but also dance.","他 不但 会 唱歌 而且 会 跳舞","tā búdàn huì chànggē érqiě huì tiàowǔ","不但 他 会 唱歌 而且 会 跳舞"],
+    ["This hotel is not only cheap but also clean.","这 家 酒店 不但 便宜 而且 干净","zhè jiā jiǔdiàn búdàn piányi érqiě gānjìng","这 家 酒店 不但 便宜 和 干净"],
+    ["She speaks not only English but also French.","她 不但 会 说 英语 而且 会 说 法语","tā búdàn huì shuō Yīngyǔ érqiě huì shuō Fǎyǔ","不但 她 会 说 英语 而且 会 说 法语"],
+    ["The room is not only big but also bright.","房间 不但 大 而且 很 亮","fángjiān búdàn dà érqiě hěn liàng","房间 不但 大 和 很 亮"]],
+  "越…越…: the more… the more":[
+    ["The more I eat, the hungrier I get.","我 越 吃 越 饿","wǒ yuè chī yuè è","我 越 吃 越 很 饿"],
+    ["The more she looks at it, the more she likes it.","她 越 看 越 喜欢","tā yuè kàn yuè xǐhuan","她 越 看 喜欢 越"],
+    ["The more I sleep, the more tired I am.","我 越 睡 越 累","wǒ yuè shuì yuè lèi","我 越 睡 越 很 累"],
+    ["The more you practise, the better you get.","你 越 练习 越 好","nǐ yuè liànxí yuè hǎo","你 练习 越 越 好"]],
+  "是…的: when, where, how":[
+    ["When did you come to China?","你 是 什么 时候 来 中国 的","nǐ shì shénme shíhou lái Zhōngguó de","你 是 什么 时候 来 了 中国 的"],
+    ["I came by train.","我 是 坐 火车 来 的","wǒ shì zuò huǒchē lái de","我 是 坐 火车 来 了"],
+    ["Where were you born?","你 是 在 哪儿 出生 的","nǐ shì zài nǎr chūshēng de","你 是 在 哪儿 出生 了 的"],
+    ["She came with a friend.","她 是 跟 朋友 一起 来 的","tā shì gēn péngyou yìqǐ lái de","她 是 跟 朋友 一起 来 了 的"]]
+  };
+  WL.zh.units.forEach(u => { if(M[u.t]) u.s.push(...M[u.t]); });
+})();
+
 /* ===================== Arabic (MSA): more sentences (2.15) =====================
    Extra sentences for the A1–B1 topic units: [english, target, transliteration (one entry per word), planted mistake].
    Pushed into the units by title before langs.js turns the pack into lessons. */
@@ -17196,6 +17370,136 @@ WL.ar.units.push(
      ["I think that she is right.","أظن أنها على حق","aẓunnu annahā ʿalā ḥaqq","أظن أن على حق"],
      ["We stayed home because it was raining.","بقينا في البيت لأنها كانت تمطر","baqīnā fī al-bayt li-annahā kānat tumṭir","بقينا في البيت لأن كانت تمطر"]]}
 );
+
+/* ===================== Arabic: more sentences for the thin lessons (3.2) =====================
+   Four more sentences (Modern Standard Arabic) for every lesson that had only six (A1–B1 grammar units,
+   every B2 unit): [english, target, transliteration (one entry per word, first reading), planted mistake].
+   Pushed by unit title before langs.js runs. */
+(() => {
+  const M = {
+  "The article ال":[
+    ["The coffee is hot.","القهوة ساخنة","al-qahwa sākhina","قهوة ساخنة"],
+    ["The boy is in the garden.","الولد في الحديقة","al-walad fī al-ḥadīqa","ولد في الحديقة"],
+    ["the sun and the moon","الشمس والقمر","ash-shams wa-al-qamar","الشمس وقمر"],
+    ["The door is open.","الباب مفتوح","al-bāb maftūḥ","باب مفتوح"]],
+  "Masculine and feminine":[
+    ["a big house","بيت كبير","bayt kabīr","بيت كبيرة"],
+    ["This is my mother.","هذه أمي","hādhihi ummī","هذا أمي"],
+    ["The car is new.","السيارة جديدة","as-sayyāra jadīda","السيارة جديد"],
+    ["She is a doctor.","هي طبيبة","hiya ṭabība","هي طبيب"]],
+  "Possessive endings":[
+    ["my brother","أخي","akhī","الأخي"],
+    ["Our city is beautiful.","مدينتنا جميلة","madīnatunā jamīla","مدينةنا جميلة"],
+    ["His car is black.","سيارته سوداء","sayyāratuhu sawdāʾ","سيارةه سوداء"],
+    ["Her daughter is a student.","ابنتها طالبة","ibnatuhā ṭāliba","ابنةها طالبة"]],
+  "Question words":[
+    ["Where is the airport?","أين المطار","ayna al-maṭār","المطار أين"],
+    ["What is that?","ما ذلك","mā dhālik","ماذا ذلك"],
+    ["When does the lesson start?","متى يبدأ الدرس","matā yabdaʾ ad-dars","يبدأ الدرس متى"],
+    ["How many children do you have?","كم ولدا عندك|كم طفلا عندك","kam waladan ʿindak","كم أولاد عندك"]],
+  "Negation: لا, ليس, لم":[
+    ["I don't know the answer.","لا أعرف الجواب","lā aʿrif al-jawāb","ليس أعرف الجواب"],
+    ["She isn't at home.","هي ليست في البيت|ليست في البيت","hiya laysat fī al-bayt","هي لا في البيت"],
+    ["We didn't go yesterday.","لم نذهب أمس","lam nadhhab ams","لم ذهبنا أمس"],
+    ["He doesn't drink coffee.","لا يشرب القهوة|هو لا يشرب القهوة","lā yashrab al-qahwa","ليس يشرب القهوة"]],
+  "The future: سـ and سوف":[
+    ["I will travel tomorrow.","سأسافر غدا|سوف أسافر غدا","sa-usāfir ghadan","سوف سافرت غدا"],
+    ["We will eat at the restaurant.","سنأكل في المطعم|سوف نأكل في المطعم","sa-naʾkul fī al-maṭʿam","سوف أكلنا في المطعم"],
+    ["She will write to you.","ستكتب لك|سوف تكتب لك","sa-taktub lak","سوف كتبت لك"],
+    ["They will come next week.","سيأتون الأسبوع القادم|سوف يأتون الأسبوع القادم","sa-yaʾtūn al-usbūʿ al-qādim","سوف أتوا الأسبوع القادم"]],
+  "Noun and adjective":[
+    ["the old city","المدينة القديمة","al-madīna al-qadīma","المدينة قديمة"],
+    ["a red car","سيارة حمراء","sayyāra ḥamrāʾ","حمراء سيارة"],
+    ["the new student","الطالب الجديد","aṭ-ṭālib al-jadīd","الطالب جديد"],
+    ["a beautiful garden","حديقة جميلة","ḥadīqa jamīla","حديقة جميل"]],
+  "Plurals: ـون and ـات":[
+    ["The engineers are here.","المهندسون هنا","al-muhandisūn hunā","المهندسين هنا"],
+    ["the female students","الطالبات","aṭ-ṭālibāt","الطالبون"],
+    ["The trains are fast.","القطارات سريعة","al-qiṭārāt sarīʿa","القطارات سريعات"],
+    ["The nurses (women) are busy.","الممرضات مشغولات","al-mumarriḍāt mashghūlāt","الممرضون مشغولات"]],
+  "كان: was":[
+    ["The film was long.","كان الفيلم طويلا","kāna al-film ṭawīlan","كانت الفيلم طويلا"],
+    ["We were students.","كنا طلابا","kunnā ṭullāban","كان نحن طلابا"],
+    ["She used to play tennis.","كانت تلعب التنس","kānat talʿab at-tanis","كانت يلعب التنس"],
+    ["The house was empty.","كان البيت فارغا","kāna al-bayt fārighan","كان البيت فارغ"]],
+  "الذي and التي: who / which":[
+    ["the woman who lives here","المرأة التي تسكن هنا","al-marʾa allatī taskun hunā","المرأة الذي تسكن هنا"],
+    ["the letter that I wrote","الرسالة التي كتبتها","ar-risāla allatī katabtuhā","الرسالة الذي كتبتها"],
+    ["a man who works in a bank","رجل يعمل في بنك","rajul yaʿmal fī bank","رجل الذي يعمل في بنك"],
+    ["The teacher who helped me is kind.","المدرس الذي ساعدني لطيف","al-mudarris alladhī sāʿadanī laṭīf","المدرس التي ساعدني لطيف"]],
+  "The dual: two of something":[
+    ["two cars","سيارتان","sayyāratān","اثنان سيارات"],
+    ["I have two sisters.","عندي أختان","ʿindī ukhtān","عندي اثنتان أخوات"],
+    ["after two days","بعد يومين","baʿd yawmayn","بعد يومان"],
+    ["I read two books.","قرأت كتابين","qaraʾtu kitābayn","قرأت كتابان"]],
+  "لن: will not":[
+    ["I won't forget.","لن أنسى","lan ansā","سوف لن أنسى"],
+    ["She won't come today.","لن تأتي اليوم","lan taʾtī al-yawm","لن أتت اليوم"],
+    ["They won't win.","لن يفوزوا","lan yafūzū","لن يفوزون"],
+    ["We won't wait.","لن ننتظر","lan nantaẓir","لن انتظرنا"]],
+  "يجب أن: must":[
+    ["You must drink water.","يجب أن تشرب الماء","yajib an tashrab al-māʾ","يجب تشرب الماء"],
+    ["We must go back now.","يجب أن نرجع الآن","yajib an narjiʿ al-ān","يجب أن رجعنا الآن"],
+    ["The students must study.","يجب أن يدرس الطلاب","yajib an yadrus aṭ-ṭullāb","يجب يدرس الطلاب"],
+    ["They must work hard.","يجب أن يعملوا بجد","yajib an yaʿmalū bi-jidd","يجب أن يعملون بجد"]],
+  "News and society":[
+    ["The president announced a new law.","أعلن الرئيس قانونا جديدا","aʿlana ar-raʾīs qānūnan jadīdan","أعلنت الرئيس قانونا جديدا"],
+    ["It seems that prices will rise.","يبدو أن الأسعار سترتفع","yabdū anna al-asʿār sa-tartafiʿ","يبدو أن الأسعار سوف ارتفعت"],
+    ["Most citizens voted.","صوت معظم المواطنين","ṣawwata muʿẓam al-muwāṭinīn","صوت معظم المواطنون"],
+    ["The government held a meeting.","عقدت الحكومة اجتماعا","ʿaqadat al-ḥukūma ijtimāʿan","عقد الحكومة اجتماعا"]],
+  "The environment":[
+    ["We must reduce pollution.","يجب أن نقلل التلوث|علينا أن نقلل التلوث","yajib an nuqallil at-talawwuth","يجب نقلل التلوث"],
+    ["The summer has become hotter.","الصيف أصبح أكثر حرارة","aṣ-ṣayf aṣbaḥa akthar ḥarāra","الصيف أصبح أكثر حار"],
+    ["Recycling protects nature.","إعادة التدوير تحمي الطبيعة","iʿādat at-tadwīr taḥmī aṭ-ṭabīʿa","إعادة التدوير يحمي الطبيعة"],
+    ["The rivers are polluted.","الأنهار ملوثة","al-anhār mulawwatha","الأنهار ملوثون"]],
+  "Careers and interviews":[
+    ["I have been studying Arabic for two years.","أدرس العربية منذ سنتين","adrus al-ʿarabiyya mundhu sanatayn","أدرس العربية منذ اثنين سنوات"],
+    ["She applied for the job.","تقدمت للوظيفة","taqaddamat lil-waẓīfa","تقدمت الوظيفة"],
+    ["He resigned from the company.","استقال من الشركة","istaqāla min ash-sharika","استقال الشركة"],
+    ["I have five years of experience.","عندي خبرة خمس سنوات|لدي خبرة خمس سنوات","ʿindī khibrat khams sanawāt","عندي خبرة خمسة سنوات"]],
+  "Health and lifestyle":[
+    ["He stopped drinking coffee.","توقف عن شرب القهوة","tawaqqafa ʿan shurb al-qahwa","توقف شرب القهوة"],
+    ["I feel cold.","أشعر بالبرد","ashʿur bil-bard","أشعر البرد"],
+    ["She takes care of her health.","تهتم بصحتها","tahtamm bi-ṣiḥḥatihā","تهتم صحتها"],
+    ["Walking is good for the heart.","المشي مفيد للقلب","al-mashy mufīd lil-qalb","المشي مفيدة للقلب"]],
+  "Science and technology":[
+    ["This program allows translation.","يسمح هذا البرنامج بالترجمة","yasmaḥ hādhā al-barnāmaj bit-tarjama","يسمح هذا البرنامج الترجمة"],
+    ["A new medicine was discovered.","تم اكتشاف دواء جديد","tamma iktishāf dawāʾ jadīd","تم الاكتشاف دواء جديد"],
+    ["The scientists published the results.","نشر العلماء النتائج","nashara al-ʿulamāʾ an-natāʾij","نشروا العلماء النتائج"],
+    ["Computers have become faster.","الحواسيب أصبحت أسرع","al-ḥawāsīb aṣbaḥat asraʿ","الحواسيب أصبحت أكثر سريع"]],
+  "Money and banking":[
+    ["I borrowed money from the bank.","اقترضت مالا من البنك","iqtaraḍtu mālan min al-bank","اقترضت مالا إلى البنك"],
+    ["Can you lend me ten dollars?","هل يمكنك أن تقرضني عشرة دولارات","hal yumkinuk an tuqriḍanī ʿasharat dūlārāt","هل يمكنك أن تقرضني عشرة دولار"],
+    ["I save part of my salary.","أدخر جزءا من راتبي","addakhir juzʾan min rātibī","أدخر جزء من راتبي"],
+    ["We spent fifteen dollars.","أنفقنا خمسة عشر دولارا","anfaqnā khamsata ʿashar dūlāran","أنفقنا خمسة عشر دولارات"]],
+  "Culture and the arts":[
+    ["I liked the film.","أعجبني الفيلم","aʿjabanī al-film","أعجبتني الفيلم"],
+    ["I liked the song.","أعجبتني الأغنية","aʿjabatnī al-ughniya","أعجبني الأغنية"],
+    ["The novel takes place in Cairo.","تدور أحداث الرواية في القاهرة","tadūr aḥdāth ar-riwāya fī al-qāhira","تدور أحداث الرواية القاهرة"],
+    ["The team won the cup.","فاز الفريق بالكأس","fāza al-farīq bil-kaʾs","فاز الفريق الكأس"]],
+  "لو and إذا: if":[
+    ["If you come, we will go together.","إذا جئت سنذهب معا","idhā jiʾta sa-nadhhab maʿan","لو جئت سنذهب معا"],
+    ["If I were rich, I would travel.","لو كنت غنيا لسافرت","law kuntu ghaniyyan la-sāfartu","إذا كنت غنيا لسافرت"],
+    ["If it rains, I will stay at home.","إذا أمطرت سأبقى في البيت","idhā amṭarat sa-abqā fī al-bayt","إذا تمطر سأبقى في البيت"],
+    ["If you had studied, you would have passed.","لو درست لنجحت","law darasta la-najaḥta","لو درست نجحت"]],
+  "ما زال: still":[
+    ["She is still asleep.","ما زالت نائمة|لا تزال نائمة","mā zālat nāʾima","ما زال نائمة"],
+    ["I'm still waiting.","ما زلت أنتظر|لا أزال أنتظر","mā ziltu antaẓir","ما زال أنتظر"],
+    ["We are still friends.","ما زلنا أصدقاء|لا نزال أصدقاء","mā zilnā aṣdiqāʾ","ما زال نحن أصدقاء"],
+    ["The shop is still closed.","ما زال المحل مغلقا|لا يزال المحل مغلقا","mā zāla al-maḥall mughlaqan","ما زالت المحل مغلقا"]],
+  "The passive with تم":[
+    ["The road was closed.","تم إغلاق الطريق","tamma ighlāq aṭ-ṭarīq","تم الإغلاق الطريق"],
+    ["The report was published.","تم نشر التقرير","tamma nashr at-taqrīr","تم النشر التقرير"],
+    ["The car was repaired.","تم إصلاح السيارة","tamma iṣlāḥ as-sayyāra","تم الإصلاح السيارة"],
+    ["The results were announced.","تم إعلان النتائج","tamma iʿlān an-natāʾij","تم الإعلان النتائج"]],
+  "إن and its sisters":[
+    ["I'm hungry because I didn't eat.","أنا جائع لأنني لم آكل","anā jāʾiʿ li-annanī lam ākul","أنا جائع لأن لم آكل"],
+    ["He wants to help, but he is tired.","يريد أن يساعد لكنه متعب","yurīd an yusāʿid lākinnahu mutʿab","يريد أن يساعد لكنها متعب"],
+    ["I think that the film is long.","أظن أن الفيلم طويل","aẓunn anna al-film ṭawīl","أظن أن الفيلم طويلة"],
+    ["She is absent because she is sick.","هي غائبة لأنها مريضة","hiya ghāʾiba li-annahā marīḍa","هي غائبة لأن مريضة"]]
+  };
+  WL.ar.units.forEach(u => { if(M[u.t]) u.s.push(...M[u.t]); });
+})();
 
 /* ===================== French: more sentences (2.15) =====================
    Extra sentences for the A1–B1 topic units: [english, target, rom|null, planted mistake].
@@ -17487,6 +17791,136 @@ WL.fr.units.push(
      ["French is spoken here.","Ici, on parle français|On parle français ici|Le français est parlé ici.",null,"Ici, est parlé français."]]}
 );
 
+/* ===================== French: more sentences for the thin lessons (3.2) =====================
+   Emmanuel: "the syllabus is kinda rigid ... you need to add more varied content for all the languages".
+   Four more sentences for every lesson that had only six (A1–B1 grammar units, every B2 unit):
+   [english, target, rom|null, planted mistake]. Pushed into the units by title before langs.js runs. */
+(() => {
+  const M = {
+  "Avoir: to have":[
+    ["My sister has blue eyes.","Ma sœur a les yeux bleus.",null,"Ma sœur est les yeux bleus."],
+    ["We are cold.","Nous avons froid|On a froid.",null,"Nous sommes froid."],
+    ["Do you have any brothers?","Tu as des frères|Est-ce que tu as des frères|As-tu des frères ?",null,"Tu es des frères ?"],
+    ["He is afraid of dogs.","Il a peur des chiens.",null,"Il est peur des chiens."]],
+  "Aller and faire":[
+    ["We're going to the cinema.","Nous allons au cinéma|On va au cinéma.",null,"Nous allons à le cinéma."],
+    ["What are you doing this weekend?","Qu'est-ce que tu fais ce week-end|Que fais-tu ce week-end|Tu fais quoi ce week-end ?",null,"Qu'est-ce que tu fait ce week-end ?"],
+    ["She does the shopping on Saturdays.","Elle fait les courses le samedi.",null,"Elle fais les courses le samedi."],
+    ["You are going to the bank.","Vous allez à la banque|Tu vas à la banque.",null,"Vous allons à la banque."]],
+  "Asking questions":[
+    ["Where are my glasses?","Où sont mes lunettes ?",null,"Où est mes lunettes ?"],
+    ["Which bus goes to the centre?","Quel bus va au centre|Quel bus va au centre-ville ?",null,"Quelle bus va au centre ?"],
+    ["Do you like coffee?","Est-ce que tu aimes le café|Tu aimes le café|Aimes-tu le café ?",null,"Est-ce que tu aime le café ?"],
+    ["Who is that?","Qui est-ce|C'est qui ?",null,"Qui est-ce que ?"]],
+  "Adjectives: agreement and place":[
+    ["a black cat","un chat noir",null,"un noir chat"],
+    ["a big table","une grande table",null,"une grand table"],
+    ["The flowers are beautiful.","Les fleurs sont belles.",null,"Les fleurs sont beaux."],
+    ["an old friend","un vieil ami|une vieille amie",null,"un vieux ami"]],
+  "Passé composé with être":[
+    ["I was born in 1990.","Je suis né en 1990|Je suis née en 1990.",null,"J'ai né en 1990."],
+    ["We went out last night.","Nous sommes sortis hier soir|Nous sommes sorties hier soir|On est sortis hier soir.",null,"Nous avons sortis hier soir."],
+    ["She came back on Monday.","Elle est rentrée lundi|Elle est revenue lundi.",null,"Elle a revenu lundi."],
+    ["They went up to the second floor.","Ils sont montés au deuxième étage|Elles sont montées au deuxième étage.",null,"Ils ont montés au deuxième étage."]],
+  "The imparfait":[
+    ["I used to play football.","Je jouais au foot|Je jouais au football.",null,"Je jouait au foot."],
+    ["The house was very big.","La maison était très grande.",null,"La maison étais très grande."],
+    ["We were watching TV.","Nous regardions la télé|On regardait la télé|Nous regardions la télévision.",null,"Nous regardons la télé."],
+    ["He was always late.","Il était toujours en retard.",null,"Il étaient toujours en retard."]],
+  "Near future: aller + infinitive":[
+    ["I'm going to sleep.","Je vais dormir.",null,"Je vais dors."],
+    ["We're going to be late.","Nous allons être en retard|On va être en retard.",null,"Nous allons sommes en retard."],
+    ["You aren't going to like it.","Tu ne vas pas aimer ça|Vous n'allez pas aimer ça.",null,"Tu ne vas aimer pas ça."],
+    ["What are you going to do?","Qu'est-ce que tu vas faire|Que vas-tu faire|Tu vas faire quoi ?",null,"Qu'est-ce que tu vas fais ?"]],
+  "Possessives: mon, ma, mes":[
+    ["my school","mon école",null,"ma école"],
+    ["your keys","tes clés|vos clés",null,"ton clés"],
+    ["her brother","son frère",null,"sa frère"],
+    ["Our children are at school.","Nos enfants sont à l'école.",null,"Notre enfants sont à l'école."]],
+  "Object pronouns: le, la, lui, leur":[
+    ["I know her.","Je la connais.",null,"Je connais la."],
+    ["We're going to call them.","Nous allons les appeler|On va les appeler.",null,"Nous les allons appeler."],
+    ["I'm sending them a letter.","Je leur envoie une lettre.",null,"Je les envoie une lettre."],
+    ["He doesn't understand me.","Il ne me comprend pas.",null,"Il ne comprend pas me."]],
+  "Y and en":[
+    ["We're going back there next year.","Nous y retournons l'année prochaine|On y retourne l'année prochaine|Nous y retournerons l'année prochaine.",null,"Nous retournons y l'année prochaine."],
+    ["How many do you have? I have two.","Combien en as-tu ? J'en ai deux|Tu en as combien ? J'en ai deux.",null,"Combien en as-tu ? J'ai deux."],
+    ["She doesn't want any.","Elle n'en veut pas.",null,"Elle ne veut pas en."],
+    ["Are you going there?","Tu y vas|Vous y allez|Est-ce que tu y vas ?",null,"Tu vas y ?"]],
+  "The conditional":[
+    ["We would like to order.","Nous voudrions commander|On voudrait commander|Nous aimerions commander.",null,"Nous voudrons commander."],
+    ["What would you do?","Qu'est-ce que tu ferais|Que ferais-tu|Que feriez-vous ?",null,"Qu'est-ce que tu fairais ?"],
+    ["It would be better to wait.","Ce serait mieux d'attendre|Il vaudrait mieux attendre.",null,"Ce serait mieux de attendre."],
+    ["If I were rich, I would buy a boat.","Si j'étais riche, j'achèterais un bateau.",null,"Si je serais riche, j'achèterais un bateau."]],
+  "The subjunctive: il faut que":[
+    ["We have to go.","Il faut que nous partions|Il faut qu'on parte|Il faut que nous y allions.",null,"Il faut que nous partons."],
+    ["I want him to know.","Je veux qu'il sache.",null,"Je veux qu'il sait."],
+    ["You have to be patient.","Il faut que tu sois patient|Il faut que tu sois patiente|Il faut que vous soyez patient.",null,"Il faut que tu es patient."],
+    ["She has to take the bus.","Il faut qu'elle prenne le bus.",null,"Il faut qu'elle prend le bus."]],
+  "Relative pronouns: qui, que, où":[
+    ["the house where we live","la maison où nous habitons|la maison où on habite",null,"la maison que nous habitons"],
+    ["the film that we saw","le film que nous avons vu|le film qu'on a vu",null,"le film qui nous avons vu"],
+    ["The woman who works here is nice.","La femme qui travaille ici est gentille.",null,"La femme que travaille ici est gentille."],
+    ["the year when I met him","l'année où je l'ai rencontré",null,"l'année que je l'ai rencontré"]],
+  "News and society":[
+    ["The president will speak tonight.","Le président parlera ce soir|Le président va parler ce soir|La présidente parlera ce soir.",null,"Le président parlera cette soir."],
+    ["Prices have risen a lot this year.","Les prix ont beaucoup augmenté cette année.",null,"Les prix sont beaucoup augmenté cette année."],
+    ["Apparently the minister is going to resign.","Il paraît que le ministre va démissionner.",null,"Il paraît que le ministre va démissionne."],
+    ["Thousands of people demonstrated in the streets.","Des milliers de personnes ont manifesté dans les rues.",null,"Des milliers des personnes ont manifesté dans les rues."]],
+  "The environment":[
+    ["We should use less plastic.","Nous devrions utiliser moins de plastique|On devrait utiliser moins de plastique.",null,"Nous devrions utiliser moins du plastique."],
+    ["The forests are disappearing.","Les forêts disparaissent.",null,"Les forêts disparaît."],
+    ["Take public transport.","Prenez les transports en commun|Prends les transports en commun.",null,"Prenez les transports en commune."],
+    ["Climate change worries young people.","Le changement climatique inquiète les jeunes|Le réchauffement climatique inquiète les jeunes.",null,"Le changement climatique inquiète aux jeunes."]],
+  "Careers and interviews":[
+    ["I've been looking for a job for six months.","Je cherche un emploi depuis six mois|Je cherche du travail depuis six mois|Je cherche un travail depuis six mois.",null,"J'ai cherché un emploi depuis six mois."],
+    ["Send me your CV.","Envoyez-moi votre CV|Envoie-moi ton CV.",null,"Envoyez-me votre CV."],
+    ["What are your strengths?","Quels sont vos points forts|Quelles sont vos qualités ?",null,"Quelles sont vos points forts ?"],
+    ["She was promoted last year.","Elle a été promue l'année dernière|Elle a eu une promotion l'année dernière.",null,"Elle a été promu l'année dernière."]],
+  "Health and lifestyle":[
+    ["I go to the gym twice a week.","Je vais à la salle de sport deux fois par semaine|Je vais à la salle deux fois par semaine.",null,"Je vais à la salle de sport deux fois pour semaine."],
+    ["He drinks too much coffee.","Il boit trop de café.",null,"Il boit trop du café."],
+    ["You should sleep more.","Tu devrais dormir plus|Tu devrais dormir davantage|Vous devriez dormir plus.",null,"Tu devrais dors plus."],
+    ["She has stopped eating meat.","Elle a arrêté de manger de la viande|Elle ne mange plus de viande.",null,"Elle a arrêté manger de la viande."]],
+  "Science and technology":[
+    ["This app makes it possible to learn languages.","Cette application permet d'apprendre des langues|Cette appli permet d'apprendre des langues.",null,"Cette application permet apprendre des langues."],
+    ["The results were published last week.","Les résultats ont été publiés la semaine dernière.",null,"Les résultats ont été publié la semaine dernière."],
+    ["Scientists are studying the brain.","Les scientifiques étudient le cerveau.",null,"Les scientifiques étudie le cerveau."],
+    ["I need a faster computer.","J'ai besoin d'un ordinateur plus rapide.",null,"J'ai besoin un ordinateur plus rapide."]],
+  "Money and banking":[
+    ["I'd like to open an account.","Je voudrais ouvrir un compte|J'aimerais ouvrir un compte.",null,"Je voudrais ouvrir une compte."],
+    ["He lent me his car.","Il m'a prêté sa voiture.",null,"Il m'a emprunté sa voiture."],
+    ["We are saving for a house.","Nous économisons pour une maison|On économise pour une maison|Nous économisons pour acheter une maison.",null,"Nous économisons pour un maison."],
+    ["The bank is closed on Sundays.","La banque est fermée le dimanche.",null,"La banque est fermé le dimanche."]],
+  "Culture and the arts":[
+    ["Did you like the concert?","Le concert t'a plu|Est-ce que le concert t'a plu|Tu as aimé le concert|Le concert vous a plu ?",null,"Le concert t'a plaît ?"],
+    ["The film takes place in Quebec.","Le film se déroule au Québec|Le film se passe au Québec.",null,"Le film déroule au Québec."],
+    ["This painting was painted by Monet.","Ce tableau a été peint par Monet.",null,"Ce tableau a été peinte par Monet."],
+    ["The singer gave a concert in Lyon.","Le chanteur a donné un concert à Lyon|La chanteuse a donné un concert à Lyon.",null,"Le chanteur a donné une concert à Lyon."]],
+  "The subjunctive: doubt and feelings":[
+    ["I'm sorry you are sick.","Je suis désolé que tu sois malade|Je suis désolée que tu sois malade|Je suis désolé que vous soyez malade.",null,"Je suis désolé que tu es malade."],
+    ["It's possible that she knows.","Il est possible qu'elle sache|C'est possible qu'elle sache.",null,"Il est possible qu'elle sait."],
+    ["I'm afraid he'll get lost.","J'ai peur qu'il se perde.",null,"J'ai peur qu'il se perd."],
+    ["I don't think it's true.","Je ne pense pas que ce soit vrai|Je ne crois pas que ce soit vrai.",null,"Je ne pense pas que c'est vrai."]],
+  "The plus-que-parfait":[
+    ["I had never seen the sea.","Je n'avais jamais vu la mer.",null,"Je n'étais jamais vu la mer."],
+    ["She had already eaten.","Elle avait déjà mangé.",null,"Elle était déjà mangé."],
+    ["We had gone to bed early.","Nous nous étions couchés tôt|Nous nous étions couchées tôt|On s'était couchés tôt.",null,"Nous nous avions couchés tôt."],
+    ["He said he had lost his job.","Il a dit qu'il avait perdu son travail|Il a dit qu'il avait perdu son emploi.",null,"Il a dit qu'il était perdu son travail."]],
+  "The past conditional":[
+    ["You should have told me.","Tu aurais dû me le dire|Vous auriez dû me le dire|Tu aurais dû me dire.",null,"Tu avais dû me le dire."],
+    ["I would have liked to see that.","J'aurais aimé voir ça|J'aurais aimé voir cela.",null,"Je serais aimé voir ça."],
+    ["If it had rained, we would have stayed home.","S'il avait plu, nous serions restés à la maison|S'il avait plu, on serait restés à la maison.",null,"S'il aurait plu, nous serions restés à la maison."],
+    ["She could have helped us.","Elle aurait pu nous aider.",null,"Elle aurait pouvoir nous aider."]],
+  "The passive voice":[
+    ["The thief was arrested.","Le voleur a été arrêté|On a arrêté le voleur.",null,"Le voleur a été arrêtés."],
+    ["The windows are cleaned every week.","Les fenêtres sont nettoyées chaque semaine|On nettoie les fenêtres chaque semaine.",null,"Les fenêtres sont nettoyés chaque semaine."],
+    ["The film was directed by a woman.","Le film a été réalisé par une femme.",null,"Le film a été réalisé de une femme."],
+    ["The decision will be announced tomorrow.","La décision sera annoncée demain|On annoncera la décision demain.",null,"La décision sera annoncé demain."]]
+  };
+  WL.fr.units.forEach(u => { if(M[u.t]) u.s.push(...M[u.t]); });
+})();
+
 /* ===================== Portuguese (Brazil): more sentences (2.15) =====================
    Extra sentences for the A1–B1 topic units: [english, target, rom|null, planted mistake].
    Pushed into the units by title before langs.js turns the pack into lessons. */
@@ -17776,6 +18210,135 @@ WL.pt.units.push(
      ["The museum was opened by the mayor.","O museu foi inaugurado pelo prefeito|O museu foi inaugurado pela prefeita.",null,"O museu foi inaugurado por o prefeito."],
      ["Portuguese is spoken here.","Fala-se português aqui|Aqui se fala português|Aqui fala-se português|O português é falado aqui.",null,"Aqui se falam português."]]}
 );
+
+/* ===================== Portuguese: more sentences for the thin lessons (3.2) =====================
+   Four more sentences (Brazilian Portuguese) for every lesson that had only six (A1–B1 grammar units,
+   every B2 unit): [english, target, rom|null, planted mistake]. Pushed by unit title before langs.js runs. */
+(() => {
+  const M = {
+  "Ter: to have":[
+    ["My aunt has two daughters.","Minha tia tem duas filhas.",null,"Minha tia tem dois filhas."],
+    ["We have a big car.","Nós temos um carro grande|A gente tem um carro grande|Temos um carro grande.",null,"Nós tem um carro grande."],
+    ["I'm twenty-five years old.","Eu tenho vinte e cinco anos|Tenho vinte e cinco anos.",null,"Eu sou vinte e cinco anos."],
+    ["They have a lot of work.","Eles têm muito trabalho|Elas têm muito trabalho.",null,"Eles temos muito trabalho."]],
+  "Contractions: no, na, do, da":[
+    ["We work in the city centre.","Nós trabalhamos no centro|A gente trabalha no centro|Trabalhamos no centro.",null,"Nós trabalhamos em o centro."],
+    ["This is the girl's book.","Este é o livro da menina|Esse é o livro da menina.",null,"Este é o livro de a menina."],
+    ["The keys are in the bag.","As chaves estão na bolsa.",null,"As chaves estão em a bolsa."],
+    ["He came from the beach.","Ele veio da praia.",null,"Ele veio de a praia."]],
+  "Asking questions":[
+    ["How old are you?","Quantos anos você tem ?",null,"Quantos anos você é ?"],
+    ["Why are you laughing?","Por que você está rindo ?",null,"Por que você está rir ?"],
+    ["Where do your parents live?","Onde seus pais moram|Onde moram seus pais ?",null,"Onde seus pais mora ?"],
+    ["Where is the bathroom?","Onde fica o banheiro|Onde é o banheiro|Onde está o banheiro|Cadê o banheiro ?",null,"Onde fica a banheiro ?"]],
+  "Adjectives: agreement":[
+    ["a white house","uma casa branca",null,"uma casa branco"],
+    ["The cars are new.","Os carros são novos.",null,"Os carros são novo."],
+    ["pretty flowers","flores bonitas",null,"flores bonitos"],
+    ["My father is tired.","Meu pai está cansado|O meu pai está cansado.",null,"Meu pai está cansada."]],
+  "Ir + infinitive: the future":[
+    ["I'm going to study tonight.","Eu vou estudar hoje à noite|Vou estudar hoje à noite|Vou estudar hoje de noite.",null,"Eu vou estudo hoje à noite."],
+    ["We're going to have dinner at home.","Nós vamos jantar em casa|A gente vai jantar em casa|Vamos jantar em casa.",null,"Nós vamos jantamos em casa."],
+    ["She isn't going to come.","Ela não vai vir.",null,"Ela vai não vir."],
+    ["What are you going to buy?","O que você vai comprar ?",null,"O que você vai compra ?"]],
+  "The imperfect":[
+    ["When I was a child, I played in the street.","Quando eu era criança, eu brincava na rua|Quando eu era criança, brincava na rua|Quando era criança, brincava na rua.",null,"Quando eu fui criança, eu brincava na rua."],
+    ["We used to live in Recife.","Nós morávamos em Recife|A gente morava em Recife|Morávamos em Recife.",null,"Nós moramos em Recife."],
+    ["The house had a big garden.","A casa tinha um jardim grande.",null,"A casa tinham um jardim grande."],
+    ["He always read before sleeping.","Ele sempre lia antes de dormir.",null,"Ele sempre lia antes dormir."]],
+  "Possessives: meu, minha, seu":[
+    ["my cousins (women)","minhas primas",null,"meus primas"],
+    ["her car","o carro dela|seu carro|o seu carro",null,"o carro dele"],
+    ["our school","nossa escola|a nossa escola",null,"nosso escola"],
+    ["Your bag is here.","Sua bolsa está aqui|A sua bolsa está aqui.",null,"Seu bolsa está aqui."]],
+  "Estar + -ndo: right now":[
+    ["I'm working now.","Estou trabalhando agora|Eu estou trabalhando agora.",null,"Estou trabalho agora."],
+    ["The kids are sleeping.","As crianças estão dormindo.",null,"As crianças está dormindo."],
+    ["What are you reading?","O que você está lendo ?",null,"O que você está lê ?"],
+    ["We're waiting for the bus.","Estamos esperando o ônibus|Nós estamos esperando o ônibus|A gente está esperando o ônibus.",null,"Estamos esperar o ônibus."]],
+  "The conditional":[
+    ["I would like a juice.","Eu gostaria de um suco|Gostaria de um suco.",null,"Eu gostaria um suco."],
+    ["Could you close the door?","Você poderia fechar a porta ?",null,"Você poderia fecha a porta ?"],
+    ["If I had money, I would travel more.","Se eu tivesse dinheiro, viajaria mais|Se eu tivesse dinheiro, eu viajaria mais.",null,"Se eu tenho dinheiro, viajaria mais."],
+    ["It would be great.","Seria ótimo.",null,"Será ótimo."]],
+  "The present subjunctive":[
+    ["I hope you like it.","Espero que você goste|Eu espero que você goste.",null,"Espero que você gosta."],
+    ["It's important that you rest.","É importante que você descanse.",null,"É importante que você descansa."],
+    ["I doubt that he knows.","Duvido que ele saiba|Eu duvido que ele saiba.",null,"Duvido que ele sabe."],
+    ["I want you to come with me.","Quero que você venha comigo|Eu quero que você venha comigo.",null,"Quero que você vem comigo."]],
+  "Object pronouns":[
+    ["My mother called me this morning.","Minha mãe me ligou hoje de manhã|Minha mãe me ligou hoje cedo.",null,"Minha mãe ligou me hoje de manhã."],
+    ["I'll see you tomorrow.","Te vejo amanhã|Eu te vejo amanhã|Vejo você amanhã.",null,"Eu vejo te amanhã."],
+    ["I don't know him.","Eu não o conheço|Não o conheço|Eu não conheço ele|Não conheço ele.",null,"Eu não conheço o."],
+    ["He gave me a gift.","Ele me deu um presente.",null,"Ele deu eu um presente."]],
+  "Por and para":[
+    ["I'm studying to be a doctor.","Estudo para ser médico|Eu estudo para ser médico|Estudo para ser médica|Eu estudo para ser médica.",null,"Estudo por ser médico."],
+    ["Thank you for the help.","Obrigado pela ajuda|Obrigada pela ajuda.",null,"Obrigado para a ajuda."],
+    ["We passed through Lisbon.","Nós passamos por Lisboa|Passamos por Lisboa|A gente passou por Lisboa.",null,"Nós passamos para Lisboa."],
+    ["We're going to São Paulo.","Nós vamos para São Paulo|Vamos para São Paulo|A gente vai para São Paulo.",null,"Nós vamos por São Paulo."]],
+  "Relatives: que, quem, onde":[
+    ["the man who lives here","o homem que mora aqui",null,"o homem quem mora aqui"],
+    ["the city where I was born","a cidade onde eu nasci|a cidade em que eu nasci|a cidade onde nasci",null,"a cidade que eu nasci"],
+    ["the friend I talked to","o amigo com quem eu falei|o amigo com quem falei",null,"o amigo quem eu falei"],
+    ["The book that you gave me is great.","O livro que você me deu é ótimo.",null,"O livro quem você me deu é ótimo."]],
+  "News and society":[
+    ["According to the newspaper, prices went up.","Segundo o jornal, os preços subiram|De acordo com o jornal, os preços subiram.",null,"Segundo o jornal, os preços subiu."],
+    ["The president will speak tonight.","O presidente vai falar hoje à noite|A presidente vai falar hoje à noite|O presidente falará hoje à noite.",null,"O presidente vai fala hoje à noite."],
+    ["Thousands of people protested.","Milhares de pessoas protestaram.",null,"Milhares de pessoas protestou."],
+    ["The minister resigned yesterday.","O ministro renunciou ontem|O ministro pediu demissão ontem.",null,"O ministro renunciaram ontem."]],
+  "The environment":[
+    ["We must save water.","É preciso economizar água|Precisamos economizar água|Temos que economizar água.",null,"É preciso de economizar água."],
+    ["The air is more and more polluted.","O ar está cada vez mais poluído.",null,"O ar está mais e mais poluído."],
+    ["Don't throw trash on the ground.","Não jogue lixo no chão|Não joga lixo no chão.",null,"Não jogue lixo em o chão."],
+    ["The forests are burning.","As florestas estão queimando|As florestas estão pegando fogo.",null,"As florestas está queimando."]],
+  "Careers and interviews":[
+    ["I've been studying English for two years.","Estudo inglês há dois anos|Eu estudo inglês há dois anos|Faz dois anos que estudo inglês.",null,"Eu estudei inglês há dois anos."],
+    ["She got the job.","Ela conseguiu o emprego|Ela conseguiu a vaga.",null,"Ela conseguiu a emprego."],
+    ["What is the salary?","Qual é o salário ?",null,"Qual é a salário ?"],
+    ["He works from home.","Ele trabalha de casa|Ele trabalha em casa.",null,"Ele trabalha da casa."]],
+  "Health and lifestyle":[
+    ["I stopped eating sugar.","Eu parei de comer açúcar|Parei de comer açúcar.",null,"Eu parei comer açúcar."],
+    ["You should drink more water.","Você deveria beber mais água|Você devia beber mais água|Você deve beber mais água.",null,"Você deveria bebe mais água."],
+    ["He walks every morning.","Ele caminha todas as manhãs|Ele caminha toda manhã|Ele anda todas as manhãs.",null,"Ele caminha todas manhãs."],
+    ["I feel much better.","Eu me sinto muito melhor|Me sinto muito melhor|Estou me sentindo muito melhor.",null,"Eu sinto muito melhor."]],
+  "Science and technology":[
+    ["This app lets you learn faster.","Este aplicativo permite aprender mais rápido|Esse aplicativo permite aprender mais rápido|Esse app permite aprender mais rápido.",null,"Este aplicativo permite de aprender mais rápido."],
+    ["The study was published in 2024.","O estudo foi publicado em 2024.",null,"O estudo foi publicada em 2024."],
+    ["Scientists discovered a new species.","Os cientistas descobriram uma nova espécie.",null,"Os cientistas descobriu uma nova espécie."],
+    ["My phone needs an update.","Meu celular precisa de uma atualização|O meu celular precisa de uma atualização.",null,"Meu celular precisa de um atualização."]],
+  "Money and banking":[
+    ["Can you lend me fifty reais?","Você pode me emprestar cinquenta reais|Pode me emprestar cinquenta reais ?",null,"Você pode me pegar emprestado cinquenta reais ?"],
+    ["I borrowed a book from the library.","Peguei um livro emprestado na biblioteca|Eu peguei um livro emprestado na biblioteca|Peguei um livro emprestado da biblioteca.",null,"Eu emprestei um livro da biblioteca."],
+    ["We spend a lot on food.","Gastamos muito com comida|Nós gastamos muito com comida|A gente gasta muito com comida|Gastamos muito em comida.",null,"Gastamos muito de comida."],
+    ["I want to open a savings account.","Quero abrir uma conta poupança|Eu quero abrir uma conta poupança|Quero abrir uma poupança|Eu quero abrir uma poupança.",null,"Quero abrir um conta poupança."]],
+  "Culture and the arts":[
+    ["I like jazz a lot.","Eu gosto muito de jazz|Gosto muito de jazz.",null,"Eu gosto muito jazz."],
+    ["The story takes place in Rio.","A história se passa no Rio|A história acontece no Rio.",null,"A história se passa em o Rio."],
+    ["The book was written by a Brazilian writer.","O livro foi escrito por um escritor brasileiro|O livro foi escrito por uma escritora brasileira.",null,"O livro foi escrita por um escritor brasileiro."],
+    ["Did you like the film?","Você gostou do filme ?",null,"Você gostou o filme ?"]],
+  "The future subjunctive":[
+    ["When you get home, send me a message.","Quando você chegar em casa, me manda uma mensagem|Quando chegar em casa, me mande uma mensagem|Quando você chegar em casa, me mande uma mensagem.",null,"Quando você chegará em casa, me manda uma mensagem."],
+    ["If you can, come early.","Se você puder, venha cedo|Se puder, venha cedo|Se você puder, vem cedo.",null,"Se você poder, venha cedo."],
+    ["As soon as I know, I'll tell you.","Assim que eu souber, te conto|Assim que eu souber, eu te conto|Assim que souber, te conto.",null,"Assim que eu saber, te conto."],
+    ["whatever you want","o que você quiser",null,"o que você querer"]],
+  "The imperfect subjunctive: if I had…":[
+    ["If I were you, I would rest.","Se eu fosse você, descansaria|Se eu fosse você, eu descansaria.",null,"Se eu era você, descansaria."],
+    ["If we had time, we would go to the beach.","Se tivéssemos tempo, iríamos à praia|Se a gente tivesse tempo, ia à praia|Se tivéssemos tempo, iríamos para a praia.",null,"Se temos tempo, iríamos à praia."],
+    ["I wanted you to come.","Eu queria que você viesse|Queria que você viesse.",null,"Eu queria que você vem."],
+    ["She asked me to wait.","Ela pediu que eu esperasse|Ela me pediu que eu esperasse|Ela me pediu para esperar.",null,"Ela pediu que eu espero."]],
+  "The personal infinitive":[
+    ["It's time for us to leave.","Está na hora de irmos|É hora de irmos|Está na hora de a gente ir.",null,"Está na hora de nós ir."],
+    ["I brought this for you all to see.","Trouxe isto para vocês verem|Eu trouxe isso para vocês verem|Trouxe isso para vocês verem.",null,"Trouxe isto para vocês ver."],
+    ["Before they leave, call me.","Antes de eles saírem, me liga|Antes de saírem, me ligue|Antes de eles saírem, me ligue.",null,"Antes de eles sair, me liga."],
+    ["It's important for us to study.","É importante estudarmos|É importante nós estudarmos|É importante a gente estudar.",null,"É importante nós estudar."]],
+  "The passive voice":[
+    ["The house was built in 1950.","A casa foi construída em 1950.",null,"A casa foi construído em 1950."],
+    ["The tickets were sold in an hour.","Os ingressos foram vendidos em uma hora|Os ingressos foram vendidos numa hora.",null,"Os ingressos foi vendidos em uma hora."],
+    ["The thief was caught by the police.","O ladrão foi preso pela polícia.",null,"O ladrão foi preso por a polícia."],
+    ["The results will be announced tomorrow.","Os resultados serão anunciados amanhã.",null,"Os resultados serão anunciado amanhã."]]
+  };
+  WL.pt.units.forEach(u => { if(M[u.t]) u.s.push(...M[u.t]); });
+})();
 
 /* ===================== More languages in the main game =====================
    French, Portuguese, Mandarin Chinese and Arabic as full courses next to Spanish and English,
@@ -21416,20 +21979,20 @@ showOver = wrap("showOver", "leo", showOver, orig => function(){
 
 /* ===================== First run: "start here" (2.17) =====================
    A brand-new player (nothing answered yet, no game to resume, never seen this) gets one sheet over the menu:
-   pick a course, then one big "Start with Practice" button (A1, mode 1) or "Show me the menu".
+   pick a course, then one big "Start with Story Mode" button (A1, mode 16 since 3.2; Practice before) or "Show me the menu".
    Until a first game ends, the Practice card carries a "Start here" badge.
    Flags in localStorage: pgm-firstrun = "done" once the sheet is closed, pgm-firstgame = "done" after a first game.
    Off under __PGM_TEST unless __FIRSTRUN_FORCE. */
 Object.assign(I18N.en, {
   fr_title:"Welcome! What do you want to learn?", fr_note:"You can change the course or the app language from the menu any time.",
-  fr_go_title:"Start with Practice", fr_go_note:"Each lesson explains one rule, then you practise it with quick games. When you want more, there are 10 other modes in the menu.",
-  fr_go:"▶ Start with Practice", fr_menu:"Show me the menu", fr_back:"← Pick another course", fr_badge:"Start here",
+  fr_go_title:"Start with Story Mode", fr_go_note:"Each stage teaches one lesson: read and listen first, then play quick games on it. Practice and the other modes in the menu are there when you want to drill.",
+  fr_go:"▶ Start with Story Mode", fr_menu:"Show me the menu", fr_back:"← Pick another course", fr_badge:"Start here",
   fr_es:"Learn Spanish", fr_en:"Aprender inglés (en español)", fr_xl:"Learn {l} (taught in English)"
 });
 Object.assign(I18N.es, {
   fr_title:"¡Bienvenido! ¿Qué quieres aprender?", fr_note:"Puedes cambiar el curso o el idioma de la app desde el menú cuando quieras.",
-  fr_go_title:"Empieza con Práctica", fr_go_note:"Cada lección explica una regla y luego la practicas con juegos rápidos. Cuando quieras más, hay otros 10 modos en el menú.",
-  fr_go:"▶ Empezar con Práctica", fr_menu:"Ver el menú", fr_back:"← Elegir otro curso", fr_badge:"Empieza aquí",
+  fr_go_title:"Empieza con el modo historia", fr_go_note:"Cada etapa enseña una lección: primero lees y escuchas, luego juegas con ella. Práctica y los demás modos del menú están ahí cuando quieras repasar.",
+  fr_go:"▶ Empezar el modo historia", fr_menu:"Ver el menú", fr_back:"← Elegir otro curso", fr_badge:"Empieza aquí",
   fr_es:"Learn Spanish (in English)", fr_en:"Aprender inglés", fr_xl:"Aprender {l} (en inglés)"
 });
 const FR_KEY = "pgm-firstrun", FR_GAME = "pgm-firstgame";
@@ -21497,16 +22060,18 @@ function frRender(){
   }
 }
 function frOpen(){ frPick = null; frRender(); $("frSheet").hidden = false; setTimeout(() => { const b = document.querySelector("#frSheet .frcourse"); if(b) b.focus(); }, 30); }
+// 3.2: new players start in Story Mode (where the lessons are taught); Practice is for practising
+const FR_MODE = () => MODES.some(m => m.id === 16) ? 16 : 1;
 function frClose(){ $("frSheet").hidden = true; frSet(FR_KEY); renderMenu(); }
 function frChoose(v){
   const s = $("targetSel"); s.value = v; s.dispatchEvent(new Event("change", {bubbles:true}));
-  setup.mode = 1; setup.level = "A1"; renderMenu();
+  setup.mode = FR_MODE(); setup.level = "A1"; renderMenu();
   frPick = v; frRender();
   setTimeout(() => { const g = $("frGo"); if(g) g.focus(); }, 30);
 }
 function frStart(){
   $("frSheet").hidden = true; frSet(FR_KEY);
-  setup.mode = 1; setup.level = "A1"; renderMenu();
+  setup.mode = FR_MODE(); setup.level = "A1"; renderMenu();
   try{ Sound.unlock(); }catch(e){}
   $("startBtn").click();
 }
@@ -21526,10 +22091,10 @@ function frIsNew(){
   try{ if(loadSave()) return false; }catch(e){}
   return true;
 }
-// "Start here" on the Practice card until a first game has ended
+// "Start here" on the Story Mode card (Practice before 3.2) until a first game has ended
 renderMenu = wrap("renderMenu", "firstrun", renderMenu, orig => function(){
   orig.apply(this, arguments);
-  const card = document.querySelector('#modes [data-mode="1"]');
+  const card = document.querySelector(`#modes [data-mode="${FR_MODE()}"]`);
   if(!card) return;
   let b = card.querySelector(".frbadge");
   const show = !frGet(FR_GAME) && profile.answered < 10;
@@ -22201,10 +22766,10 @@ Object.assign(I18N.en, {
   go_start:"Start", go_first:"Start your first lesson", go_cont:"Continue", go_change:"Change mode or level ↓",
   go_new:"About 5 minutes · a short rule, then quick practice",
   om_title:"More options", om_tp1:"1 player", om_tp2:"2 players", om_type:"Type answers", om_mc:"Multiple choice",
-  gd_1:"Step 1 of 3 · Read the short rule, then pick what the sentence means.",
+  gd_1:"Step 1 of 3 · Pick what the sentence means.",
   gd_2:"Step 2 of 3 · Now the other way round: pick the sentence that says this.",
   gd_3:"Step 3 of 3 · Now write it yourself. Mistakes are fine: you'll see the fix and why.",
-  gd_4:"That's how every lesson works: a short rule, then practice. Anything you miss comes back later.",
+  gd_4:"That's how Practice works: quick rounds, and anything you miss comes back later. New lessons are taught in Story Mode.",
   gd_x:"Step {n} of 3 · Answer the question below. Mistakes are fine: you'll see the fix and why.",
   gd_top:"👋 Read the short rule and words first. Your question comes after them.", gd_jump:"Go to my question ↓",
 });
@@ -22214,10 +22779,10 @@ Object.assign(I18N.es, {
   go_start:"Empezar", go_first:"Empieza tu primera lección", go_cont:"Continuar", go_change:"Cambiar modo o nivel ↓",
   go_new:"Unos 5 minutos · una regla breve y luego práctica rápida",
   om_title:"Más opciones", om_tp1:"1 jugador", om_tp2:"2 jugadores", om_type:"Escribir", om_mc:"Opción múltiple",
-  gd_1:"Paso 1 de 3 · Lee la regla breve y elige lo que significa la frase.",
+  gd_1:"Paso 1 de 3 · Elige lo que significa la frase.",
   gd_2:"Paso 2 de 3 · Ahora al revés: elige la frase que dice esto.",
   gd_3:"Paso 3 de 3 · Ahora escríbela tú. Equivocarse está bien: verás la corrección y el porqué.",
-  gd_4:"Así funciona cada lección: una regla breve y luego práctica. Lo que falles volverá más tarde.",
+  gd_4:"Así funciona Práctica: rondas rápidas, y lo que falles volverá más tarde. Las lecciones nuevas se enseñan en el modo historia.",
   gd_x:"Paso {n} de 3 · Responde la pregunta de abajo. Equivocarse está bien: verás la corrección y el porqué.",
   gd_top:"👋 Lee primero la regla breve y las palabras. Tu pregunta viene después.", gd_jump:"Ir a mi pregunta ↓",
 });
@@ -22428,7 +22993,8 @@ if(window.__PGM_TEST) window.__focus = {toast:(...a) => toast(...a), luBanner:(.
 /* ===================== Input first (2.33) =====================
    From a Reddit reader: drills teach you *about* a language, but a language is acquired mostly through lots
    of input you can understand. Two changes, both display layers (no new mode, no change to grading or saves):
-   - 📖 Read & listen first (#inRead): when Practice / Level Select reaches a NEW lesson (syllabus plan), a short
+   - 📖 Read & listen first (#inRead): since 3.2 only in Story Mode, before the first round of a lesson stage
+     (Emmanuel: Practice is practice, Story Mode is where you learn). It was on Practice's new lessons. A short
      reading of the lesson's easiest sentences sits above the rule. Meanings are hidden: the player tries to
      understand first, taps a line to hear it and see what it means, then answers one quick meaning check.
      The sentence the turn's question is built from is left out, so the reading never gives the answer away.
@@ -22442,14 +23008,14 @@ Object.assign(I18N.en, {
   in_title:"Read & listen first", in_sub:"Try to understand each line before the practice. Tap a line to hear it and see what it means.",
   in_all:"Show all meanings", in_hide:"Hide meanings", in_q:"Quick check: which line means “{m}”?",
   in_ok:"Yes! You understood it.", in_no:"Not quite: it's the highlighted line.", in_done:"Got it: on to the lesson ↓", in_again:"▾ Read again",
-  in_set:"Read first before each new lesson", li_set:"Listening rounds in review",
+  in_set:"Read first before each Story lesson", li_set:"Listening rounds in review",
   "game.Listen & Pick":"Listen & Pick", li_task:"Listen, then pick what it means.", li_play:"Play again", li_show:"Show the text"
 });
 Object.assign(I18N.es, {
   in_title:"Primero lee y escucha", in_sub:"Intenta entender cada línea antes de practicar. Toca una línea para oírla y ver qué significa.",
   in_all:"Ver todos los significados", in_hide:"Ocultar significados", in_q:"Comprueba: ¿qué línea significa «{m}»?",
   in_ok:"¡Sí! Lo has entendido.", in_no:"Casi: es la línea marcada.", in_done:"Entendido: a la lección ↓", in_again:"▾ Volver a leer",
-  in_set:"Lectura antes de cada lección nueva", li_set:"Rondas de escucha en el repaso",
+  in_set:"Lectura antes de cada lección del modo historia", li_set:"Rondas de escucha en el repaso",
   "game.Listen & Pick":"Escucha y elige", li_task:"Escucha y elige lo que significa.", li_play:"Otra vez", li_show:"Ver el texto"
 });
 GAME_ICO["Listen & Pick"] = "👂";
@@ -22516,17 +23082,17 @@ const inHash = s => { let h = 7; for(const ch of String(s)) h = (h * 31 + ch.cod
 /* ---------- 📖 Read & listen first ---------- */
 function inLive(){
   if(window.__PGM_TEST && !window.__INPUT_FORCE) return false;
-  if(!inOn || !S || S.status !== "playing" || !(S.mode === 1 || S.mode === 2)) return false;
+  // 3.2: only in Story Mode, before the first round of a lesson stage (Practice is practice now)
+  if(!inOn || !S || S.status !== "playing" || S.mode !== 16 || !S.sty || S.sty.kind !== "l" || S.sty.asked > 0) return false;
   if(typeof TP !== "undefined" && TP.on) return false;
-  if(typeof gdLive === "function" && gdLive(S)) return false;
   const c = S.current;
-  if(!c || !c.plan || c.plan.kind !== "syllabus" || c.plan.boss) return false;
+  if(!c || !c.plan || c.plan.kind !== "sty" || c.plan.boss) return false;
   if(S.clock && S.clock !== "off") return false;
   return true;
 }
 // the lesson's easiest sentences, minus the one the question is built from
 function inLines(){
-  const c = S.current, lesson = conceptAt(S, c.plan.idx);
+  const c = S.current, lesson = ((COURSE[LANG_CODE[S.target]] || {})[S.sty.lv] || [])[c.plan.idx];
   if(!lesson || !Array.isArray(lesson.it)) return null;
   const ch = c.challenge || {}, code = LANG_CODE[S.target];
   const avoid = new Set([ch.mean, ch.target, ch.answerKey].concat((ch.acc || []).flatMap(a => expand(String(a)).slice(0, 24))).map(inKey).filter(Boolean));
@@ -22662,7 +23228,7 @@ Object.assign(I18N.en, {
   pl_go:"Start", pl_q:"Question {n}", pl_mean:"What does this mean?", pl_right:"Which sentence is correct?", pl_unsure:"Not sure",
   pl_done:"Start at {lv}", pl_done_d:"You got {c} of {a} right. {lv} is where the course starts teaching things you don't know yet.",
   pl_done_top:"You passed every level. Start at {lv} to keep it sharp, or pick any level in the menu.",
-  pl_start:"▶ Start {lv} Practice", pl_menu:"Back to the menu", pl_fr:"Not a beginner? Find my level",
+  pl_start:"▶ Start {lv} in Story Mode", pl_menu:"Back to the menu", pl_fr:"Not a beginner? Find my level",
   pl_none:"This course doesn't have enough sentences for a level check yet.",
   gn_title:"Grammar notes", gn_search:"Search the rules", gn_empty:"No rule matches that search.",
   gn_k_g:"Grammar", gn_k_t:"Topic", gn_k_f:"Communication"
@@ -22676,7 +23242,7 @@ Object.assign(I18N.es, {
   pl_go:"Empezar", pl_q:"Pregunta {n}", pl_mean:"¿Qué significa esto?", pl_right:"¿Qué frase es correcta?", pl_unsure:"No estoy seguro",
   pl_done:"Empieza en {lv}", pl_done_d:"Acertaste {c} de {a}. En {lv} el curso empieza a enseñarte lo que aún no sabes.",
   pl_done_top:"Superaste todos los niveles. Empieza en {lv} para mantenerte en forma, o elige cualquier nivel en el menú.",
-  pl_start:"▶ Empezar Práctica {lv}", pl_menu:"Volver al menú", pl_fr:"¿No eres principiante? Encuentra tu nivel",
+  pl_start:"▶ Empezar {lv} en el modo historia", pl_menu:"Volver al menú", pl_fr:"¿No eres principiante? Encuentra tu nivel",
   pl_none:"Este curso aún no tiene suficientes frases para comprobar el nivel.",
   gn_title:"Apuntes de gramática", gn_search:"Busca en las reglas", gn_empty:"Ninguna regla coincide con la búsqueda.",
   gn_k_g:"Gramática", gn_k_t:"Tema", gn_k_f:"Comunicación"
@@ -22841,7 +23407,7 @@ function plFinish(){
   const lv = PL.result;
   studyClose();
   if(typeof frSet === "function"){ frSet(FR_KEY); const fs = $("frSheet"); if(fs) fs.hidden = true; }
-  setup.mode = 1; setup.level = lv; renderMenu();
+  setup.mode = MODES.some(m => m.id === 16) ? 16 : 1; setup.level = lv; renderMenu();   // 3.2: Story Mode teaches the level
   $("startBtn").click();
 }
 
@@ -23358,7 +23924,9 @@ if(window.__PGM_TEST) window.__path = {paNodes, paSync, paOpen, paRender, paCard
    The lesson path as its own mode (Emmanuel: the path card and its long sheet were "too much on one page",
    and its nodes had nothing of their own; they only sent you to Practice).
    A level's lessons, in path order (cefrOrder), are stages; every 6 lessons end with a Unit review stage.
-   A lesson stage = 8 rounds on that lesson only (two easy tap rounds first, then the usual mini-games),
+   A lesson stage = 8 rounds on that lesson (3.2: a 📖 Read & listen first card from input.js before round 1;
+   two easy tap rounds first, picked from SY_EASY; from round 4 up to 2 "Callback" rounds (plan.back) from
+   lessons of the level cleared before; then the usual mini-games),
    a unit review = 10 rounds mixing the unit's lessons. 3 hearts; misses come back later in the stage.
    Clear a stage to unlock the next; stars = hearts left. The menu shows one unit at a time.
    Progress is shared with the old path record: a cleared lesson goes into profile.path["<code>|<lv>"]
@@ -23373,7 +23941,7 @@ Object.assign(I18N.en, {
   sy_round:"Round {n}/{d}", sy_locked:"Locked", sy_next:"Up next", sy_done:"Cleared",
   sy_count:"{d}/{n} stages cleared", sy_play:"Play stage {n}", sy_how:"Pick a stage, then press Start. 3 hearts per stage; a miss comes back later.",
   sy_winT:"Stage clear!", sy_loseT:"Out of hearts", sy_over:"{t} · {r} of {a} right", sy_nextBtn:"Next: {t} ▶", sy_lvDone:"{lv} complete! On to {n}.",
-  sy_allDone:"Every stage of {lv} cleared. Replay any stage for more stars.", sy_retry:"Try again"
+  sy_back:"Callback", sy_allDone:"Every stage of {lv} cleared. Replay any stage for more stars.", sy_retry:"Try again"
 });
 Object.assign(I18N.es, {
   m16n:"Modo historia", m16d:"Recorre el curso etapa por etapa: una lección por etapa y un repaso al final de cada unidad. Supera una etapa para desbloquear la siguiente.",
@@ -23381,7 +23949,7 @@ Object.assign(I18N.es, {
   sy_round:"Ronda {n}/{d}", sy_locked:"Bloqueada", sy_next:"La siguiente", sy_done:"Superada",
   sy_count:"{d}/{n} etapas superadas", sy_play:"Jugar etapa {n}", sy_how:"Elige una etapa y pulsa Empezar. 3 corazones por etapa; los fallos vuelven más tarde.",
   sy_winT:"¡Etapa superada!", sy_loseT:"Sin corazones", sy_over:"{t} · {r} de {a} bien", sy_nextBtn:"Siguiente: {t} ▶", sy_lvDone:"¡{lv} completado! Ahora {n}.",
-  sy_allDone:"Todas las etapas de {lv} superadas. Repite cualquiera para ganar más estrellas.", sy_retry:"Reintentar"
+  sy_back:"Repaso rápido", sy_allDone:"Todas las etapas de {lv} superadas. Repite cualquiera para ganar más estrellas.", sy_retry:"Reintentar"
 });
 const SY_HEARTS = 3, SY_UNIT = 6, SY_ROUNDS = {l:8, u:10};
 const SY_SKIP = new Set(["Match Madness", "Odd One Out", "Word Duel"]);
@@ -23412,6 +23980,12 @@ function syFindStage(code, lv, key){
   const all = syStages(code, lv);
   return all.find(s => s.key === key && s.open) || all.find(s => s.cur) || all[all.length - 1] || null;
 }
+const SY_EASY = ["Meaning Match", "Quick Pick", "Meaning Check", "Right or Wrong"];
+/* lessons of the stage's level cleared before (path record), other than this stage's own */
+function syEarlier(st){
+  const s = st.sty, code = LANG_CODE[st.target], list = (COURSE[code] || {})[s.lv] || [], done = syPathDone(code, s.lv);
+  return list.map((l, i) => i).filter(i => done.has(list[i].t) && !s.idxs.includes(i));
+}
 const syGames = st => gamesFor({mode:2, target:st.target, native:st.native, level:st.level}).filter(g => !SY_SKIP.has(g));
 
 /* ---------- engine hooks ---------- */
@@ -23434,10 +24008,19 @@ makePlanCore = wrap("makePlanCore", "story", makePlanCore, orig => function(st, 
   if(st.status !== "playing" || !st.sty) return null;
   const s = st.sty, games = syGames(st), avoid = games.filter(x => x !== st.lastGame), pool = avoid.length ? avoid : games;
   let game = pool[Math.floor(rolls.g * pool.length)];
-  // a new lesson starts gently: what it means first, then picking the right sentence
-  if(s.kind === "l" && s.asked < 2){ const easy = ["Meaning Match", "Quick Pick"][s.asked]; if(games.includes(easy)) game = easy; }
+  // a new lesson starts gently with two of the easy tap games (3.2: which two, and in what order, varies)
+  if(s.kind === "l" && s.asked < 2){
+    const easy = SY_EASY.filter(g => games.includes(g) && g !== st.lastGame);
+    if(easy.length) game = easy[Math.floor(((rolls.g * 17) % 1) * easy.length)];
+  }
   const redo = (s.redo || []).filter(i => !(exclude && exclude.idx === i));
   if(redo.length && s.asked >= 2 && (rolls.r < 0.4 || s.rounds - s.asked <= redo.length)) return {kind:"sty", idx:redo[Math.floor(rolls.s * redo.length)], game, redo:true};
+  // 3.2: a lesson stage now and then calls back an earlier lesson of the level (up to 2 per stage), so old
+  // material keeps coming back in a new mix instead of each stage being the same closed set
+  if(s.kind === "l" && s.asked >= 3 && (s.back || 0) < 2 && s.rounds - s.asked > 1 && ((rolls.r * 41) % 1) < 0.3){
+    const prev = syEarlier(st);
+    if(prev.length) return {kind:"sty", idx:prev[Math.floor(((rolls.s * 23) % 1) * prev.length)], game, back:true};
+  }
   const n = i => s.per[i] || 0, low = Math.min(...s.idxs.map(n)), least = s.idxs.filter(i => n(i) === low);
   return {kind:"sty", idx:least[Math.floor(rolls.s * least.length)], game};
 });
@@ -23449,7 +24032,7 @@ generate = wrap("generate", "story", generate, orig => function(st, plan){
   let res = orig(m, {kind:"syllabus", idx, game:plan.game, boss:false});
   const others = shuffle(syGames(st).filter(g => g !== plan.game));
   for(let k = 0; k < others.length && res && res.challenge && SY_SKIP.has(res.challenge.game); k++) res = orig(m, {kind:"syllabus", idx, game:others[k], boss:false});
-  if(res && res.lesson) res.lesson = Object.assign({}, res.lesson, {title:"🗺️ " + t("sy_stage", {n:st.sty.n}) + " · " + (res.lesson.title || "")});
+  if(res && res.lesson) res.lesson = Object.assign({}, res.lesson, {title:(plan.back ? "🔁 " + t("sy_back") : "🗺️ " + t("sy_stage", {n:st.sty.n})) + " · " + (res.lesson.title || "")});
   return res;
 });
 applyResult = wrap("applyResult", "story", applyResult, orig => function(st, correct, plan){
@@ -23458,13 +24041,14 @@ applyResult = wrap("applyResult", "story", applyResult, orig => function(st, cor
   const s = st.sty;
   if(!s || st.status !== "playing") return;
   s.asked++;
-  if(plan && plan.kind === "sty") s.per[plan.idx] = (s.per[plan.idx] || 0) + 1;
+  if(plan && plan.kind === "sty" && !plan.back) s.per[plan.idx] = (s.per[plan.idx] || 0) + 1;
+  if(plan && plan.back) s.back = (s.back || 0) + 1;
   const live = st === S && !(typeof TP !== "undefined" && TP.on);
   // grammar lessons feed Grammar Gym's mastery marks like Practice does
   if(live && plan && plan.kind === "sty") try{ const L = COURSE[LANG_CODE[st.target]][s.lv] || [], c = L[plan.idx]; if(c && (c.k || "g") === "g") gymRecord(st.target, s.lv, c.t, correct); }catch(e){}
   if(correct){ s.right++; if(plan && plan.redo) s.redo = s.redo.filter(i => i !== plan.idx); }
   else {
-    if(plan && plan.kind === "sty" && !s.redo.includes(plan.idx)) s.redo.push(plan.idx);
+    if(plan && plan.kind === "sty" && !plan.back && !s.redo.includes(plan.idx)) s.redo.push(plan.idx);
     st.hp--;
     if(st.hp <= 0){ st.status = "gameover"; return; }
   }
@@ -23774,24 +24358,24 @@ Object.assign(I18N.es, {
   n_wkt:"📊 Tu semana en resumen", n_wkb:"{d} días de práctica y {c} respuestas correctas. ¡Sigue así!", n_wkb0:"Esta semana no practicaste. ¡Empieza de nuevo mañana!",
 });
 Object.assign(I18N.en, {
-  m1d:"Master a full CEFR level: grammar, everyday topics and real-life communication, with spaced review. Then climb to the next level.",
+  m1d:"Drill a whole CEFR level in a mixed, different order every run: grammar, topics and communication, with spaced review. No lessons, just practice (learn them in Story Mode).",
   m2d:"Stay on one CEFR level and keep practising all of it: grammar, topics and communication.",
   evLvlT:"You mastered all of {prev}. The next level starts now.",
   strand_g:"Grammar", strand_t:"Topics and vocabulary", strand_f:"Communication",
-  cefrMastery:"{lvl} mastery: {p}%", cefrHow:"Each lesson is taught once, then you must recall it correctly twice in later rounds. ●●● = mastered.",
+  cefrMastery:"{lvl} mastery: {p}%", cefrHow:"Each lesson comes up once, then you must recall it correctly twice in later rounds. ●●● = mastered. Lessons cleared in Story Mode come first.",
   dotsTip:"Taught · recalled once · mastered", mixT:"Mixed review", mixB:"A quick drill from another part of this level.",
-  mix_7:"verb forms", mix_8:"tricky pairs", mix_4:"numbers", mixIn:"Every few rounds, a mixed drill: {x}.",
+  mix_7:"verb forms", mix_8:"tricky pairs", mix_4:"numbers", mixIn:"Now and then, a mixed drill: {x}.",
   m3d:"Survive every CEFR level from A1 to B2 on 3 hearts: grammar, topics, communication, verbs, tricky pairs and numbers. No hints, strict accents. Every miss costs a heart.",
   fell:"You fell at {lvl} with {n} lessons cleared.", cefrCleared:"{lvl}: {d}/{n} lessons cleared ({p}%)", cefrSurv:"One correct answer clears a lesson. Mixed drills cost a heart too if you miss.",
 });
 Object.assign(I18N.es, {
-  m1d:"Domina un nivel completo del MCER: gramática, temas cotidianos y comunicación real, con repaso espaciado. Luego sube al siguiente nivel.",
+  m1d:"Practica un nivel entero del MCER en un orden distinto cada vez: gramática, temas y comunicación, con repaso espaciado. Sin lecciones, solo práctica (se aprenden en el modo historia).",
   m2d:"Quédate en un nivel del MCER y practícalo entero: gramática, temas y comunicación.",
   evLvlT:"Dominaste todo el {prev}. Empieza el siguiente nivel.",
   strand_g:"Gramática", strand_t:"Temas y vocabulario", strand_f:"Comunicación",
-  cefrMastery:"Dominio del {lvl}: {p}%", cefrHow:"Cada lección se enseña una vez y luego debes recordarla bien dos veces en rondas posteriores. ●●● = dominada.",
+  cefrMastery:"Dominio del {lvl}: {p}%", cefrHow:"Cada lección sale una vez y luego debes recordarla bien dos veces en rondas posteriores. ●●● = dominada. Primero salen las lecciones superadas en el modo historia.",
   dotsTip:"Enseñada · recordada una vez · dominada", mixT:"Repaso mixto", mixB:"Un ejercicio rápido de otra parte de este nivel.",
-  mix_7:"formas verbales", mix_8:"pares engañosos", mix_4:"números", mixIn:"Cada pocas rondas, un ejercicio mixto: {x}.",
+  mix_7:"formas verbales", mix_8:"pares engañosos", mix_4:"números", mixIn:"De vez en cuando, un ejercicio mixto: {x}.",
   m3d:"Sobrevive a todos los niveles del MCER, de A1 a B2, con 3 corazones: gramática, temas, comunicación, verbos, pares engañosos y números. Sin pistas y con tildes estrictas. Cada error cuesta un corazón.",
   fell:"Caíste en {lvl} con {n} lecciones superadas.", cefrCleared:"{lvl}: {d}/{n} lecciones superadas ({p}%)", cefrSurv:"Una respuesta correcta supera una lección. Los ejercicios mixtos también cuestan un corazón si fallas.",
 });

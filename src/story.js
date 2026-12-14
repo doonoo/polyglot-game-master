@@ -2,7 +2,9 @@
    The lesson path as its own mode (Emmanuel: the path card and its long sheet were "too much on one page",
    and its nodes had nothing of their own; they only sent you to Practice).
    A level's lessons, in path order (cefrOrder), are stages; every 6 lessons end with a Unit review stage.
-   A lesson stage = 8 rounds on that lesson only (two easy tap rounds first, then the usual mini-games),
+   A lesson stage = 8 rounds on that lesson (3.2: a 📖 Read & listen first card from input.js before round 1;
+   two easy tap rounds first, picked from SY_EASY; from round 4 up to 2 "Callback" rounds (plan.back) from
+   lessons of the level cleared before; then the usual mini-games),
    a unit review = 10 rounds mixing the unit's lessons. 3 hearts; misses come back later in the stage.
    Clear a stage to unlock the next; stars = hearts left. The menu shows one unit at a time.
    Progress is shared with the old path record: a cleared lesson goes into profile.path["<code>|<lv>"]
@@ -17,7 +19,7 @@ Object.assign(I18N.en, {
   sy_round:"Round {n}/{d}", sy_locked:"Locked", sy_next:"Up next", sy_done:"Cleared",
   sy_count:"{d}/{n} stages cleared", sy_play:"Play stage {n}", sy_how:"Pick a stage, then press Start. 3 hearts per stage; a miss comes back later.",
   sy_winT:"Stage clear!", sy_loseT:"Out of hearts", sy_over:"{t} · {r} of {a} right", sy_nextBtn:"Next: {t} ▶", sy_lvDone:"{lv} complete! On to {n}.",
-  sy_allDone:"Every stage of {lv} cleared. Replay any stage for more stars.", sy_retry:"Try again"
+  sy_back:"Callback", sy_allDone:"Every stage of {lv} cleared. Replay any stage for more stars.", sy_retry:"Try again"
 });
 Object.assign(I18N.es, {
   m16n:"Modo historia", m16d:"Recorre el curso etapa por etapa: una lección por etapa y un repaso al final de cada unidad. Supera una etapa para desbloquear la siguiente.",
@@ -25,7 +27,7 @@ Object.assign(I18N.es, {
   sy_round:"Ronda {n}/{d}", sy_locked:"Bloqueada", sy_next:"La siguiente", sy_done:"Superada",
   sy_count:"{d}/{n} etapas superadas", sy_play:"Jugar etapa {n}", sy_how:"Elige una etapa y pulsa Empezar. 3 corazones por etapa; los fallos vuelven más tarde.",
   sy_winT:"¡Etapa superada!", sy_loseT:"Sin corazones", sy_over:"{t} · {r} de {a} bien", sy_nextBtn:"Siguiente: {t} ▶", sy_lvDone:"¡{lv} completado! Ahora {n}.",
-  sy_allDone:"Todas las etapas de {lv} superadas. Repite cualquiera para ganar más estrellas.", sy_retry:"Reintentar"
+  sy_back:"Repaso rápido", sy_allDone:"Todas las etapas de {lv} superadas. Repite cualquiera para ganar más estrellas.", sy_retry:"Reintentar"
 });
 const SY_HEARTS = 3, SY_UNIT = 6, SY_ROUNDS = {l:8, u:10};
 const SY_SKIP = new Set(["Match Madness", "Odd One Out", "Word Duel"]);
@@ -56,6 +58,12 @@ function syFindStage(code, lv, key){
   const all = syStages(code, lv);
   return all.find(s => s.key === key && s.open) || all.find(s => s.cur) || all[all.length - 1] || null;
 }
+const SY_EASY = ["Meaning Match", "Quick Pick", "Meaning Check", "Right or Wrong"];
+/* lessons of the stage's level cleared before (path record), other than this stage's own */
+function syEarlier(st){
+  const s = st.sty, code = LANG_CODE[st.target], list = (COURSE[code] || {})[s.lv] || [], done = syPathDone(code, s.lv);
+  return list.map((l, i) => i).filter(i => done.has(list[i].t) && !s.idxs.includes(i));
+}
 const syGames = st => gamesFor({mode:2, target:st.target, native:st.native, level:st.level}).filter(g => !SY_SKIP.has(g));
 
 /* ---------- engine hooks ---------- */
@@ -78,10 +86,19 @@ makePlanCore = wrap("makePlanCore", "story", makePlanCore, orig => function(st, 
   if(st.status !== "playing" || !st.sty) return null;
   const s = st.sty, games = syGames(st), avoid = games.filter(x => x !== st.lastGame), pool = avoid.length ? avoid : games;
   let game = pool[Math.floor(rolls.g * pool.length)];
-  // a new lesson starts gently: what it means first, then picking the right sentence
-  if(s.kind === "l" && s.asked < 2){ const easy = ["Meaning Match", "Quick Pick"][s.asked]; if(games.includes(easy)) game = easy; }
+  // a new lesson starts gently with two of the easy tap games (3.2: which two, and in what order, varies)
+  if(s.kind === "l" && s.asked < 2){
+    const easy = SY_EASY.filter(g => games.includes(g) && g !== st.lastGame);
+    if(easy.length) game = easy[Math.floor(((rolls.g * 17) % 1) * easy.length)];
+  }
   const redo = (s.redo || []).filter(i => !(exclude && exclude.idx === i));
   if(redo.length && s.asked >= 2 && (rolls.r < 0.4 || s.rounds - s.asked <= redo.length)) return {kind:"sty", idx:redo[Math.floor(rolls.s * redo.length)], game, redo:true};
+  // 3.2: a lesson stage now and then calls back an earlier lesson of the level (up to 2 per stage), so old
+  // material keeps coming back in a new mix instead of each stage being the same closed set
+  if(s.kind === "l" && s.asked >= 3 && (s.back || 0) < 2 && s.rounds - s.asked > 1 && ((rolls.r * 41) % 1) < 0.3){
+    const prev = syEarlier(st);
+    if(prev.length) return {kind:"sty", idx:prev[Math.floor(((rolls.s * 23) % 1) * prev.length)], game, back:true};
+  }
   const n = i => s.per[i] || 0, low = Math.min(...s.idxs.map(n)), least = s.idxs.filter(i => n(i) === low);
   return {kind:"sty", idx:least[Math.floor(rolls.s * least.length)], game};
 });
@@ -93,7 +110,7 @@ generate = wrap("generate", "story", generate, orig => function(st, plan){
   let res = orig(m, {kind:"syllabus", idx, game:plan.game, boss:false});
   const others = shuffle(syGames(st).filter(g => g !== plan.game));
   for(let k = 0; k < others.length && res && res.challenge && SY_SKIP.has(res.challenge.game); k++) res = orig(m, {kind:"syllabus", idx, game:others[k], boss:false});
-  if(res && res.lesson) res.lesson = Object.assign({}, res.lesson, {title:"🗺️ " + t("sy_stage", {n:st.sty.n}) + " · " + (res.lesson.title || "")});
+  if(res && res.lesson) res.lesson = Object.assign({}, res.lesson, {title:(plan.back ? "🔁 " + t("sy_back") : "🗺️ " + t("sy_stage", {n:st.sty.n})) + " · " + (res.lesson.title || "")});
   return res;
 });
 applyResult = wrap("applyResult", "story", applyResult, orig => function(st, correct, plan){
@@ -102,13 +119,14 @@ applyResult = wrap("applyResult", "story", applyResult, orig => function(st, cor
   const s = st.sty;
   if(!s || st.status !== "playing") return;
   s.asked++;
-  if(plan && plan.kind === "sty") s.per[plan.idx] = (s.per[plan.idx] || 0) + 1;
+  if(plan && plan.kind === "sty" && !plan.back) s.per[plan.idx] = (s.per[plan.idx] || 0) + 1;
+  if(plan && plan.back) s.back = (s.back || 0) + 1;
   const live = st === S && !(typeof TP !== "undefined" && TP.on);
   // grammar lessons feed Grammar Gym's mastery marks like Practice does
   if(live && plan && plan.kind === "sty") try{ const L = COURSE[LANG_CODE[st.target]][s.lv] || [], c = L[plan.idx]; if(c && (c.k || "g") === "g") gymRecord(st.target, s.lv, c.t, correct); }catch(e){}
   if(correct){ s.right++; if(plan && plan.redo) s.redo = s.redo.filter(i => i !== plan.idx); }
   else {
-    if(plan && plan.kind === "sty" && !s.redo.includes(plan.idx)) s.redo.push(plan.idx);
+    if(plan && plan.kind === "sty" && !plan.back && !s.redo.includes(plan.idx)) s.redo.push(plan.idx);
     st.hp--;
     if(st.hp <= 0){ st.status = "gameover"; return; }
   }

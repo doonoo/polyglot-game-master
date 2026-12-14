@@ -106,13 +106,14 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
       seen.push(ch && ch.game);
       const c = $("gdCoach");
       if(!c || !c.textContent.includes((i + 1) + " of 3")) fail(course, "coach step", i + 1, c && c.textContent);
-      if(i === 0 && (!$("gdTop") || !$("gdTop").querySelector("button"))) fail(course, "first turn should say where the question is, with a jump button");
-      if(i === 0) $("gdTop").querySelector("button").click();
+      // 3.2: Practice has no lesson card, so there is no "your question is below" note to show
+      if(i === 0 && $("gdTop")) fail(course, "Practice has no rule card, so no jump note");
+      if(!$("lessonCard").hidden) fail(course, "Practice should not show a lesson card (3.2)");
       $("giveUpBtn").click(); await wait(150);
     }
     if(seen[0] !== "Meaning Match" || seen[1] !== "Quick Pick") fail(course, "guided games", seen);
     const end = $("gdCoach");
-    if(!end || !/every lesson works/.test(end.textContent)) fail(course, "guide should end with how lessons work", end && end.textContent);
+    if(!end || !/Practice works/.test(end.textContent)) fail(course, "guide should end with how lessons work", end && end.textContent);
     if(w.localStorage.getItem("pgm-guided") !== "done") fail(course, "guide flag not saved");
     if(w.__focus.gdLive(P.S)) fail(course, "guide should be over");
   }

@@ -7,6 +7,9 @@ let fails = 0; const fail = (...a) => { fails++; if(fails < 60) console.log("FAI
 const errs = [];
 const dom = new JSDOM(html, {runScripts:"dangerously", pretendToBeVisual:true, url:"https://example.test/", beforeParse(w){ w.__PGM_TEST = true; w.matchMedia = () => ({matches:false, addEventListener(){}, removeEventListener(){}}); w.scrollTo = () => {}; w.HTMLElement.prototype.scrollIntoView = function(){}; w.HTMLCanvasElement.prototype.getContext = () => new Proxy({}, {get:(o,k) => () => ({addColorStop(){}})}); w.addEventListener("error", e => errs.push(e.message + " " + (e.error && e.error.stack || "").split("\n").slice(0,3).join(" | "))); }});
 const w = dom.window, d = w.document, $ = id => d.getElementById(id), P = w.__pgm;
+let backs = 0;
+const CODE = {Spanish:"es", English:"en", French:"fr", Portuguese:"pt", "Mandarin Chinese":"zh", Arabic:"ar"};
+const syDone = S => new Set(P.profile.path[CODE[S.target] + "|" + S.sty.lv] || []);
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 function answer(right){
@@ -22,8 +25,10 @@ function play(target, rightFn, max){
   while(P.S.status === "playing" && n < (max || 30)){
     const S = P.S, pl = S.current && S.current.plan, ch = S.current && S.current.challenge;
     if(!pl || pl.kind !== "sty"){ fail(target, "plan kind", pl && pl.kind); break; }
-    if(!S.sty.idxs.includes(pl.idx)) fail(target, "round outside the stage", pl.idx, S.sty.idxs.join(","));
+    if(!S.sty.idxs.includes(pl.idx) && !pl.back) fail(target, "round outside the stage", pl.idx, S.sty.idxs.join(","));
+    if(pl.back){ backs++; if(S.sty.kind !== "l" || !syDone(S).has(P.COURSE[CODE[S.target]][S.sty.lv][pl.idx].t)) fail(target, "callback round from a lesson not cleared", pl.idx); }
     if(/undefined|NaN/.test(String(ch.target) + ch.answerKey)) fail(target, "undefined in challenge", ch.game);
+    if($("lessonCard").hidden || !$("lessonCard").textContent.trim()) fail(target, "Story Mode round without its lesson card (it teaches; 3.2)", ch.game);
     const right = rightFn(n), a0 = S.stats.answered;
     const ok = answer(right);
     if(P.S.stats.answered !== a0 + 1){ fail(target, "turn did not advance", ch.game); break; }
@@ -71,7 +76,7 @@ const pick = m => d.querySelector(`#modes [data-mode="${m}"]`).click();
     const first = P.S.sty;
     if(first.n !== 1 || first.kind !== "l") fail(target, "did not start at stage 1", first.n);
     const g0 = P.S.current.challenge.game;
-    if(!["Meaning Match", "Quick Pick"].includes(g0)) fail(target, "stage did not open with an easy tap round", g0);
+    if(!["Meaning Match", "Quick Pick", "Meaning Check", "Right or Wrong"].includes(g0)) fail(target, "stage did not open with an easy tap round", g0);
     const turns = play(target, n => n !== 3);
     if(turns !== 8) fail(target, "lesson stage length", turns);
     if(P.S.status !== "conquered") fail(target, "stage not cleared", P.S.status);
@@ -116,6 +121,7 @@ const pick = m => d.querySelector(`#modes [data-mode="${m}"]`).click();
   play("mc", () => true);
   if(P.S.status !== "conquered") fail("mc stage", P.S.status);
   if(errs.length) fail("errors", errs.splice(0).join(" // "));
-  console.log(fails ? `test38: ${fails} failures` : "test38: Story Mode OK");
+  if(!backs) fail("no Callback rounds from earlier lessons in any lesson stage (3.2)");
+  console.log(fails ? `test38: ${fails} failures` : "test38: Story Mode OK (" + backs + " callback rounds)");
   process.exit(fails ? 1 : 0);
 })();

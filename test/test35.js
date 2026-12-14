@@ -1,4 +1,4 @@
-/* 2.33 Input first: the 📖 Read & listen first card on new Practice lessons and 👂 Listen & Pick review rounds,
+/* 2.33 Input first: the 📖 Read & listen first card (3.2: Story Mode lesson stages only, never Practice) and 👂 Listen & Pick review rounds,
    in every course and level. The reading never contains the turn's answer, its meaning check works, and
    Listen & Pick hides the sentence until 👁 Show the text, while the round is still answered the normal way. */
 const fs = require("fs"), path = require("path"); const { JSDOM } = require("jsdom");
@@ -30,30 +30,8 @@ function answer(right){
       if(!P.S || P.S.mode !== 1){ fail(target, lv, "did not start"); continue; }
       for(let turn = 0; turn < 30 && P.S.status === "playing"; turn++){
         const c = P.S.current, ch = c && c.challenge; if(!ch) break;
-        const card = $("inRead");
-        if(c.plan && c.plan.kind === "syllabus" && !c.plan.boss){
-          const lines = I.inLines();
-          if(lines && !card) fail(target, lv, "new lesson without the reading card", c.plan.idx);
-          if(card){
-            reads++;
-            const ls = [...card.querySelectorAll(".inl")];
-            if(ls.length < 3 || ls.length > 5) fail(target, lv, "reading should have 3-5 lines", ls.length);
-            const bad = new Set([ch.mean, ch.target, ch.answerKey].concat(P.variantsOf(ch)).map(key).filter(Boolean));
-            ls.forEach(b => { const tg = key(b.querySelector("b").textContent.replace(/\s+/g, "")), tg2 = key(b.querySelector("b").textContent), m = key(b.querySelector(".m").textContent);
-              if(bad.has(tg2) || bad.has(m) || (target === "Mandarin Chinese" && [...bad].some(x => x.replace(/ /g, "") === tg))) fail(target, lv, "reading gives the answer away", tg2, "|", ch.target); });
-            if(card.nextElementSibling !== $("lessonCard") && card.nextElementSibling !== $("challengeCard")) fail(target, lv, "reading should sit right above the lesson");
-            if(ls[0].classList.contains("open")) fail("meanings should start hidden");
-            ls[0].click(); if(!card.querySelector(".inl").classList.contains("open")) fail("tapping a line should show its meaning");
-            const opts = [...card.querySelectorAll(".inq .opts button")];
-            if(opts.length !== ls.length) fail("meaning check options");
-            opts[turn % opts.length].click(); checks++;
-            const v = $("inRead").querySelector(".inv");
-            if(!v || !v.textContent) fail("meaning check should give a verdict");
-            if(!$("inRead").querySelector(".inq .opts button.ok")) fail("meaning check should mark the right line");
-            $("inRead").querySelector(".ingo").click();
-            if(!$("inRead").classList.contains("inmini")) fail("Got it should fold the reading");
-          }
-        } else if(card) fail(target, lv, "reading card on a non-new turn", c.plan && c.plan.kind);
+        if($("inRead")) fail(target, lv, "Practice should have no reading card (3.2)");
+        if(!$("lessonCard").hidden && !(c.plan && c.plan.boss)) fail(target, lv, "Practice should have no lesson card (3.2)", c.plan && c.plan.kind);
         if(I.liLive()){
           lis++;
           const el = $("chTarget");
@@ -66,14 +44,49 @@ function answer(right){
         if(P.S.status === "playing" && $("nextBtn") && !$("nextBtn").hidden) $("nextBtn").click();
       }
       try{ $("menuBtn").click(); }catch(e){}
+      // Story Mode: the reading comes before the first round of a lesson stage, and only then
+      P.profile.path = {}; P.profile.sty = {};
+      w.__pickMode(16); P.setup.level = lv; w.__story.setPick("");
+      $("startBtn").click();
+      if(!P.S || P.S.mode !== 16){ fail(target, lv, "Story did not start"); continue; }
+      for(let turn = 0; turn < 8 && P.S.status === "playing"; turn++){
+        const c = P.S.current, ch = c && c.challenge; if(!ch) break;
+        const card = $("inRead");
+        if(turn === 0){
+          const lines = I.inLines();
+          if(lines && !card) fail(target, lv, "Story lesson stage without the reading card");
+          if(card){
+            reads++;
+            const ls = [...card.querySelectorAll(".inl")];
+            if(ls.length < 3 || ls.length > 5) fail(target, lv, "reading should have 3-5 lines", ls.length);
+            const bad = new Set([ch.mean, ch.target, ch.answerKey].concat(P.variantsOf(ch)).map(key).filter(Boolean));
+            ls.forEach(b => { const tg = key(b.querySelector("b").textContent.replace(/\s+/g, "")), tg2 = key(b.querySelector("b").textContent), m = key(b.querySelector(".m").textContent);
+              if(bad.has(tg2) || bad.has(m) || (target === "Mandarin Chinese" && [...bad].some(x => x.replace(/ /g, "") === tg))) fail(target, lv, "reading gives the answer away", tg2, "|", ch.target); });
+            if(card.nextElementSibling !== $("lessonCard") && card.nextElementSibling !== $("challengeCard")) fail(target, lv, "reading should sit right above the lesson");
+            if(ls[0].classList.contains("open")) fail("meanings should start hidden");
+            ls[0].click(); if(!card.querySelector(".inl").classList.contains("open")) fail("tapping a line should show its meaning");
+            const opts = [...card.querySelectorAll(".inq .opts button")];
+            if(opts.length !== ls.length) fail("meaning check options");
+            opts[lv.charCodeAt(1) % opts.length].click(); checks++;
+            const v = $("inRead").querySelector(".inv");
+            if(!v || !v.textContent) fail("meaning check should give a verdict");
+            if(!$("inRead").querySelector(".inq .opts button.ok")) fail("meaning check should mark the right line");
+            $("inRead").querySelector(".ingo").click();
+            if(!$("inRead").classList.contains("inmini")) fail("Got it should fold the reading");
+          }
+        } else if(card) fail(target, lv, "reading card after the first round", turn);
+        answer(true);
+        if(P.S.status === "playing" && $("nextBtn") && !$("nextBtn").hidden) $("nextBtn").click();
+      }
+      try{ $("menuBtn").click(); }catch(e){}
     }
   }
-  if(reads < 40) fail("too few readings seen", reads);
+  if(reads < 20) fail("too few readings seen", reads);
   if(lis < 5) fail("too few Listen & Pick rounds", lis);
   // switches
   I.setOn(false, false);
   P.setup.target = "Spanish"; P.setup.native = "English"; $("targetSel").value = "Spanish"; P.setup.level = "A1";
-  w.__pickMode(1); $("startBtn").click();
+  P.profile.path = {}; w.__pickMode(16); w.__story.setPick(""); $("startBtn").click();
   if($("inRead")) fail("reading should be off when switched off");
   I.setOn(true, true);
   if(errs.length) fail("errors", errs.slice(0, 5).join(" // "));
