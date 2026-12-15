@@ -4,7 +4,10 @@
    language, and you type it (or tap it in multiple choice; Mandarin / Arabic typing gets word tiles).
    A wrong reply costs a heart, the right version joins the chat and the talk goes on.
    A run plays two of the level's scenes (3.3: picked by dlgRunOrder, least recently played first; it used to be
-   all of them in order); finish them to win. 5 hearts. Two players works as usual. */
+   all of them in order); finish them to win. 5 hearts. Two players works as usual.
+   3.4 (Emmanuel: "make it robust"): scenes are checked when the app loads (a broken one is dropped with a console
+   warning instead of breaking a run), saved runs that name a scene that no longer exists are repaired, and a
+   reply you miss comes back for a second try at the end of its scene (🔁, it can still cost a heart). */
 MODES.push({id:12, name:"Dialogues", ico:"💬", color:"#B9E8A0", desc:"Real conversations: answer each line to keep the talk going."});
 if(typeof XL_MODES !== "undefined" && !XL_MODES.includes(12)) XL_MODES.push(12);
 GAME_ICO["Dialogue"] = "💬";
@@ -12,7 +15,8 @@ Object.assign(I18N.en, {
   m12n:"Dialogues", m12d:"Real conversations: a café, a hotel, a job interview… Answer each line to keep the talk going.",
   "game.Dialogue":"Dialogue", dTask:"Your turn. Say it in {l}:", dScene:"Scene {n}/{d}", dLv:"Level",
   dWinT:"Conversation complete!", dLoseT:"Out of hearts", dOver:"Scenes finished: {n} of {d} · replies right: {r} of {a}",
-  dHow:"Each scene is a short conversation. Read what the other person says, then answer in the language you're learning: the line under the chat tells you what to say. Tap a bubble to hear it. 5 hearts.",
+  dHow:"Each scene is a short conversation. Read what the other person says, then answer in the language you're learning: the line under the chat tells you what to say. Tap a bubble to hear it. A reply you miss comes back for a second try at the end of the scene. 5 hearts.",
+  dAgain:"Second try",
   dMeaning:"Show meaning", dYou:"You", dAll:"Mixed scenes",
   dBuild:"Build It", dTaskT:"Your turn. Build your reply in {l} from the tiles (watch out for traps):", dTaskG:"Your turn. Fill the gap in your reply. You mean: “{m}”"
 });
@@ -20,12 +24,48 @@ Object.assign(I18N.es, {
   m12n:"Diálogos", m12d:"Conversaciones reales: una cafetería, un hotel, una entrevista… Responde cada frase para seguir la charla.",
   "game.Dialogue":"Diálogo", dTask:"Te toca. Dilo en {l}:", dScene:"Escena {n}/{d}", dLv:"Nivel",
   dWinT:"¡Conversación completa!", dLoseT:"Sin corazones", dOver:"Escenas terminadas: {n} de {d} · respuestas correctas: {r} de {a}",
-  dHow:"Cada escena es una conversación corta. Lee lo que dice la otra persona y responde en el idioma que aprendes: la línea bajo el chat te dice qué decir. Toca una burbuja para oírla. 5 corazones.",
+  dHow:"Cada escena es una conversación corta. Lee lo que dice la otra persona y responde en el idioma que aprendes: la línea bajo el chat te dice qué decir. Toca una burbuja para oírla. Una respuesta que falles vuelve como segundo intento al final de la escena. 5 corazones.",
+  dAgain:"Segundo intento",
   dMeaning:"Ver significado", dYou:"Tú", dAll:"Escenas variadas"
 ,
   dBuild:"Constrúyelo", dTaskT:"Te toca. Arma tu respuesta en {l} con las fichas (¡cuidado con las trampas!):", dTaskG:"Te toca. Rellena el hueco de tu respuesta. Quieres decir: “{m}”"
 });
 const DLG_HEARTS = 5;
+/* 3.4: check every scene once at load. A scene with a missing language, lines that don't alternate them / you,
+   a reply without a planted mistake or a duplicate id is dropped (console warning) so it can never break a run;
+   a reading (zr / an) whose word count doesn't match its Chinese / Arabic reply is cleared rather than shown wrong. */
+const DLG_CODES = ["en", "es", "fr", "pt", "zh", "ar"], DLG_LVS = ["A1", "A2", "B1", "B2"];
+function dlgProblems(sc){
+  const p = [];
+  if(!sc || typeof sc !== "object") return ["not a scene"];
+  if(!sc.id || typeof sc.id !== "string") p.push("no id");
+  if(!DLG_LVS.includes(sc.lv)) p.push("bad level " + sc.lv);
+  if(!sc.t || !sc.t.en) p.push("no title");
+  if(!Array.isArray(sc.lines) || sc.lines.length < 2) return p.concat("no lines");
+  sc.lines.forEach((l, i) => {
+    if(!l || l.w !== (i % 2 ? "y" : "n")) p.push("line " + i + " should be " + (i % 2 ? "y" : "n"));
+    else for(const c of DLG_CODES){
+      if(typeof l[c] !== "string" || !l[c].trim()) p.push("line " + i + " no " + c);
+      if(l.w === "y" && (!l.x || typeof l.x[c] !== "string" || !l.x[c].trim())) p.push("line " + i + " no mistake " + c);
+    }
+  });
+  if(sc.lines[sc.lines.length - 1].w !== "y") p.push("should end on a reply");
+  return p;
+}
+(() => {
+  const ids = new Set();
+  for(let i = DLG.length - 1; i >= 0; i--){
+    const sc = DLG[i], p = dlgProblems(sc);
+    if(!p.length && ids.has(sc.id)) p.push("duplicate id");
+    if(p.length){ try{ console.warn("Dialogues: dropped scene", sc && sc.id, p.join("; ")); }catch(e){} DLG.splice(i, 1); continue; }
+    ids.add(sc.id);
+  }
+  for(const sc of DLG) for(const l of sc.lines) if(l.w === "y") for(const [c, k] of [["zh", "zr"], ["ar", "an"]]){
+    if(!l[k]) continue;
+    const n = canon(l[c]).split(" ").filter(Boolean).length, r = String(l[k]).split(" ").filter(Boolean).length;
+    if(n !== r){ try{ console.warn("Dialogues:", sc.id, c, "reading has", r, "entries for", n, "words"); }catch(e){} l[k] = ""; }
+  }
+})();
 /* 2.32: play one scene on its own (menu chips under the level picker; "" = every scene of the level) */
 let dlgPick = "";
 try{ dlgPick = localStorage.getItem("pgm-dlgsc") || ""; }catch(e){}
@@ -34,7 +74,10 @@ const dlgYs = sc => sc.lines.map((l, i) => l.w === "y" ? i : -1).filter(i => i >
 const dlgTx = (l, code) => canon(String(l[code] || ""));
 const dlgRom = (l, code) => (code === "zh" ? l.zr : code === "ar" ? l.an : "") || "";
 const dlgUi = () => (typeof UI !== "undefined" && UI && UI.code === "es") ? "es" : "en";
-function dlgScenes(lv){ const s = DLG.filter(d => d.lv === lv); return s.length ? s : DLG.filter(d => d.lv === "A1"); }
+function dlgScenes(lv){
+  const s = DLG.filter(d => d.lv === lv); if(s.length) return s;
+  const a1 = DLG.filter(d => d.lv === "A1"); return a1.length ? a1 : DLG.slice();
+}
 const dlgFind = id => DLG.find(d => d.id === id);
 /* 3.3: a run plays DLG_RUN of the level's scenes, the least recently played first (ties at random), in a random
    order, so runs differ (Emmanuel: "the game modes need variation in everything happening"; a run used to be
@@ -72,7 +115,7 @@ freshState = wrap("freshState", "dialog", freshState, orig => function(o){
     // when a two-player game ends, so a solo run never copies an old duel)
     const mate = typeof TP !== "undefined" && TP && TP.on && Array.isArray(TP.states) ?
       TP.states.find(x => x && x.mode === 12 && x.level === st.level && x.dlg && Array.isArray(x.dlg.order) && x.dlg.order.length) : null;
-    st.dlg = {order:pk && pk.lv === st.level ? dlgStamp([pk.id]) : mate ? mate.dlg.order.slice() : dlgRunOrder(st.level), si:0, ti:0, right:0, asked:0};
+    st.dlg = {order:pk && pk.lv === st.level ? dlgStamp([pk.id]) : mate ? mate.dlg.order.slice() : dlgRunOrder(st.level), si:0, ti:0, right:0, asked:0, miss:[], rq:[]};
     st.syllabus = [t("m12n")]; st.done = [false];
   }
   return st;
@@ -80,20 +123,43 @@ freshState = wrap("freshState", "dialog", freshState, orig => function(o){
 makePlanCore = wrap("makePlanCore", "dialog", makePlanCore, orig => function(st, rolls, exclude){
   if(st.mode !== 12) return orig(st, rolls, exclude);
   if(st.status !== "playing" || !st.dlg) return null;
-  const d = st.dlg;
-  return {kind:"dlg", sid:d.order[Math.min(d.si, d.order.length - 1)], ti:d.ti};
+  const d = dlgRepair(st);
+  if(d.rq.length) return {kind:"dlg", sid:d.order[d.si], ti:d.rq[0], again:true};
+  return {kind:"dlg", sid:d.order[d.si], ti:d.ti};
 });
+/* 3.4: a run saved by an older version (no miss / rq lists) or one that names a scene that's gone (renamed or
+   dropped by the load check) is put right before it's played. Deterministic (no dice), because makePlan runs
+   twice a turn, on a preview copy and on S, and both must agree. */
+function dlgRepair(st){
+  const d = st.dlg, num = (v, hi) => Math.max(0, Math.min(hi, Number.isFinite(+v) ? Math.floor(+v) : 0));
+  const known = (Array.isArray(d.order) ? d.order : []).filter(id => dlgFind(id));
+  if(!known.length){
+    d.order = dlgScenes(st.level).slice(0, DLG_RUN).map(s => s.id);
+    d.si = 0; d.ti = 0; d.miss = []; d.rq = [];
+  } else if(known.length !== d.order.length){
+    const cur = d.order[num(d.si, d.order.length - 1)];
+    d.order = known; d.si = Math.max(0, known.indexOf(cur));
+    if(!dlgFind(cur)){ d.ti = 0; d.miss = []; d.rq = []; }
+  }
+  d.si = num(d.si, d.order.length - 1);
+  const n = dlgYs(dlgFind(d.order[d.si])).length;
+  d.ti = num(d.ti, n - 1);
+  d.miss = (Array.isArray(d.miss) ? d.miss : []).filter(i => Number.isInteger(i) && i >= 0 && i < n);
+  d.rq = (Array.isArray(d.rq) ? d.rq : []).filter(i => Number.isInteger(i) && i >= 0 && i < n);
+  d.right = num(d.right, 1e6); d.asked = num(d.asked, 1e6);
+  return d;
+}
 generate = wrap("generate", "dialog", generate, orig => function(st, plan){
   if(st.mode !== 12 || !plan || plan.kind !== "dlg") return orig(st, plan);
   const code = LANG_CODE[st.target], nat = LANG_CODE[st.native] || "en", ui = dlgUi();
-  const sc = dlgFind(plan.sid) || DLG[0], ys = dlgYs(sc), ti = Math.min(plan.ti, ys.length - 1), y = sc.lines[ys[ti]];
+  const sc = dlgFind(plan.sid) || dlgScenes(st.level)[0], ys = dlgYs(sc), ti = Math.max(0, Math.min(+plan.ti || 0, ys.length - 1)), y = sc.lines[ys[ti]];
   const rom = dlgRom(y, code), ans = dlgTx(y, code);
   const hist = sc.lines.slice(0, ys[ti]).map(l => ({w:l.w, tx:dlgTx(l, code), tr:dlgTx(l, nat), r:dlgRom(l, code)}));
   const L = GMT[nat] || GMT.en, first = ans.split(" ")[0].replace(/^[¿¡]/, "");
   const ch = {game:"Dialogue", mean:dlgTx(y, nat), al:code, k:"s", acc:[String(y[code]) + (rom ? "|" + rom : "")], answerKey:ans, target:dlgTx(y, nat),
     task:t("dTask", {l:langLabel(st.target)}), hint:code === "zh" || code === "ar" ? "" : L.hStart(first, ans.split(" ").length),
     cw:[], why:"", speak:"",
-    dlg:{sid:sc.id, ti, n:ys.length, hist, ico:sc.ico, t:sc.t[ui] || sc.t.en, lv:sc.lv}};
+    dlg:{sid:sc.id, ti, n:ys.length, hist, ico:sc.ico, t:sc.t[ui] || sc.t.en, lv:sc.lv, again:!!plan.again}};
   // wrong options for multiple choice: the planted mistake, then this scene's and the level's other replies
   const others = [];
   for(const s2 of [sc].concat(dlgScenes(sc.lv).filter(s => s !== sc))) for(const i of dlgYs(s2)) if(!(s2 === sc && i === ys[ti])) others.push(dlgTx(s2.lines[i], code));
@@ -105,7 +171,8 @@ generate = wrap("generate", "dialog", generate, orig => function(st, plan){
   else if(roll >= .72 && dlgGap(st, ch, y, code, others)) delete ch.mcx;
   else if(st.mc) try{ mcBuild(st, ch); }catch(e){} else delete ch.mcx;
   ch.dlg.dvar = ch.dvar || "";
-  const lesson = ti === 0 ? {title:sc.ico + " " + (sc.t[ui] || sc.t.en), body:(sc.note && (sc.note[ui] || sc.note.en)) || "", words:[]} : null;
+  if(plan.again) ch.task = "🔁 " + t("dAgain") + ". " + ch.task;
+  const lesson = ti === 0 && !plan.again ? {title:sc.ico + " " + (sc.t[ui] || sc.t.en), body:(sc.note && (sc.note[ui] || sc.note.en)) || "", words:[]} : null;
   return {challenge:ch, lesson, spotlight:null, _k:"dlg|" + sc.id + "|" + ti, plan};
 });
 /* Gap Fill: blank the word the planted mistake gets wrong (else the longest word); the mistake's word and
@@ -152,14 +219,20 @@ tileItems = wrap("tileItems", "dialog", tileItems, orig => function(ch){
 applyResult = wrap("applyResult", "dialog", applyResult, orig => function(st, correct, plan){
   if(st.mode !== 12) return orig(st, correct, plan);
   orig(st, correct, plan && plan.kind === "dlg" ? {kind:"dlg"} : plan);
-  const d = st.dlg;
-  if(!d || st.status !== "playing") return;
+  if(!st.dlg || st.status !== "playing") return;
+  const d = dlgRepair(st), retry = d.rq.length > 0;
   d.asked++;
   if(correct) d.right++;
   else { st.hp--; if(st.hp <= 0){ st.status = "gameover"; return; } }
+  const next = () => { d.si++; d.ti = 0; d.miss = []; d.rq = []; if(d.si >= d.order.length) st.status = "conquered"; };
+  // 3.4: a second try comes once; after it (right or wrong) the talk moves on
+  if(retry){ d.rq.shift(); if(!d.rq.length) next(); return; }
+  if(!correct && !d.miss.includes(d.ti)) d.miss.push(d.ti);
   d.ti++;
-  const sc = dlgFind(d.order[d.si]);
-  if(!sc || d.ti >= dlgYs(sc).length){ d.si++; d.ti = 0; if(d.si >= d.order.length) st.status = "conquered"; }
+  if(d.ti >= dlgYs(dlgFind(d.order[d.si])).length){
+    if(d.miss.length){ d.rq = d.miss.slice(); d.miss = []; d.ti = 0; }
+    else next();
+  }
 });
 progress = wrap("progress", "dialog", progress, orig => function(){
   if(!S || S.mode !== 12 || !S.dlg) return orig();
@@ -185,7 +258,7 @@ function renderDlg(){
   const zh = ch.al === "zh", show = d.lv === "A1" || d.lv === "A2";
   const tx = s => zh && typeof xlSpace === "function" ? xlSpace(s) : s;
   box.hidden = false;
-  box.innerHTML = `<div class="dlg-head"><span aria-hidden="true">${d.ico}</span> <b>${esc(d.t)}</b> <small>${d.ti + 1}/${d.n}</small></div>` +
+  box.innerHTML = `<div class="dlg-head"><span aria-hidden="true">${d.ico}</span> <b>${esc(d.t)}</b> <small>${d.again ? "🔁 " + esc(t("dAgain")) : (d.ti + 1) + "/" + d.n}</small></div>` +
     d.hist.map((l, i) => `<button class="db ${l.w}" data-dlgsay="${i}" dir="auto"><span class="dt">${esc(tx(l.tx))}</span>` +
       (l.r ? `<small class="dr" dir="ltr">${esc(l.r)}</small>` : "") +
       (l.w === "n" ? `<small class="dm${show ? "" : " hide"}" dir="auto">${esc(l.tr)}</small>` : "") + `</button>`).join("");
@@ -249,4 +322,4 @@ renderMenu = wrap("renderMenu", "dialog", renderMenu, orig => function(){
       scs.map(d => `<button type="button" class="chip ${cur === d.id ? "on" : ""}" data-dsc="${esc(d.id)}" aria-pressed="${cur === d.id}">${d.ico} ${esc(d.t[ui] || d.t.en)}</button>`).join("");
   } else { if(how) how.hidden = true; if($("dlgPickRow")) $("dlgPickRow").hidden = true; }
 });
-if(window.__PGM_TEST) window.__dlg = {DLG, dlgYs, dlgTx, dlgScenes, dlgSetPick, dlgRunOrder, DLG_RUN};
+if(window.__PGM_TEST) window.__dlg = {DLG, dlgYs, dlgTx, dlgScenes, dlgSetPick, dlgRunOrder, DLG_RUN, dlgProblems, dlgRepair};

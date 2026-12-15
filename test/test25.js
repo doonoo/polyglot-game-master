@@ -28,7 +28,7 @@ const VAR = {};
   for(const sc of D.DLG){
     if(ids.has(sc.id)) fail("duplicate scene id", sc.id); ids.add(sc.id);
     if(!sc.t.en || !sc.t.es || !sc.note || !sc.note.en || !sc.note.es) fail(sc.id, "title / note in en and es");
-    if(D.dlgYs(sc).length !== 3) fail(sc.id, "should have 3 replies");
+    { const n = D.dlgYs(sc).length; if(n < 3 || n > 4) fail(sc.id, "should have 3 or 4 replies", n); }
     sc.lines.forEach((l, i) => {
       if(l.w !== (i % 2 ? "y" : "n")) fail(sc.id, i, "lines should alternate them / you");
       for(const c of ["en","es","fr","pt","zh","ar"]) if(!l[c]) fail(sc.id, i, "missing", c);
@@ -79,6 +79,7 @@ const VAR = {};
       if(!P.S || P.S.mode !== 12){ fail(L, lv, "did not start"); continue; }
       if(P.S.hp !== 5) fail(L, lv, "hearts", P.S.hp);
       let turns = 0, bubbles = -1, opts = 0;
+      const want = P.S.dlg.order.reduce((a, id) => a + D.dlgYs(D.DLG.find(s => s.id === id)).length, 0);
       while(P.S.status === "playing" && turns < 20){
         const ch = P.S.current.challenge;
         if(!ch.dlg){ fail(L, lv, "round without a dialogue", ch.game); break; }
@@ -100,7 +101,7 @@ const VAR = {};
         turns++;
         if(P.S.status === "playing" && $("nextBtn") && !$("nextBtn").hidden) $("nextBtn").click();
       }
-      if(P.S.status !== "conquered" || turns !== 6) fail(L, lv, mc ? "mc" : "typing", "run should end after 6 replies", P.S.status, turns);
+      if(P.S.status !== "conquered" || turns !== want) fail(L, lv, mc ? "mc" : "typing", "run should end after", want, "replies", P.S.status, turns);
       if(mc && opts < 4) fail(L, lv, "tap rounds rarely used", opts);
       await sleep(5);
       if(!/Conversation complete|Conversación completa/.test($("overTitle").textContent)) fail(L, lv, "win title", $("overTitle").textContent);
@@ -113,6 +114,57 @@ const VAR = {};
   if(P.S.status !== "gameover") fail("five misses should end the run", P.S.status, P.S.hp);
   await sleep(5);
   if(!/Out of hearts|Sin corazones/.test($("overTitle").textContent)) fail("defeat title", $("overTitle").textContent);
+
+  /* ---------- 3.4: load check, save repair, second tries ---------- */
+  for(const sc of D.DLG){ const pr = D.dlgProblems(sc); if(pr.length) fail(sc.id, "load check found problems", pr.join("; ")); }
+  {
+    const bad = JSON.parse(JSON.stringify(D.DLG[0])); bad.id = "zz"; delete bad.lines[1].x.fr; bad.lines[2].w = "y";
+    const pr = D.dlgProblems(bad);
+    if(!pr.some(x => /mistake fr/.test(x)) || !pr.some(x => /line 2/.test(x))) fail("load check should flag a missing mistake and a broken turn order", pr.join("; "));
+    if(!D.dlgProblems({id:"q", lv:"C1", t:{en:"x"}, lines:[]}).length) fail("load check should reject an empty scene");
+  }
+  for(const lv of LV) if(D.DLG.filter(s => s.lv === lv).length < 7) fail(lv, "should have 7 scenes (3.4)");
+  if(D.DLG.filter(s => D.dlgYs(s).length === 4).length < 12) fail("the 3.4 scenes should have four replies");
+  // second try: miss the first reply of the first scene, answer the rest; it comes back once, then the next scene
+  d.querySelector('[data-mcs="0"]').click();
+  startDlg("Spanish", "English", "A1");
+  {
+    const want = P.S.dlg.order.reduce((a, id) => a + D.dlgYs(D.DLG.find(s => s.id === id)).length, 0), first = P.S.dlg.order[0];
+    let turns = 0, again = 0;
+    answer(false); turns++; if($("nextBtn") && !$("nextBtn").hidden) $("nextBtn").click();
+    while(P.S.status === "playing" && turns < 20){
+      const ch = P.S.current.challenge;
+      if(ch.dlg.again){ again++; if(ch.dlg.sid !== first || ch.dlg.ti !== 0) fail("second try should replay the missed reply", ch.dlg.sid, ch.dlg.ti); if(!/🔁/.test(ch.task)) fail("second try task", ch.task); if(!/🔁/.test($("dlgBox").textContent)) fail("second try not shown in the chat head"); }
+      answer(true); turns++;
+      if(P.S.status === "playing" && $("nextBtn") && !$("nextBtn").hidden) $("nextBtn").click();
+    }
+    if(again !== 1) fail("one second try expected", again);
+    if(P.S.status !== "conquered" || turns !== want + 1) fail("run with a second try", P.S.status, turns, want + 1);
+    if(P.S.hp !== 4) fail("a miss should still cost a heart", P.S.hp);
+  }
+  // a missed second try costs a heart and the talk moves on (no third try)
+  startDlg("French", "English", "A2");
+  {
+    answer(false); if($("nextBtn") && !$("nextBtn").hidden) $("nextBtn").click();
+    let guard = 0;
+    while(P.S.status === "playing" && !P.S.current.challenge.dlg.again && guard++ < 10){ answer(true); if($("nextBtn") && !$("nextBtn").hidden) $("nextBtn").click(); }
+    const si = P.S.dlg.si;
+    answer(false); if($("nextBtn") && !$("nextBtn").hidden) $("nextBtn").click();
+    if(P.S.hp !== 3 || P.S.dlg.si !== si + 1 || (P.S.current && P.S.current.challenge.dlg.again)) fail("missed second try should move on", P.S.hp, P.S.dlg.si, si);
+  }
+  // repair: an old save without miss / rq, scene ids that are gone
+  {
+    const st = JSON.parse(JSON.stringify(P.S));
+    st.dlg = {order:["gone", st.dlg.order[1] || st.dlg.order[0]], si:1, ti:9, right:2, asked:3};
+    const r = D.dlgRepair(st);
+    if(r.order.length !== 1 || r.si !== 0 || r.ti > 3 || !Array.isArray(r.miss) || !Array.isArray(r.rq)) fail("repair of a run with a missing scene", JSON.stringify(r));
+    st.dlg = {order:["gone1", "gone2"], si:5, ti:2};
+    const r2 = D.dlgRepair(st);
+    if(!r2.order.length || r2.order.some(id => !D.DLG.some(s => s.id === id && s.lv === st.level)) || r2.si !== 0 || r2.ti !== 0) fail("repair of a run whose scenes are all gone", JSON.stringify(r2));
+    st.dlg = {order:"junk"}; D.dlgRepair(st);
+    if(!Array.isArray(st.dlg.order) || !st.dlg.order.length) fail("repair of a junk order");
+  }
+  if(errs.length) fail("errors in the 3.4 checks", errs.splice(0).join(" // "));
 
   /* ---------- menu ---------- */
   $("restartBtn") && 0;
