@@ -10,7 +10,7 @@ Read this first in any new chat about this project. It is the short version of e
 - Shipped three ways:
   1. **PWA on GitHub Pages**, from `.github/workflows/pages.yml`.
   2. **Android APK**: Capacitor 8, built by `.github/workflows/android.yml` on `v*` tags and attached to the GitHub release. Emmanuel installs and updates it with Obtainium.
-  3. **Claude artifact**: https://claude.ai/artifact/Nrdr6CqmdSXVKztmUvtqhw (id `b0fe1060-a90c-4747-aba4-6b3b067f79ae`).
+  3. **Claude artifact**: https://claude.ai/artifact/NVeWJ17k12j2Wc9X7SQigo since 3.3.0 (the old link https://claude.ai/artifact/Nrdr6CqmdSXVKztmUvtqhw stays on 3.2.0).
 - A Spanish-speaking friend uses it to practice English, so both directions matter.
 
 ## Never do
@@ -183,7 +183,7 @@ Read this first in any new chat about this project. It is the short version of e
    - Re-run on a transient Maven failure: `gh api -X POST .../actions/runs/<id>/rerun`.
 8. Check the APK is signed with the release key. Download it with `gh api -H "Accept: application/octet-stream" repos/doonoo/polyglot-game-master/releases/assets/<asset id>` (`gh release download` uses GraphQL and fails). The v2 signing block's certificate SHA-256 must be `32:17:36:43:A8:8A:0A:FD:9F:6C:13:8E:91:B2:BB:70:29:A8:59:C1:EB:09:CB:8B:79:24:8A:B2:A6:B0:49:C0`.
 9. Republish the artifact: `python3 tools/webcopy.py www/index.html /home/claude/artifact/index.html` (drops the manifest link, theme and app-capable metas, icon links, `native-tts.js` and the service-worker script; swaps `fonts/fonts.css` for the Google Fonts links), then the Artifact tool's publish with `url` = the artifact link above and `file_path` = that copy (keep it under `/home/claude`).
-   - The Artifact tool only republishes once the session has viewed the live version, and a session that didn't publish it must Read every line of the live page for that (2.2 MB, ~24k lines): it doesn't fit. 3.3.0 could not be republished for that reason, so the artifact stayed on 3.2.0. `webcopy.py` of a release's build reproduces its published page byte for byte (checked on 3.2.0), so a publish never loses anything. Ask Emmanuel before moving to a new artifact link.
+   - The Artifact tool only republishes once the session has viewed the live version, and a session that didn't publish it must Read every line of the live page for that (2.2 MB, ~24k lines): it doesn't fit. 3.3.0 could not be republished to the old link for that reason, so with Emmanuel's OK it went to a new artifact (the link above); a later release from another chat hits the same limit, so ask him before starting yet another link. `webcopy.py` of a release's build reproduces its published page byte for byte (checked on 3.2.0), so a publish never loses anything.
 
 ## History
 | Version | Change |
