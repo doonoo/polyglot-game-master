@@ -2,7 +2,7 @@
 deep("en", "A1", {
 "Saludos y despedidas":[
  ["¡Buenas tardes!","Good afternoon!","afternoon","Good afternoons!"],
- ["¡Buenas noches! (al despedirse)","Good night!","night","Good nights!"],
+ ["¡Buenas noches, hasta mañana!","Good night, see you tomorrow!","night","Good nights, see you tomorrow!"],
  ["¿Cómo estás?","How are you?","How","How you are?"],
  ["Estoy bien, gracias.","I am fine, thank you.|I am fine, thanks.|I am good, thanks.","fine","I fine, thank you."],
  ["Encantado de conocerte.|Encantada de conocerte.","Nice to meet you.|Pleased to meet you.","meet","Nice to meeting you."],
@@ -145,16 +145,16 @@ deep("en", "A1", {
  ["Les gustan los perros.","They like dogs.","dogs","They likes dogs."]
 ],
 "Posesivos: my, your, his, her":[
- ["Su coche es rojo (de él).|Su carro es rojo (de él).","His car is red.","His","Her car is red."],
- ["Su nombre es Ana (de ella).","Her name is Ana.","Her","His name is Ana."],
+ ["El [coche|carro] de él es rojo.|Su [coche|carro] es rojo.","His car is red.","His","Her car is red."],
+ ["El nombre de ella es Ana.|Su nombre es Ana.","Her name is Ana.","Her","His name is Ana."],
  ["Nuestra casa es pequeña.","Our house is small.","Our","We house is small."],
- ["Su perro es grande (de ellos).","Their dog is big.","Their","There dog is big."],
+ ["El perro de ellos es grande.|Su perro es grande.","Their dog is big.","Their","There dog is big."],
  ["¿Es este tu bolso?","Is this your bag?","your","Is this you bag?"],
  ["Mi hermano vive en Chicago.","My brother lives in Chicago.","My","Me brother lives in Chicago."],
  ["El gato come su comida.","The cat eats its food.","its","The cat eats it's food."],
- ["Sus padres son médicos (de ella).","Her parents are doctors.","parents","His parents are doctors."],
+ ["Los padres de ella son médicos.|Sus padres son médicos.","Her parents are doctors.","parents","His parents are doctors."],
  ["Nuestros amigos llegan hoy.","Our friends arrive today.|Our friends are arriving today.","friends","Ours friends arrive today."],
- ["¿Cuál es su número? (de él)","What is his number?|What is his phone number?","his","What is her number?"]
+ ["¿Cuál es el número de él?|¿Cuál es su número?","What is his number?|What is his phone number?","his","What is her number?"]
 ],
 "There is y there are":[
  ["Hay dos camas.","There are two beds.","are","There is two beds."],

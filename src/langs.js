@@ -44,7 +44,9 @@ const xlSpace = s => String(s).replace(/([㐀-鿿，。])\s+(?=[㐀-鿿，。])/
         tk.forEach(x => all.add(x));
         if(rom){
           const rk = String(rom).split(/ +/).map(x => x.replace(PUN, ""));
-          XL_ROM[xlKey(tgt)] = rom.replace(/ /g, " ");
+          // keyed by the sentence as shown (its first reading): the answer card, Read & listen first and Find my level
+          // look it up that way (3.3 fix: a pattern with | alternatives was stored under the whole pattern, so no reading showed)
+          XL_ROM[xlKey(disp)] = rom.replace(/ /g, " ");
           tk.forEach((x, i) => { if(rk[i]) XL_TOKROM[code][x] = rk[i].replace(/ /g, " "); });
         }
         // the cloze word: a word taught in this unit if there is one, else the longest word

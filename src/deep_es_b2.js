@@ -183,7 +183,7 @@ deep("es", "B2", {
 "Ser and estar change the meaning":[
  ["The boy is very clever.","El niño es muy listo.","listo","El niño está muy listo de carácter."],
  ["Are you ready?","¿Estás listo?|¿Estás lista?|¿Están listos?","listo","¿Eres listo para salir ya?"],
- ["This apple is green (unripe).","Esta manzana está verde.","verde","Esta manzana es verde todavía sin madurar."],
+ ["This apple is unripe.|This apple is not ripe yet.|This apple is green.","Esta manzana está verde.","verde","Esta manzana es verde todavía sin madurar."],
  ["He is a boring person.","Es una persona aburrida.","aburrida","Está una persona aburrida."],
  ["I'm bored.","Estoy aburrido.|Estoy aburrida.","aburrido","Soy aburrido hoy."],
  ["The soup is delicious.","La sopa está rica.|La sopa está buenísima.","sopa","La sopa es rica hoy."],

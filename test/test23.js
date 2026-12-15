@@ -35,7 +35,7 @@ setTimeout(() => {
   }
   // romanization: one entry per word in the source packs
   const vm = require("vm"), ctx = {}; vm.createContext(ctx);
-  for(const c of ["zh", "ar"]) for(const sfx of ["", "2", "3", "4", "5"]){
+  for(const c of ["zh", "ar"]) for(const sfx of ["", "2", "3", "4", "5", "6"]){
     const f = path.join(__dirname, "..", "src", `lang_${c}${sfx}.js`);
     if(fs.existsSync(f)) vm.runInContext(fs.readFileSync(f, "utf8").replace(/^var WL = WL \|\| \{\};/m, "var WL = this.WL || {}; this.WL = WL;").replace(/^const /gm, "var "), ctx);
   }
@@ -46,6 +46,10 @@ setTimeout(() => {
     const rk = String(s[2]).split(/ +/).filter(Boolean);
     if(tk.length !== rk.length) fail(code, u.t, "romanization has", rk.length, "entries for", tk.length, "words:", s[1], "|", s[2]);
   }
+  // every Mandarin / Arabic sentence has its reading under the form the game shows (its first reading): the answer card,
+  // Read & listen first and Find my level look it up that way (3.3: sentences with | alternatives had none)
+  { const X = w.__xl; for(const code of ["zh", "ar"]) for(const lv in P.COURSE[code]) for(const L of P.COURSE[code][lv]) for(const it of L.it)
+      if(!X.XL_ROM[X.xlKey(P.canon(it[1]))]) fail(code, lv, L.t, "no reading stored for the shown sentence", P.canon(it[1])); }
   // word lists: every target and every English meaning once per pack; tips need a bold term
   for(const code of ["fr", "pt", "zh", "ar"]){
     const seenT = new Map(), seenE = new Map();

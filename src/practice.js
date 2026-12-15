@@ -2,8 +2,10 @@
    Practice (mode 1) and Level Select (mode 2) now cover everything a level asks for:
    grammar, everyday topics and communication, in an interleaved order. A lesson is
    mastered only after it is taught and then recalled correctly twice in later rounds,
-   and every fifth round mixes in the level's verb forms, tricky pairs or numbers.
-   Games started before this change keep their old order (no `cefr` flag). */
+   and now and then a round mixes in the level's verb forms, tricky pairs or numbers.
+   Games started before this change keep their old order (no `cefr` flag).
+   Since 3.2 Practice teaches nothing (Story Mode does) and since 3.3 nothing here runs in a fixed order:
+   see "variety in every course mode" below. */
 const STRAND = l => l.k || "g";
 const CEFR_ORDER = {};
 function cefrOrder(tgt, lv){
@@ -70,13 +72,74 @@ generate = wrap("generate", "practice", generate, orig => function(st, plan){
   return res;
 });
 
+/* ---------- 3.3: variety in every course mode ----------
+   Emmanuel: "the syllabus is kinda rigid, you already know what to expect" and "the game modes need variation
+   in everything happening". 3.2 shuffled Practice's later lessons, but a run's first lesson (and a new level's)
+   came from the newSyllabus path, which always meant lesson 1: Greetings and "mucho gusto", every single run.
+   Now the dice pick the starting point and the next point everywhere (makePlan sees the same dice twice per
+   turn, so every pick here must come from `rolls` and the state, never Math.random):
+   - Practice / Stay on this level: the first lesson is a Story-cleared one if there are any, else one of the
+     level's first third; later fresh lessons likewise (Story-cleared first, else one of the next few in course
+     order, so it still climbs). A lesson not cleared in Story Mode opens with an easy tap game, since nothing
+     teaches it here; once it has been recalled, the easy games give way to harder ones (3.2).
+   - Survivor: lessons in a random order (a gauntlet: one right answer clears a lesson).
+   - Numbers, Conjugation Station, Tricky Pairs: the next concept is one of the next PR_WIN not done yet, the
+     first one of the first two.
+   - Mixed-in drills: about 1 in 5 at random, but never two within two turns and at least one every seven
+     (st.mixGap, counted in applyResult). 3.2's plain 20% roll sometimes served six in a row. */
+const PR_WIN = 3, PR_DRILL = new Set([4, 7, 8]);
+const prRand = (x, k) => (x * k) % 1;      // a second draw from one die, independent enough of the first
+const prLow = k => String(k || "").toLowerCase();
+// the rule generate uses above: a brand-new run switches to CEFR order; a level-up keeps the save's own order
+// (an old save without `cefr` goes on in course order, so its first lesson must be picked from that order too)
+const willCefr = st => !!st && (st.mode === 1 || st.mode === 2 || st.mode === 3) &&
+  (!!st.cefr || (!st.syllabus && typeof S !== "undefined" && !!S && S.mode === st.mode && !S.syllabus));
+function prMet(st){
+  const p = (profile.path || {})[LANG_CODE[st.target] + "|" + st.level];
+  return new Set(Array.isArray(p) ? p.map(prLow) : []);
+}
+/* where a new run or level starts: generate builds this same syllabus and starts at plan.pick (gm.js) */
+function prFirst(st, rolls){
+  let syl = null;
+  try{ syl = syllabusFor(willCefr(st) ? Object.assign({}, st, {cefr:1}) : st); }catch(e){}
+  if(!Array.isArray(syl) || syl.length < 2) return {idx:0, title:Array.isArray(syl) ? syl[0] : ""};
+  const all = syl.map((_, i) => i);
+  let pool = all.slice(0, 2);
+  if(st.mode === 3) pool = all;
+  else if(st.mode === 1 || st.mode === 2){
+    const met = prMet(st), known = all.filter(i => met.has(prLow(syl[i])));
+    pool = known.length ? known : all.slice(0, Math.max(PR_WIN, Math.ceil(all.length / 3)));
+  }
+  const idx = pool[Math.floor(prRand(rolls.c, 53) * pool.length)];
+  return {idx, title:syl[idx]};
+}
+function prEasy(st, game, rolls){
+  if(PR_EASY.has(game)) return game;
+  const easy = gamesFor(st).filter(g => PR_EASY.has(g) && g !== st.lastGame);
+  return easy.length ? easy[Math.floor(prRand(rolls.g, 37) * easy.length)] : game;
+}
+
 makePlanCore = wrap("makePlanCore", "practice", makePlanCore, orig => function(st, rolls, exclude){
   const p = orig(st, rolls, exclude);
-  if(!p || !isCefr(st) || !st.syllabus || p.newSyllabus) return p;
-  const n = st.stats.answered;
-  // 3.2: mixed-in rounds come at random (about 1 in 5), not on every fifth turn
-  const mixRoll = (rolls.y * 97) % 1;
-  if(n >= 3 && mixRoll < 0.2){
+  if(!p) return p;
+  const low = prLow, exIdx = exclude && exclude.kind === "syllabus" ? exclude.idx : -1;
+  if(p.newSyllabus){
+    if(st.mode === 1 || st.mode === 2 || st.mode === 3 || PR_DRILL.has(st.mode)){
+      const f = prFirst(st, rolls);
+      p.pick = f.idx;
+      if((st.mode === 1 || st.mode === 2) && !prMet(st).has(low(f.title))) p.game = prEasy(st, p.game, rolls);
+    }
+    return p;
+  }
+  if(PR_DRILL.has(st.mode) && st.syllabus && p.kind === "syllabus"){
+    const undone = st.syllabus.map((_, i) => i).filter(i => !st.done[i] && i !== exIdx);
+    if(undone.length > 1){ const win = undone.slice(0, PR_WIN); p.idx = win[Math.floor(prRand(rolls.c, 59) * win.length)]; }
+    return p;
+  }
+  if(!isCefr(st) || !st.syllabus) return p;
+  const n = st.stats.answered, gap = st.mixGap == null ? 0 : st.mixGap;
+  const mixP = gap < 2 ? 0 : gap >= 6 ? 1 : 0.25;
+  if(n >= 3 && prRand(rolls.y, 97) < mixP){
     const srcs = mixSources(st);
     if(srcs.length){
       const src = srcs[Math.floor(rolls.s * srcs.length)], m = mixState(st, src);
@@ -84,10 +147,16 @@ makePlanCore = wrap("makePlanCore", "practice", makePlanCore, orig => function(s
       return {kind:"mix", src, idx:Math.floor(rolls.c * m.syllabus.length), game:games[Math.floor(rolls.g * games.length)]};
     }
   }
-  if(!isMastery(st)) return p;
-  const low = k => String(k || "").toLowerCase(), inSrs = k => st.srs.some(x => low(x.k) === low(k));
+  if(!isMastery(st)){
+    // Survivor (3.3): the level's lessons in a random order instead of course order
+    if(p.kind === "syllabus"){
+      const undone = st.syllabus.map((_, i) => i).filter(i => !st.done[i] && i !== exIdx);
+      if(undone.length) p.idx = undone[Math.floor(prRand(rolls.c, 61) * undone.length)];
+    }
+    return p;
+  }
+  const inSrs = k => st.srs.some(x => low(x.k) === low(k));
   const exKey = exclude ? low(exclude.kind === "syllabus" ? st.syllabus[exclude.idx] : exclude.key) : "";
-  const exIdx = exclude && exclude.kind === "syllabus" ? exclude.idx : -1;
   const fresh = st.syllabus.map((_, i) => i).filter(i => !st.done[i] && !inSrs(st.syllabus[i]) && i !== exIdx);
   const due = st.srs.filter(x => low(x.k) !== exKey);
   const game = p.game;
@@ -99,22 +168,25 @@ makePlanCore = wrap("makePlanCore", "practice", makePlanCore, orig => function(s
     let g2 = game;
     if(sr.c >= 1 && PR_EASY.has(game)){
       const hard = gamesFor(st).filter(x => !PR_EASY.has(x) && x !== st.lastGame);
-      if(hard.length) g2 = hard[Math.floor(((rolls.g * 31) % 1) * hard.length)];
+      if(hard.length) g2 = hard[Math.floor(prRand(rolls.g, 31) * hard.length)];
     }
     return {kind:"srs", key:sr.k, game:g2};
   }
-  // 3.2: no fixed order. Lessons already cleared in Story Mode come first, in a different order every run.
+  // no fixed order: lessons cleared in Story Mode first, else one of the next few in course order (3.2, 3.3)
   if(fresh.length){
-    const met = new Set(Array.isArray((profile.path || {})[LANG_CODE[st.target] + "|" + st.level]) ? profile.path[LANG_CODE[st.target] + "|" + st.level].map(low) : []);
-    const known = fresh.filter(i => met.has(low(st.syllabus[i])));
-    const pool = known.length ? known : fresh;
-    return {kind:"syllabus", idx:pool[Math.floor(((rolls.c * 53) % 1) * pool.length)], game};
+    const met = prMet(st), known = fresh.filter(i => met.has(low(st.syllabus[i])));
+    const pool = known.length ? known : fresh.slice(0, Math.max(PR_WIN, Math.ceil(fresh.length / 3)));
+    const idx = pool[Math.floor(prRand(rolls.c, 53) * pool.length)];
+    // 3.3: nothing teaches in Practice, so a lesson not met in Story Mode starts with an easy tap round
+    return {kind:"syllabus", idx, game:met.has(low(st.syllabus[idx])) ? game : prEasy(st, game, rolls)};
   }
   if(st.srs.length) return {kind:"srs", key:st.srs[0].k, game};
   return p;
 });
 
 applyResult = wrap("applyResult", "practice", applyResult, orig => function(st, correct, plan){
+  // turns since the last mixed-in drill (3.3: keeps them spread out; see makePlanCore)
+  if(isCefr(st) && plan && st.syllabus) st.mixGap = plan.kind === "mix" ? 0 : (st.mixGap == null ? 0 : st.mixGap) + 1;
   if(!isCefr(st) || !plan || !st.syllabus) return orig(st, correct, plan);
   if(plan.kind === "mix") return orig(st, correct, {kind:"mix"});
   if(!isMastery(st)) return orig(st, correct, plan);

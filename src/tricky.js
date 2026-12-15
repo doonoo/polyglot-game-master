@@ -12,7 +12,7 @@ A1:[
  ["What is this?","¿Qué es esto?","esto","¿Qué es este?"],
  ["These shoes are new.","Estos zapatos son nuevos.","estos","Estas zapatos son nuevos."],
  ["These keys are yours.","Estas llaves son tuyas.","estas","Estos llaves son tuyas."],
- ["This (situation) is very hard.","Esto es muy difícil.","esto",null],
+ ["All this is very hard.|This is very hard.","Todo esto es muy difícil.|Esto es muy difícil.","esto",null],
  ["I like this song.","Me gusta esta canción.","esta","Me gusta este canción."],
  ["This week I work a lot.","Esta semana trabajo mucho.","esta","Este semana trabajo mucho."]
 ]},
@@ -383,11 +383,11 @@ A1:[
 {t:"He, his; she, her",
  b:"**he / she** = él / ella (sujeto). **his** = su (de él), **her** = su (de ella) o *la* (objeto). El posesivo depende de **quién tiene** la cosa, no de la cosa.",
  it:[
- ["Su hermana (de él) es doctora.","His sister is a doctor.","his","Her sister is a doctor.",["his","her","he"]],
+ ["La hermana de él es doctora.|Su hermana es doctora.","His sister is a doctor.","his","Her sister is a doctor.",["his","her","he"]],
  ["Ella llama a su [madre|mamá].","She calls her [mother|mom].","her","She calls his mother.",["his","her","she"]],
  ["Él está en su carro.","He is in his car.","his","He is in he car.",["his","he","him"]],
  ["La conozco.","I know her.","her","I know she.",["she","her"]],
- ["Su perro (de ella) es pequeño.","Her dog is [small|little].","her","His dog is small.",["his","her"]],
+ ["El perro de ella es pequeño.|Su perro es pequeño.","Her dog is [small|little].","her","His dog is small.",["his","her"]],
  ["Él y ella son amigos.","He and she are friends.|She and he are friends.","he","Him and she are friends.",["he","him","his"]]
 ]}
 ],

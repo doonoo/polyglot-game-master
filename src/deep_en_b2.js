@@ -86,7 +86,7 @@ deep("en", "B2", {
 ],
 "Have something done":[
  ["Me revisaron la vista.","I had my eyes tested.|I had my eyes checked.","eyes","I revised my eyes."],
- ["Tenemos que arreglar el coche (en un taller).","We need to have the car repaired.|We need to get the car fixed.","car","We need to repair us the car."],
+ ["Tenemos que mandar a arreglar el coche.|Tenemos que mandar arreglar el coche.|Tenemos que llevar el coche a arreglar.|Tenemos que arreglar el coche.","We need to have the car repaired.|We need to get the car fixed.","car","We need to repair us the car."],
  ["Ella se hizo un tatuaje.","She had a tattoo done.|She got a tattoo.","tattoo","She made herself a tattoo."],
  ["Me van a pintar la casa.","I am having my house painted.|I am getting my house painted.","painted","I am painting me the house."],
  ["Le robaron la cartera.","He had his wallet stolen.|His wallet was stolen.","wallet","He robbed his wallet."],

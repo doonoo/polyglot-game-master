@@ -27,7 +27,7 @@ deepTricky("en", {
 "Their, there, they're":[
  ["Están cansados.","They're tired.","they're","Their tired."],
  ["Hay un gato en la cocina.","There is a cat in the kitchen.","there","Their is a cat in the kitchen."],
- ["Sus hijos son pequeños (de ellos).","Their children are small.|Their kids are little.","their","There children are small."],
+ ["Los hijos de ellos son pequeños.|Sus hijos son pequeños.","Their children are small.|Their kids are little.","their","There children are small."],
  ["Vamos allí mañana.","We are going there tomorrow.","there","We are going their tomorrow."],
  ["Vienen a cenar.","They're coming for dinner.|They're coming to dinner.","they're","There coming for dinner."],
  ["Perdieron sus llaves.","They lost their keys.","their","They lost there keys."]
@@ -42,9 +42,9 @@ deepTricky("en", {
 ],
 "He, his; she, her":[
  ["Ella es mi profesora.","She is my teacher.","she","Her is my teacher.",["she","her"]],
- ["Su coche es azul (de ella).","Her car is blue.","her","His car is blue.",["his","her"]],
+ ["El coche de ella es azul.|Su coche es azul.","Her car is blue.","her","His car is blue.",["his","her"]],
  ["Él trabaja con su padre.","He works with his father.","his","He works with her father.",["his","her"]],
- ["Conozco a su madre (de él).","I know his mother.","his","I know her mother.",["his","her"]],
+ ["Conozco a la madre de él.|Conozco a su madre.","I know his mother.","his","I know her mother.",["his","her"]],
  ["La llamé ayer.","I called her yesterday.","her","I called she yesterday.",["she","her"]],
  ["Él es alto.","He is tall.","he","His is tall.",["he","his"]]
 ],

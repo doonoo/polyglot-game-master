@@ -4523,7 +4523,11 @@ function generate(st, plan){
   if(!st.syllabus){
     res.syllabus = syllabusFor(st);
     st = Object.assign({}, st, {syllabus:res.syllabus, done:res.syllabus.map(() => false)});
-    plan = Object.assign({}, plan, {kind:"syllabus", idx:0, boss:false});
+    // 3.3: a new run or level starts where the plan picked (practice.js prFirst), not always at lesson 1;
+    // absorb's madeSyllabus step reads firstIdx / firstGame back so the saved plan matches this challenge
+    const fi = plan && Number.isInteger(plan.pick) && plan.pick >= 0 && plan.pick < res.syllabus.length ? plan.pick : 0;
+    plan = Object.assign({}, plan, {kind:"syllabus", idx:fi, boss:false});
+    res.firstIdx = fi; res.firstGame = plan.game;
   }
   const review = plan.kind !== "syllabus";
   let c = review ? findConcept(st, plan.key) : conceptAt(st, plan.idx);
@@ -5150,7 +5154,7 @@ A1:[
  ["What is this?","¿Qué es esto?","esto","¿Qué es este?"],
  ["These shoes are new.","Estos zapatos son nuevos.","estos","Estas zapatos son nuevos."],
  ["These keys are yours.","Estas llaves son tuyas.","estas","Estos llaves son tuyas."],
- ["This (situation) is very hard.","Esto es muy difícil.","esto",null],
+ ["All this is very hard.|This is very hard.","Todo esto es muy difícil.|Esto es muy difícil.","esto",null],
  ["I like this song.","Me gusta esta canción.","esta","Me gusta este canción."],
  ["This week I work a lot.","Esta semana trabajo mucho.","esta","Este semana trabajo mucho."]
 ]},
@@ -5521,11 +5525,11 @@ A1:[
 {t:"He, his; she, her",
  b:"**he / she** = él / ella (sujeto). **his** = su (de él), **her** = su (de ella) o *la* (objeto). El posesivo depende de **quién tiene** la cosa, no de la cosa.",
  it:[
- ["Su hermana (de él) es doctora.","His sister is a doctor.","his","Her sister is a doctor.",["his","her","he"]],
+ ["La hermana de él es doctora.|Su hermana es doctora.","His sister is a doctor.","his","Her sister is a doctor.",["his","her","he"]],
  ["Ella llama a su [madre|mamá].","She calls her [mother|mom].","her","She calls his mother.",["his","her","she"]],
  ["Él está en su carro.","He is in his car.","his","He is in he car.",["his","he","him"]],
  ["La conozco.","I know her.","her","I know she.",["she","her"]],
- ["Su perro (de ella) es pequeño.","Her dog is [small|little].","her","His dog is small.",["his","her"]],
+ ["El perro de ella es pequeño.|Su perro es pequeño.","Her dog is [small|little].","her","His dog is small.",["his","her"]],
  ["Él y ella son amigos.","He and she are friends.|She and he are friends.","he","Him and she are friends.",["he","him","his"]]
 ]}
 ],
@@ -6824,7 +6828,7 @@ EN_B1.push(
  ["¿Te importaría cerrar la ventana?|¿Le importaría cerrar la ventana?","Would you mind closing the window?","closing","Would you mind to close the window?"],
  ["¿Te importa si abro la ventana?","Do you mind if I open the window?","mind","Do you mind if I opened the window please?"],
  ["¿Puedo pasar?","May I come in?|Can I come in?","come","May I to come in?"],
- ["En absoluto. (no me importa)|Para nada.","Not at all.","all","Not in all."],
+ ["En absoluto.|En absoluto, no me importa.|Para nada.","Not at all.","all","Not in all."],
  ["¿Podrías repetirlo, por favor?","Could you repeat that, please?|Could you say that again, please?","repeat","Could you repeat, please it?"],
  ["¿Me prestas tu bolígrafo?","Can I borrow your pen?|Could I borrow your pen?|Can you lend me your pen?","borrow","Can you borrow me your pen?"],
  ["Claro, aquí tienes.","Of course, here you are.|Sure, here you go.|Of course, here you go.","course","Of course, here have you."]
@@ -7145,7 +7149,7 @@ function applyDeep(){
 deep("en", "A1", {
 "Saludos y despedidas":[
  ["¡Buenas tardes!","Good afternoon!","afternoon","Good afternoons!"],
- ["¡Buenas noches! (al despedirse)","Good night!","night","Good nights!"],
+ ["¡Buenas noches, hasta mañana!","Good night, see you tomorrow!","night","Good nights, see you tomorrow!"],
  ["¿Cómo estás?","How are you?","How","How you are?"],
  ["Estoy bien, gracias.","I am fine, thank you.|I am fine, thanks.|I am good, thanks.","fine","I fine, thank you."],
  ["Encantado de conocerte.|Encantada de conocerte.","Nice to meet you.|Pleased to meet you.","meet","Nice to meeting you."],
@@ -7288,16 +7292,16 @@ deep("en", "A1", {
  ["Les gustan los perros.","They like dogs.","dogs","They likes dogs."]
 ],
 "Posesivos: my, your, his, her":[
- ["Su coche es rojo (de él).|Su carro es rojo (de él).","His car is red.","His","Her car is red."],
- ["Su nombre es Ana (de ella).","Her name is Ana.","Her","His name is Ana."],
+ ["El [coche|carro] de él es rojo.|Su [coche|carro] es rojo.","His car is red.","His","Her car is red."],
+ ["El nombre de ella es Ana.|Su nombre es Ana.","Her name is Ana.","Her","His name is Ana."],
  ["Nuestra casa es pequeña.","Our house is small.","Our","We house is small."],
- ["Su perro es grande (de ellos).","Their dog is big.","Their","There dog is big."],
+ ["El perro de ellos es grande.|Su perro es grande.","Their dog is big.","Their","There dog is big."],
  ["¿Es este tu bolso?","Is this your bag?","your","Is this you bag?"],
  ["Mi hermano vive en Chicago.","My brother lives in Chicago.","My","Me brother lives in Chicago."],
  ["El gato come su comida.","The cat eats its food.","its","The cat eats it's food."],
- ["Sus padres son médicos (de ella).","Her parents are doctors.","parents","His parents are doctors."],
+ ["Los padres de ella son médicos.|Sus padres son médicos.","Her parents are doctors.","parents","His parents are doctors."],
  ["Nuestros amigos llegan hoy.","Our friends arrive today.|Our friends are arriving today.","friends","Ours friends arrive today."],
- ["¿Cuál es su número? (de él)","What is his number?|What is his phone number?","his","What is her number?"]
+ ["¿Cuál es el número de él?|¿Cuál es su número?","What is his number?|What is his phone number?","his","What is her number?"]
 ],
 "There is y there are":[
  ["Hay dos camas.","There are two beds.","are","There is two beds."],
@@ -7652,12 +7656,12 @@ deep("en", "A2", {
 ],
 "Pronombres posesivos y whose":[
  ["¿De quién es este teléfono?","Whose phone is this?","Whose","Who's phone is this?"],
- ["Es suyo (de ella).","It is hers.","hers","It is her's."],
+ ["Es de ella.|Es suyo.|Es suya.","It is hers.","hers","It is her's."],
  ["El coche es nuestro.|El carro es nuestro.","The car is ours.","ours","The car is our."],
  ["Estos libros son tuyos.","These books are yours.","yours","These books are your."],
  ["La casa es de ellos.","The house is theirs.","theirs","The house is their."],
  ["Es mío, no tuyo.","It is mine, not yours.","mine","It is my, not your."],
- ["Ese abrigo es suyo (de él).","That coat is his.","his","That coat is him."],
+ ["Ese abrigo es de él.|Ese abrigo es suyo.","That coat is his.","his","That coat is him."],
  ["¿De quién son estas llaves?","Whose keys are these?","keys","Who keys are these?"],
  ["Un amigo mío vive allí.","A friend of mine lives there.","mine","A friend of me lives there."],
  ["Tu bolso es más grande que el mío.","Your bag is bigger than mine.","mine","Your bag is bigger than my."]
@@ -8198,7 +8202,7 @@ deep("en", "B2", {
 ],
 "Have something done":[
  ["Me revisaron la vista.","I had my eyes tested.|I had my eyes checked.","eyes","I revised my eyes."],
- ["Tenemos que arreglar el coche (en un taller).","We need to have the car repaired.|We need to get the car fixed.","car","We need to repair us the car."],
+ ["Tenemos que mandar a arreglar el coche.|Tenemos que mandar arreglar el coche.|Tenemos que llevar el coche a arreglar.|Tenemos que arreglar el coche.","We need to have the car repaired.|We need to get the car fixed.","car","We need to repair us the car."],
  ["Ella se hizo un tatuaje.","She had a tattoo done.|She got a tattoo.","tattoo","She made herself a tattoo."],
  ["Me van a pintar la casa.","I am having my house painted.|I am getting my house painted.","painted","I am painting me the house."],
  ["Le robaron la cartera.","He had his wallet stolen.|His wallet was stolen.","wallet","He robbed his wallet."],
@@ -8435,6 +8439,333 @@ deep("en", "B2", {
  ["Me molesta que lleguen tarde.","It annoys me when they are late.|It bothers me that they arrive late.","annoys","It molests me when they are late."],
  ["Me alegro mucho por ti.","I am really happy for you.|I am so happy for you.","happy","I am really happy of you."],
  ["Me dio mucha pena.","I felt really sorry.|It made me really sad.","sorry","It gave me a lot of pain."]
+]
+});
+/* Deeper bank, round 2 (3.3): English A1–A2 (for Spanish speakers). Emmanuel: "you already know what to expect
+   if you played it before... add more varied content for all the languages". Four more sentences for every A1
+   and A2 lesson, each with a planted mistake (a real learner error, often a Spanish calque).
+   Items: [spanish, english pattern, cloze word, mistake]. */
+deep("en", "A1", {
+"Saludos y despedidas":[
+ ["¡Buenos días a todos!","Good morning, everyone!|Good morning, everybody!","everyone","Good mornings, everyone!"],
+ ["Hasta el lunes.","See you on Monday.|See you Monday.","Monday","See you in Monday."],
+ ["Muy bien, gracias. ¿Y usted?","Very well, thank you. And you?|Very well, thanks. And you?|Fine, thank you. And you?","well","Very well, thank you. And your?"],
+ ["Buenas tardes, señora.","Good afternoon, madam.|Good afternoon, ma'am.","afternoon","Good afternoons, madam."]
+],
+"El verbo to be: am, is, are":[
+ ["Somos de Colombia.","We are from Colombia.","are","We is from Colombia."],
+ ["¿Está tu madre en casa?","Is your mother at home?|Is your mom at home?|Is your mum at home?|Is your mother home?","home","Are your mother at home?"],
+ ["Él no es alto.","He is not tall.","tall","He not is tall."],
+ ["Ellos son mis amigos.","They are my friends.","friends","They is my friends."]
+],
+"Artículos: a, an, the":[
+ ["Es una idea interesante.","It is an interesting idea.","interesting","It is a interesting idea."],
+ ["Él es médico.","He is a doctor.","doctor","He is doctor."],
+ ["Es un hotel antiguo.","It is an old hotel.","old","It is a old hotel."],
+ ["La luna está preciosa esta noche.","The moon is beautiful tonight.","moon","A moon is beautiful tonight."]
+],
+"Plurales":[
+ ["Hay tres cajas.","There are three boxes.","boxes","There are three boxs."],
+ ["Los niños son felices.","The children are happy.|The kids are happy.","children","The childrens are happy."],
+ ["Las mujeres están aquí.","The women are here.","women","The womans are here."],
+ ["Tengo dos relojes.","I have two watches.|I have two clocks.","watches","I have two watchs."]
+],
+"This, that, these, those":[
+ ["Estas manzanas son verdes.","These apples are green.","These","This apples are green."],
+ ["¿Es aquel tu perro?","Is that your dog?","that","Is those your dog?"],
+ ["Esos libros son míos.","Those books are mine.","Those","That books are mine."],
+ ["Esta silla es cómoda.","This chair is comfortable.","chair","These chair is comfortable."]
+],
+"Have y has":[
+ ["Él tiene un coche nuevo.","He has a new car.","has","He have a new car."],
+ ["Tenemos una casa grande.","We have a big house.|We have a large house.","have","We has a big house."],
+ ["Mi hermana tiene el pelo largo.","My sister has long hair.","hair","My sister has long hairs."],
+ ["Ella tiene dos hermanos.","She has two brothers.|She has two siblings.","has","She have two brothers."]
+],
+"Presente simple: la -s de he / she / it":[
+ ["Mi madre enseña matemáticas.","My [mother|mom|mum] teaches [math|maths|mathematics].","teaches","My mother teach math."],
+ ["Ella vive en Londres.","She lives in London.","lives","She live in London."],
+ ["El autobús sale a las ocho.","The bus leaves at eight.","leaves","The bus leave at eight."],
+ ["Jugamos al fútbol los sábados.","We play soccer on Saturdays.|We play football on Saturdays.","play","We plays soccer on Saturdays."]
+],
+"Negaciones: don't y doesn't":[
+ ["Él no bebe café.","He does not drink coffee.","drink","He does not drinks coffee."],
+ ["Mis padres no hablan inglés.","My parents do not speak English.","speak","My parents does not speak English."],
+ ["Ella no tiene coche.","She does not have a car.","have","She does not has a car."],
+ ["No me gusta la lluvia.","I do not like the rain.|I do not like rain.","like","I not like the rain."]
+],
+"Preguntas con do y does":[
+ ["¿Estudia él en la universidad?","Does he study at the university?|Does he study at university?|Does he go to university?","study","Does he studies at the university?"],
+ ["¿Trabaja tu hermana los domingos?","Does your sister work on Sundays?","work","Does your sister works on Sundays?"],
+ ["¿A tu hermano le gusta el chocolate?","Does your brother like chocolate?","like","Does your brother likes chocolate?"],
+ ["¿Habla tu padre inglés?","Does your father speak English?|Does your dad speak English?","speak","Does your father speaks English?"]
+],
+"Palabras para preguntar":[
+ ["¿Dónde trabajas?","Where do you work?","work","Where you work?"],
+ ["¿Quién es esa mujer?","Who is that woman?","Who","Who is that women?"],
+ ["¿Por qué estás aquí?","Why are you here?","Why","Why you are here?"],
+ ["¿Cómo vas al trabajo?","How do you go to work?|How do you get to work?","How","How you go to work?"]
+],
+"El adjetivo va antes del sustantivo":[
+ ["Es una ciudad bonita.","It is a beautiful city.|It is a pretty city.|It is a nice city.","city","It is a city beautiful."],
+ ["Tengo dos gatos blancos.","I have two white cats.","white","I have two whites cats."],
+ ["Ella tiene un vestido nuevo.","She has a new dress.","dress","She has a dress new."],
+ ["Es un examen difícil.","It is a difficult exam.|It is a hard exam.|It is a difficult test.","exam","It is an exam difficult."]
+],
+"Like: decir lo que te gusta":[
+ ["Me gusta nadar.","I like swimming.|I like to swim.","like","I like swim."],
+ ["A él le gustan los videojuegos.","He likes video games.","likes","He like video games."],
+ ["¿Te gusta el té?","Do you like tea?","like","Do you likes tea?"],
+ ["No nos gusta el ruido.","We do not like noise.|We do not like the noise.","noise","We not like noise."]
+],
+"Posesivos: my, your, his, her":[
+ ["La casa de ella es azul.|Su casa es azul.","Her house is blue.","Her","His house is blue."],
+ ["Nuestro profesor es muy simpático.","Our teacher is very nice.|Our teacher is very friendly.","Our","Ours teacher is very nice."],
+ ["El [coche|carro] de ellos es rojo.|Su [coche|carro] es rojo.","Their car is red.","Their","They car is red."],
+ ["Mis amigos viven en Texas.","My friends live in Texas.","friends","Mys friends live in Texas."]
+],
+"There is y there are":[
+ ["Hay una farmacia en la esquina.","There is a [pharmacy|drugstore] [on|at] the corner.","pharmacy","There are a pharmacy on the corner."],
+ ["¿Hay un banco cerca?","Is there a bank nearby?|Is there a bank near here?","there","Are there a bank nearby?"],
+ ["No hay nadie en casa.","There is nobody at home.|There is no one at home.|There is not anybody at home.","nobody","There is not nobody at home."],
+ ["Hay muchos árboles en el parque.","There are many trees in the park.|There are a lot of trees in the park.","trees","There is many trees in the park."]
+],
+"Can y can't":[
+ ["¿Puedo abrir la ventana?","[Can|May|Could] I open the window?","open","Can I to open the window?"],
+ ["No sé nadar.","I can't swim.|I do not know how to swim.","swim","I don't can swim."],
+ ["¿Sabes cocinar?","Can you cook?","cook","Can you to cook?"],
+ ["Ella sabe hablar tres idiomas.","She can speak three languages.","speak","She can speaks three languages."]
+],
+"Imperativos: open, don't...":[
+ ["Cierra la ventana, por favor.","Close the window, please.|Please close the window.|Shut the window, please.","window","Closes the window, please."],
+ ["No hables tan alto.","Do not [speak|talk] so [loud|loudly].","speak","No speak so loud."],
+ ["Abre el libro.","Open the book.|Open your book.","book","Opens the book."],
+ ["Vamos al parque.","Let's go to the park.|We are going to the park.","park","Let's to go to the park."]
+],
+"Preposiciones de lugar: in, on, under, next to":[
+ ["La lámpara está encima del escritorio.","The lamp is on the desk.","lamp","The lamp is in the desk."],
+ ["Las llaves están en el cajón.","The keys are in the drawer.","drawer","The keys are on the drawer."],
+ ["El perro está detrás de la puerta.","The dog is behind the door.","behind","The dog is behind of the door."],
+ ["La parada está enfrente del hotel.","The stop is in front of the hotel.|The bus stop is in front of the hotel.|The stop is opposite the hotel.","front","The stop is in front the hotel."]
+],
+"Would like: pedir con educación":[
+ ["Me gustaría una habitación doble.","I would like a double room.","room","I would like a room double."],
+ ["¿Te gustaría bailar?","Would you like to dance?","dance","Would you like dance?"],
+ ["Nos gustaría ver la carta.","We would like to see the menu.","see","We would like see the menu."],
+ ["A ella le gustaría un café, por favor.","She would like a coffee, please.","coffee","She would likes a coffee, please."]
+],
+"La hora":[
+ ["Son las seis y media.","It is half past six.|It is six thirty.","half","It is six and half."],
+ ["La película empieza a las ocho.","The [movie|film] [starts|begins] at eight.","eight","The movie starts in eight."],
+ ["Son las diez menos cuarto.","It is a quarter to ten.|It is quarter to ten.|It is nine forty-five.","quarter","It is ten less quarter."],
+ ["Son las once y diez.","It is ten [past|after] eleven.|It is eleven ten.","past","It is eleven and ten."]
+],
+"Comida y bebida":[
+ ["Bebo té por la mañana.","I drink tea in the morning.","tea","I drinks tea in the morning."],
+ ["Me gusta el arroz con pollo.","I like rice with chicken.|I like chicken and rice.","rice","I likes rice with chicken."],
+ ["Necesitamos huevos y azúcar.","We need eggs and sugar.","sugar","We need egg and sugar."],
+ ["El café está muy caliente.","The coffee is very hot.","coffee","The coffee are very hot."]
+],
+"La casa":[
+ ["La cocina es muy grande.","The kitchen is very big.|The kitchen is very large.","kitchen","The kitchen are very big."],
+ ["Mi dormitorio está arriba.","My bedroom is upstairs.","upstairs","My bedroom is in upstairs."],
+ ["Hay un jardín detrás de la casa.","There is a garden behind the house.|There is a yard behind the house.","garden","There is a garden behind of the house."],
+ ["La casa tiene tres dormitorios.","The house has three bedrooms.","bedrooms","The house have three bedrooms."]
+],
+"La rutina diaria":[
+ ["Me lavo los dientes después de comer.","I brush my teeth after eating.|I brush my teeth after meals.|I brush my teeth after I eat.","teeth","I wash me the teeth after eating."],
+ ["Ella se acuesta a las diez.","She goes to bed at ten.","bed","She go to bed at ten."],
+ ["Almorzamos a la una.","We have lunch at one.|We eat lunch at one.","lunch","We have the lunch at one."],
+ ["Él se levanta temprano.","He gets up early.|He wakes up early.","early","He get up early."]
+],
+"La ciudad y el transporte":[
+ ["Voy a la escuela en tren.","I go to school by train.","train","I go to school with train."],
+ ["Vivo cerca del aeropuerto.","I live near the airport.","airport","I live near of the airport."],
+ ["¿Dónde está la estación de tren?","Where is the train station?","station","Where is the station of train?"],
+ ["El hospital está lejos de aquí.","The hospital is far from here.","far","The hospital is far of here."]
+],
+"Presentarse":[
+ ["Soy de Venezuela.","I am from Venezuela.","from","I am of Venezuela."],
+ ["Soy ingeniero.","I am an engineer.","engineer","I am engineer."],
+ ["Tengo cuarenta años.","I am forty years old.|I am forty.|I am 40 years old.|I am 40.","forty","I have forty years."],
+ ["Te presento a mi hermana.","This is my sister.|Let me introduce my sister.|Let me introduce you to my sister.|I would like you to meet my sister.","sister","I present you my sister."]
+],
+"En la cafetería":[
+ ["¿Me pone un té, por favor?","Can I have a tea, please?|Can I have some tea, please?|Could I have a tea, please?","tea","Can I take a tea, please?"],
+ ["Un zumo de naranja grande.","A large orange juice.|A big orange juice.","orange","A orange juice large."],
+ ["¿Tienen leche de soja?","Do you have soy milk?|Do you have soya milk?","milk","Do you has soy milk?"],
+ ["Quisiera un sándwich de queso.","I would like a cheese sandwich.","sandwich","I would like a sandwich of cheese."]
+],
+"De compras":[
+ ["¿Cuánto cuestan estos zapatos?","How much are these shoes?|How much do these shoes cost?","shoes","How much is these shoes?"],
+ ["¿Lo tiene en azul?","Do you have it in blue?","blue","Do you have it of blue?"],
+ ["Estos pantalones son caros.","These trousers are expensive.|These pants are expensive.","expensive","These trousers is expensive."],
+ ["Busco una chaqueta negra.","I am looking for a black jacket.","jacket","I am looking a black jacket."]
+],
+"Preguntar el camino":[
+ ["Perdone, ¿dónde está el museo?","Excuse me, where is the museum?","museum","Excuse me, where are the museum?"],
+ ["La farmacia está en la esquina.","The [pharmacy|drugstore] is [on|at] the corner.","corner","The pharmacy is in the corner."],
+ ["Tome la segunda calle a la derecha.","Take the second street on the right.|Take the second road on the right.","second","Take the second street at the right."],
+ ["Está al lado del banco.","It is next to the bank.","next","It is next of the bank."]
+]
+});
+
+deep("en", "A2", {
+"Presente continuo: am / is / are + -ing":[
+ ["Estoy leyendo un libro.","I am reading a book.","reading","I am read a book."],
+ ["¿Están durmiendo los niños?","Are the children sleeping?|Are the kids sleeping?","sleeping","Are the children sleep?"],
+ ["Él está escribiendo un correo.","He is writing an email.|He is writing an e-mail.","writing","He is writeing an email."],
+ ["No estamos viendo la tele.","We are not watching TV.|We are not watching television.","watching","We not are watching TV."]
+],
+"Pasado simple: verbos regulares (-ed)":[
+ ["Vivimos en Miami dos años.","We lived in Miami for two years.","lived","We liveed in Miami for two years."],
+ ["Ella cocinó la cena.","She cooked dinner.|She cooked the dinner.","cooked","She cook dinner."],
+ ["Ayer llovió mucho.","It rained a lot yesterday.|Yesterday it rained a lot.","rained","It rain a lot yesterday."],
+ ["Los estudiantes escucharon al profesor.","The students listened to the teacher.","listened","The students listened the teacher."]
+],
+"Pasado simple: verbos irregulares":[
+ ["Compré un regalo para mi madre.","I bought a gift for my mother.|I bought a present for my mother.|I bought a gift for my mom.|I bought a present for my mom.","bought","I buyed a gift for my mother."],
+ ["Vimos una película muy buena.","We saw a very good movie.|We saw a very good film.","saw","We seed a very good movie."],
+ ["Ella tuvo un bebé el año pasado.","She had a baby last year.","had","She haved a baby last year."],
+ ["Me levanté tarde.","I got up late.|I woke up late.","late","I getted up late."]
+],
+"Pasado: didn't y preguntas con did":[
+ ["¿Viste el partido ayer?","Did you see the game yesterday?|Did you watch the game yesterday?|Did you see the match yesterday?","see","Did you saw the game yesterday?"],
+ ["¿Llamaste a tu madre?","Did you call your mother?|Did you call your mom?","call","Did you called your mother?"],
+ ["Ella no vino a clase.","She did not come to class.","come","She did not came to class."],
+ ["¿Dónde comiste ayer?","Where did you eat yesterday?","eat","Where you ate yesterday?"]
+],
+"Going to: planes":[
+ ["Voy a cocinar esta noche.","I am going to cook tonight.","cook","I am going to cooking tonight."],
+ ["¿Vas a venir a la fiesta?","Are you going to come to the party?","come","Are you going come to the party?"],
+ ["Mi hermana va a estudiar medicina.","My sister is going to study medicine.","study","My sister is going to studying medicine."],
+ ["Mañana no voy a trabajar.","I am not going to work tomorrow.|Tomorrow I am not going to work.","work","I am not go to work tomorrow."]
+],
+"Will: futuro y decisiones":[
+ ["Creo que lloverá.","I think it will rain.","rain","I think it will rains."],
+ ["Abriré la ventana.","I will open the window.","open","I will opening the window."],
+ ["¿Vendrás conmigo?","Will you come with me?","come","Will you to come with me?"],
+ ["Ella aprobará el examen.","She will pass the exam.|She will pass the test.","pass","She will passes the exam."]
+],
+"Comparativos":[
+ ["Mi casa es más pequeña que la tuya.","My house is smaller than yours.","smaller","My house is more small than yours."],
+ ["Mi abuelo es mayor que mi abuela.","My grandfather is older than my grandmother.|My grandpa is older than my grandma.","older","My grandfather is more old than my grandmother."],
+ ["Este examen es más difícil que el otro.","This exam is more difficult than the other one.|This exam is harder than the other one.|This test is more difficult than the other one.","difficult","This exam is difficulter than the other one."],
+ ["Hoy me siento peor.","Today I feel worse.|I feel worse today.","worse","Today I feel more bad."]
+],
+"Superlativos":[
+ ["Es el edificio más alto del país.","It is the tallest building in the country.","tallest","It is the most tall building in the country."],
+ ["Es la persona más simpática que conozco.","[She|He] is the [nicest|friendliest] person I know.","nicest","She is the most nice person I know."],
+ ["Fue el peor día de mi vida.","It was the worst day of my life.","worst","It was the baddest day of my life."],
+ ["¿Cuál es el río más largo del mundo?","What is the longest river in the world?|Which is the longest river in the world?","longest","What is the most long river in the world?"]
+],
+"Some, any, much, many":[
+ ["¿Cuántas personas hay en la sala?","How many people are there in the room?","people","How much people are there in the room?"],
+ ["¿Tienes algo de dinero?","Do you have any money?","money","Do you have any moneys?"],
+ ["No bebo mucho café.","I do not drink much coffee.|I do not drink a lot of coffee.","much","I do not drink many coffee."],
+ ["Hay algo de pan en la cocina.","There is some bread in the kitchen.","bread","There is any bread in the kitchen."]
+],
+"Preposiciones de tiempo: in, on, at":[
+ ["La reunión es el martes.","The meeting is on Tuesday.","Tuesday","The meeting is in Tuesday."],
+ ["La tienda cierra a medianoche.","The shop closes at midnight.|The store closes at midnight.","midnight","The shop closes in midnight."],
+ ["Mi cumpleaños es el 3 de mayo.","My birthday is on May [3|3rd|third].|My birthday is on the third of May.","birthday","My birthday is in May 3."],
+ ["Me levanto a las seis de la mañana.","I get up at six in the morning.","morning","I get up at six on the morning."]
+],
+"Pronombres de objeto: me, him, her, them":[
+ ["Díselo a ella.","Tell her.|Tell it to her.","her","Tell to her."],
+ ["¿Puedes llamarlo?","Can you call him?","him","Can you call he?"],
+ ["Les escribí una carta.","I wrote them a letter.|I wrote a letter to them.","them","I wrote they a letter."],
+ ["Te quiero mucho.","I love you [very much|so much|a lot].","love","I you love very much."]
+],
+"Have to, must y should":[
+ ["Deberías llamar a tu madre.","You should call your mother.|You should call your mom.","call","You should to call your mother."],
+ ["Tenemos que irnos.","We have to [go|leave].|We must [go|leave].|We have got to [go|leave].","have","We must to go."],
+ ["Ella tiene que estudiar.","She has to study.","has","She have to study."],
+ ["Tengo que levantarme temprano.","I have to get up early.","get","I have get up early."]
+],
+"Adverbios de frecuencia":[
+ ["Siempre desayuno en casa.","I always have breakfast at home.|I always eat breakfast at home.","always","I have always breakfast at home."],
+ ["Ella nunca llega tarde.","She is never late.|She never arrives late.","never","She never is late."],
+ ["Casi nunca como carne.","I hardly ever eat meat.|I almost never eat meat.","ever","I eat hardly ever meat."],
+ ["Normalmente trabajo desde casa.","I [usually|normally] work from home.|[Usually|Normally] I work from home.","usually","I work usually from home."]
+],
+"Was y were":[
+ ["La película fue muy aburrida.","The movie was very boring.|The film was very boring.","boring","The movie was very bored."],
+ ["¿Dónde estabas anoche?","Where were you last night?","were","Where was you last night?"],
+ ["¿Estaba cansado tu padre?","Was your father tired?|Was your dad tired?","Was","Were your father tired?"],
+ ["Mi abuelo era profesor.","My grandfather was a teacher.|My grandpa was a teacher.","was","My grandfather were a teacher."]
+],
+"Falsos amigos":[
+ ["En realidad, no me gusta.","Actually, I do not like it.","Actually","Currently, I do not like it."],
+ ["Es una persona muy sensata.","She is a very sensible person.|He is a very sensible person.","sensible","She is a very sensitive person."],
+ ["La biblioteca abre a las nueve.","The library opens at nine.","library","The bookstore opens at nine."],
+ ["Tengo cita con el médico.","I have an appointment with the doctor.|I have a doctor's appointment.","appointment","I have a date with the doctor."]
+],
+"Pronombres posesivos y whose":[
+ ["¿De quién es este paraguas?","Whose umbrella is this?|Whose is this umbrella?","Whose","Who's umbrella is this?"],
+ ["Esa bicicleta es de ella.|Esa bicicleta es suya.","That bike is hers.|That bicycle is hers.","hers","That bike is her."],
+ ["Las llaves son nuestras.","The keys are ours.","ours","The keys are our."],
+ ["Mi coche es rojo y el de él es azul.|Mi coche es rojo y el suyo es azul.","My car is red and his is blue.","his","My car is red and him is blue."]
+],
+"Presente continuo para planes":[
+ ["Mañana voy al dentista.","I am going to the dentist tomorrow.|Tomorrow I am going to the dentist.","dentist","I am go to the dentist tomorrow."],
+ ["Cenamos con mis padres el sábado.","We are having dinner with my parents on Saturday.","having","We are have dinner with my parents on Saturday."],
+ ["¿Vienes a la fiesta el viernes?","Are you coming to the party on Friday?","coming","Are you come to the party on Friday?"],
+ ["Ella vuela a Madrid el lunes.","She is flying to Madrid on Monday.","flying","She is fly to Madrid on Monday."]
+],
+"Adverbios de modo: quickly, well":[
+ ["Ella habla inglés perfectamente.","She speaks English perfectly.","perfectly","She speaks English perfect."],
+ ["Ella escribe muy despacio.","She writes very slowly.","slowly","She writes very slow."],
+ ["Habla más despacio, por favor.","Speak more slowly, please.|Please speak more slowly.|Speak slower, please.|Please speak slower.","slowly","Speak more slow, please."],
+ ["Trabajamos mucho.","We work hard.|We work a lot.","work","We work hardly."]
+],
+"A few, a little, a lot of":[
+ ["Tengo un poco de tiempo.","I have a little time.|I have some time.","little","I have a few time."],
+ ["Hay unas cuantas sillas libres.","There are a few free chairs.|There are a few empty chairs.","few","There are a little free chairs."],
+ ["Hay mucho tráfico hoy.","There is a lot of traffic today.|There is lots of traffic today.|There is heavy traffic today.","lot","There is many traffic today."],
+ ["Pon un poco de leche en el café.","Put a little milk in the coffee.|Put some milk in the coffee.","milk","Put a few milk in the coffee."]
+],
+"Salud y el cuerpo":[
+ ["Me siento mareado.","I feel dizzy.","dizzy","I feel me dizzy."],
+ ["Ella tiene fiebre.","She has a fever.|She has a temperature.","fever","She has fever."],
+ ["Me rompí la pierna.","I broke my leg.","leg","I broke the leg."],
+ ["Deberías tomar esta medicina.","You should take this medicine.","medicine","You should take this medicines."]
+],
+"El trabajo y las profesiones":[
+ ["Trabajo para una empresa grande.","I work for a big company.|I work for a large company.","company","I work to a big company."],
+ ["Mi jefe es muy exigente.","My boss is very demanding.","boss","My chief is very demanding."],
+ ["Estoy buscando trabajo.","I am looking for a job.|I am looking for work.","looking","I am looking a job."],
+ ["Mi hermano es abogado.","My brother is a lawyer.","lawyer","My brother is lawyer."]
+],
+"Viajes y vacaciones":[
+ ["Perdimos el vuelo.","We missed the flight.|We missed our flight.","missed","We lost the flight."],
+ ["Necesito renovar el pasaporte.","I need to renew my passport.|I need to renew the passport.","passport","I need renew my passport."],
+ ["¿A qué hora hay que dejar la habitación?","What time is check-out?|What time is checkout?|When is check-out?|What time do [I|we] have to [leave the room|check out]?","time","What hour is check-out?"],
+ ["Fuimos de vacaciones a Perú.","We went on vacation to Peru.|We went on holiday to Peru.","vacation","We went of vacation to Peru."]
+],
+"Tiempo libre y deportes":[
+ ["Juego al tenis los domingos.","I play tennis on Sundays.","tennis","I play the tennis on Sundays."],
+ ["Ella sale a correr todas las mañanas.","She goes running every morning.","running","She goes run every morning."],
+ ["Hago yoga dos veces por semana.","I do yoga twice a week.","yoga","I make yoga twice a week."],
+ ["Me encanta ver partidos de fútbol.","I love [watching|to watch] [soccer|football] [games|matches].","watching","I love watch soccer games."]
+],
+"Invitar, aceptar y rechazar":[
+ ["¿Te gustaría venir a cenar?","Would you like to come to dinner?|Would you like to come for dinner?","dinner","Would you like come to dinner?"],
+ ["¿Estás libre el sábado?","Are you free on Saturday?","free","Are you free in Saturday?"],
+ ["Lo siento, estoy ocupado.","Sorry, I am busy.|I am sorry, I am busy.","busy","Sorry, I am busying."],
+ ["¿Por qué no vamos a la playa?","Why don't we go to the beach?","beach","Why we don't go to the beach?"]
+],
+"Describir a personas":[
+ ["Mi tía es pelirroja.","My aunt has red hair.|My aunt is a redhead.","red","My aunt has hair red."],
+ ["Mi padre es calvo.","My father is bald.|My dad is bald.","bald","My father has bald."],
+ ["Mi abuela es una persona muy divertida.","My grandmother is a very funny person.|My grandma is a very funny person.","funny","My grandmother is very funny person."],
+ ["¿Cómo es tu profesora?","What is your teacher like?","like","How is your teacher?"]
+],
+"Hacer sugerencias":[
+ ["¿Qué tal si comemos fuera?","How about eating out?|What about eating out?","eating","How about eat out?"],
+ ["Vamos a dar un paseo.","Let's [go for|take] a walk.|We are going to [go for|take] a walk.","walk","Let's to go for a walk."],
+ ["Podríamos ir en bici.","We could go by [bike|bicycle].|We could cycle.|We could ride our bikes.","bike","We could go in bike."],
+ ["¿Y si invitamos a Ana?","What about inviting Ana?|How about inviting Ana?|Why don't we invite Ana?","inviting","What about invite Ana?"]
 ]
 });
 /* Deeper bank: Spanish A1 (for English speakers) */
@@ -9615,7 +9946,7 @@ deep("es", "B2", {
 "Ser and estar change the meaning":[
  ["The boy is very clever.","El niño es muy listo.","listo","El niño está muy listo de carácter."],
  ["Are you ready?","¿Estás listo?|¿Estás lista?|¿Están listos?","listo","¿Eres listo para salir ya?"],
- ["This apple is green (unripe).","Esta manzana está verde.","verde","Esta manzana es verde todavía sin madurar."],
+ ["This apple is unripe.|This apple is not ripe yet.|This apple is green.","Esta manzana está verde.","verde","Esta manzana es verde todavía sin madurar."],
  ["He is a boring person.","Es una persona aburrida.","aburrida","Está una persona aburrida."],
  ["I'm bored.","Estoy aburrido.|Estoy aburrida.","aburrido","Soy aburrido hoy."],
  ["The soup is delicious.","La sopa está rica.|La sopa está buenísima.","sopa","La sopa es rica hoy."],
@@ -9757,6 +10088,339 @@ deep("es", "B2", {
  ["What a relief!","¡Qué alivio!","alivio","¡Qué aliviado!"]
 ]
 });
+/* Deeper bank, round 2 (3.3): Spanish A1–A2. Emmanuel: "you already know what to expect if you played it
+   before... add more varied content for all the languages". 3.2 gave French, Portuguese, Mandarin and Arabic
+   new sentences but not Spanish or English; these are four more for every A1 and A2 lesson, each with a
+   planted mistake (a real learner error). Items: [english, spanish pattern, cloze word, mistake]. */
+deep("es", "A1", {
+"Greetings and goodbyes":[
+ ["Good morning! How are you?","¡Buenos días! ¿Cómo estás?|¡Buenos días! ¿Cómo está (usted)?|¡Buenos días! ¿Qué tal?","días","¡Buenos día! ¿Cómo estás?"],
+ ["See you on Monday!","¡Hasta el lunes!","lunes","¡Hasta en el lunes!"],
+ ["Very well, and you?","Muy bien, ¿y tú?|Muy bien, ¿y usted?","bien","Muy bueno, ¿y tú?"],
+ ["Good evening, everyone!","¡Buenas noches a todos!|¡Buenas tardes a todos!","todos","¡Buenas noches a todo!"]
+],
+"Ser: saying who you are":[
+ ["I am a waiter.","(Yo) soy camarero.|(Yo) soy camarera.|(Yo) soy mesero.|(Yo) soy mesera.","soy","Yo estoy camarero."],
+ ["We are from Chile.","(Nosotros) somos de Chile.|(Nosotras) somos de Chile.","somos","Nosotros estamos de Chile."],
+ ["You all are very funny.|You are very funny.|You guys are very funny.","{Ustedes} son muy divertidos.|{Vosotros} sois muy divertidos.|{Ustedes} son muy graciosos.","son","Ustedes es muy divertidos."],
+ ["The book is interesting.","El libro es interesante.","interesante","El libro son interesante."]
+],
+"Gender and articles: el, la, un, una":[
+ ["It's a big problem.","Es un problema grande.|Es un gran problema.","problema","Es una problema grande."],
+ ["The photo is pretty.","La foto es bonita.","foto","El foto es bonito."],
+ ["I need a key.","(Yo) necesito una llave.","llave","Yo necesito un llave."],
+ ["The night is cold.","La noche es fría.|La noche está fría.","noche","El noche es frío."]
+],
+"Plurals: -s and -es":[
+ ["The lemons are yellow.","Los limones son amarillos.","limones","Los limons son amarillos."],
+ ["I have three cats.","(Yo) tengo tres gatos.","gatos","Yo tengo tres gato."],
+ ["The restaurants are open.","Los restaurantes están abiertos.","restaurantes","Los restaurantes están abierto."],
+ ["The boys are tall.","Los chicos son altos.|Los niños son altos.","altos","Los chicos son alto."]
+],
+"Estar: location and mood":[
+ ["The keys are on the table.","Las llaves están en la mesa.","están","Las llaves son en la mesa."],
+ ["I'm sad today.","(Yo) estoy triste hoy.|Hoy estoy triste.","estoy","Yo soy triste hoy."],
+ ["My parents are in Mexico.","Mis padres están en México.","están","Mis padres son en México."],
+ ["The bank is closed.","El banco está cerrado.","cerrado","El banco es cerrado."]
+],
+"Tener: having, age and hunger":[
+ ["We are very hungry.","(Nosotros) tenemos mucha hambre.","hambre","Nosotros estamos mucha hambre."],
+ ["She has a new phone.","{Ella} tiene un teléfono nuevo.|{Ella} tiene un móvil nuevo.|{Ella} tiene un celular nuevo.","tiene","Ella tienes un teléfono nuevo."],
+ ["Are you cold?","¿Tienes frío?|¿Tiene (usted) frío?","frío","¿Estás frío?"],
+ ["My grandfather is eighty years old.","Mi abuelo tiene ochenta años.","ochenta","Mi abuelo es ochenta años."]
+],
+"Regular -ar verbs":[
+ ["We study at night.","(Nosotros) estudiamos por la noche.","estudiamos","Nosotros estudian por la noche."],
+ ["She buys bread every day.","{Ella} compra pan todos los días.","compra","Ella compro pan todos los días."],
+ ["They dance very well.","{Ellos} bailan muy bien.|{Ellas} bailan muy bien.","bailan","Ellos baila muy bien."],
+ ["I listen to music in the car.","(Yo) escucho música en el coche.|(Yo) escucho música en el carro.","escucho","Yo escuchar música en el coche."]
+],
+"Regular -er and -ir verbs":[
+ ["We live near the beach.","(Nosotros) vivimos cerca de la playa.","vivimos","Nosotros vivemos cerca de la playa."],
+ ["He reads the newspaper.","{Él} lee el periódico.","lee","Él lees el periódico."],
+ ["Do you run in the park?","¿Corres en el parque?","parque","¿Corras en el parque?"],
+ ["They open the shop at nine.","{Ellos} abren la tienda a las nueve.","abren","Ellos abran la tienda a las nueve."]
+],
+"Saying no and asking yes/no questions":[
+ ["He doesn't work on Sundays.","{Él} no trabaja los domingos.","trabaja","Él trabaja no los domingos."],
+ ["Is the museum open?","¿Está abierto el museo?|¿El museo está abierto?","abierto","¿Es abierto el museo?"],
+ ["We don't eat meat.","(Nosotros) no comemos carne.","comemos","Nosotros comemos no carne."],
+ ["Do you have a pen?","¿Tienes un bolígrafo?|¿Tienes una pluma?|¿Tienes un boli?","Tienes","¿Tienes una bolígrafo?"]
+],
+"Question words":[
+ ["What is your address?","¿Cuál es tu dirección?|¿Cuál es su dirección?","dirección","¿Qué es tu dirección?"],
+ ["Who is your teacher?","¿Quién es tu profesor?|¿Quién es tu profesora?|¿Quién es tu maestro?|¿Quién es tu maestra?","Quién","¿Quién está tu profesor?"],
+ ["Why are you tired?","¿Por qué estás cansado?|¿Por qué estás cansada?","cansado","¿Porque estás cansado?"],
+ ["How much is the ticket?","¿Cuánto cuesta el billete?|¿Cuánto cuesta el boleto?|¿Cuánto vale el billete?","Cuánto","¿Cuánta cuesta el billete?"]
+],
+"Adjectives agree and follow the noun":[
+ ["a red apple","una manzana roja","roja","una manzana rojo"],
+ ["The shirts are blue.","Las camisas son azules.","azules","Las camisas son azul."],
+ ["an easy question","una pregunta fácil","fácil","una pregunta fácila"],
+ ["I have two black dogs.","(Yo) tengo dos perros negros.","negros","Yo tengo dos negros perros."]
+],
+"Gustar: saying what you like":[
+ ["I like to read.","Me gusta leer.|(A mí) me gusta leer.","gusta","Me gustan leer."],
+ ["Do you like apples?","¿Te gustan las manzanas?","gustan","¿Te gusta las manzanas?"],
+ ["She likes to dance.","A ella le gusta bailar.|Le gusta bailar.","gusta","Ella gusta bailar."],
+ ["We don't like the cold.","No nos gusta el frío.|A nosotros no nos gusta el frío.","gusta","Nosotros no gustamos el frío."]
+],
+"Ir: going places and making plans":[
+ ["I'm going to study tonight.","(Yo) voy a estudiar esta noche.","voy","Yo voy estudiar esta noche."],
+ ["They are going to the market.","{Ellos} van al mercado.|{Ellas} van al mercado.","van","Ellos van a el mercado."],
+ ["We're going to eat at home.","(Nosotros) vamos a comer en casa.","vamos","Nosotros vamos a comemos en casa."],
+ ["Are you going to the gym today?","¿Vas al gimnasio hoy?|¿Vas a ir al gimnasio hoy?","gimnasio","¿Vas a el gimnasio hoy?"]
+],
+"Family and possessives":[
+ ["My parents live in Texas.","Mis padres viven en Texas.","padres","Mi padres viven en Texas."],
+ ["Our dog is very big.","Nuestro perro es muy grande.","Nuestro","Nuestra perro es muy grande."],
+ ["His sister is a doctor.","Su hermana es médica.|Su hermana es doctora.","hermana","Sus hermana es médica."],
+ ["Your children are very nice.","Tus hijos son muy simpáticos.|Sus hijos son muy simpáticos.","hijos","Tu hijos son muy simpáticos."]
+],
+"Hay: there is and there are":[
+ ["There are two parks in my city.","Hay dos parques en mi ciudad.","Hay","Están dos parques en mi ciudad."],
+ ["Is there a supermarket in the neighbourhood?","¿Hay un supermercado en el barrio?","supermercado","¿Está un supermercado en el barrio?"],
+ ["There are no taxis at the station.","No hay taxis en la estación.","taxis","No están taxis en la estación."],
+ ["There are three chairs in the kitchen.","Hay tres sillas en la cocina.","sillas","Son tres sillas en la cocina."]
+],
+"Este, ese, aquel: this and that":[
+ ["This coffee is cold.","Este café está frío.","Este","Esta café está frío."],
+ ["Those mountains over there are very high.|Those mountains are very high.","Aquellas montañas son muy altas.","Aquellas","Aquellos montañas son muy altas."],
+ ["Do you want this shirt or that one?","¿Quieres esta camisa o esa?|¿Quieres esta camisa o ésa?","camisa","¿Quieres este camisa o esa?"],
+ ["That car over there is old.|That car is old.","Aquel coche es viejo.|Aquel carro es viejo.","Aquel","Aquella coche es viejo."]
+],
+"Querer, poder and necesitar + verb":[
+ ["Do you want to come with us?","¿Quieres venir con nosotros?","venir","¿Quieres vienes con nosotros?"],
+ ["I want to learn Spanish.","(Yo) quiero aprender español.","quiero","Yo quiero aprendo español."],
+ ["We want to travel to Spain.","(Nosotros) queremos viajar a España.","queremos","Nosotros queremos viajamos a España."],
+ ["She can't come today.","{Ella} no puede venir hoy.","puede","Ella no puede viene hoy."]
+],
+"Where things are: en, encima de, debajo de, al lado de":[
+ ["The bag is under the chair.","La bolsa está debajo de la silla.|El bolso está debajo de la silla.","debajo","La bolsa es debajo de la silla."],
+ ["The bank is next to the hotel.","El banco está al lado del hotel.","lado","El banco está al lado de el hotel."],
+ ["The books are on the shelf.","Los libros están en la estantería.|Los libros están en el estante.","estantería","Los libros son en la estantería."],
+ ["The car is in front of the house.","El [coche|carro|auto] está [delante|enfrente] de la casa.","delante","El coche es delante de la casa."]
+],
+"Muy, mucho and poco":[
+ ["It's very hot today.","Hoy hace mucho calor.|Hace mucho calor hoy.","calor","Hoy hace muy calor."],
+ ["My son reads very little.","Mi hijo lee muy poco.","poco","Mi hijo lee mucho poco."],
+ ["There are few cars in the street.","Hay pocos coches en la calle.|Hay pocos carros en la calle.","pocos","Hay poco coches en la calle."],
+ ["They eat a lot.","{Ellos} comen mucho.|{Ellas} comen mucho.","mucho","Ellos comen muy."]
+],
+"Telling the time":[
+ ["It's half past two.","Son las dos y media.","media","Es las dos y media."],
+ ["The shop opens at ten.","La tienda abre a las diez.","diez","La tienda abre en las diez."],
+ ["It's a quarter past six.","Son las seis y cuarto.","cuarto","Son las seis y cuatro."],
+ ["The bank closes at five.","El banco cierra a las cinco.","cinco","El banco cierra en las cinco."]
+],
+"Food and drinks":[
+ ["I drink water with lunch.","(Yo) [bebo|tomo] agua con [la comida|el almuerzo].","agua","Yo bebo la agua con la comida."],
+ ["The chicken is delicious.","El pollo está delicioso.|El pollo está muy rico.","pollo","La pollo está deliciosa."],
+ ["We eat fruit for breakfast.","(Nosotros) comemos fruta en el desayuno.|Desayunamos fruta.","fruta","Nosotros comemos fruta en la desayuno."],
+ ["The milk is in the fridge.","La leche está en la nevera.|La leche está en el refrigerador.|La leche está en la heladera.","leche","El leche está en la nevera."]
+],
+"Days, months and the weather":[
+ ["It's very windy today.","Hoy hace mucho viento.|Hace mucho viento hoy.","viento","Hoy es mucho viento."],
+ ["It snows in January.","Nieva en enero.","enero","Nieva en el enero."],
+ ["On Mondays I go to the gym.","Los lunes voy al gimnasio.|Voy al gimnasio los lunes.","lunes","En los lunes voy al gimnasio."],
+ ["It rains a lot in April.","Llueve mucho en abril.|En abril llueve mucho.","abril","Llueve muy en abril."]
+],
+"Home and rooms":[
+ ["The sofa is in the living room.","El sofá está en el salón.|El sofá está en la sala.","sofá","El sofá es en el salón."],
+ ["There's a TV in the living room.","Hay una televisión en el salón.|Hay una tele en la sala.|Hay un televisor en el salón.","salón","Hay una televisión en la salón."],
+ ["My flat has two bedrooms.","Mi piso tiene dos dormitorios.|Mi apartamento tiene dos habitaciones.|Mi departamento tiene dos cuartos.","dormitorios","Mi piso tiene dos dormitorio."],
+ ["The bathroom is upstairs.","El baño está arriba.","baño","El baño es arriba."]
+],
+"City and transport":[
+ ["I go to school on foot.","(Yo) voy a la escuela a pie.|(Yo) voy al colegio a pie.|(Yo) voy a la escuela caminando.","pie","Yo voy a la escuela en pie."],
+ ["I take the bus every morning.","(Yo) tomo el autobús todas las mañanas.|(Yo) cojo el autobús todas las mañanas.","autobús","Yo tomo el autobús todos las mañanas."],
+ ["Where is the metro station?","¿Dónde está la estación de metro?","metro","¿Dónde es la estación de metro?"],
+ ["We're going by car.","(Nosotros) vamos en coche.|(Nosotros) vamos en carro.|(Nosotros) vamos en auto.","coche","Nosotros vamos por coche."]
+],
+"Introducing yourself":[
+ ["I'm a teacher.","Soy profesor.|Soy profesora.|Soy maestro.|Soy maestra.","Soy","Estoy profesor."],
+ ["I'm a student at the university.","Soy estudiante en la universidad.|Soy estudiante universitario.|Soy estudiante universitaria.","estudiante","Estoy estudiante en la universidad."],
+ ["I live in Chicago.","Vivo en Chicago.","Vivo","Vivo a Chicago."],
+ ["I'm from Canada.","Soy de Canadá.","Canadá","Estoy de Canadá."]
+],
+"At the café: ordering":[
+ ["A glass of orange juice, please.","Un vaso de zumo de naranja, por favor.|Un vaso de jugo de naranja, por favor.","naranja","Una vaso de zumo de naranja, por favor."],
+ ["Two coffees with milk, please.","Dos cafés con leche, por favor.","cafés","Dos café con leches, por favor."],
+ ["Is there wifi?","¿Hay wifi?|¿Tienen wifi?","wifi","¿Está wifi?"],
+ ["I'd like a sandwich.","[Quiero|Quisiera|Me gustaría] un [sándwich|bocadillo].|Me da un [sándwich|bocadillo].","sándwich","Quiero una sándwich."]
+],
+"Shopping: prices and sizes":[
+ ["How much do these shoes cost?","¿Cuánto cuestan estos zapatos?","cuestan","¿Cuánto cuesta estos zapatos?"],
+ ["These shoes are very comfortable.","Estos zapatos son muy cómodos.","cómodos","Estos zapatos son muy cómodas."],
+ ["It's too expensive.","Es demasiado caro.|Es demasiado cara.","caro","Es demasiada caro."],
+ ["The jacket costs fifty euros.","La chaqueta cuesta cincuenta euros.","cuesta","La chaqueta cuestan cincuenta euros."]
+],
+"Asking the way":[
+ ["Excuse me, where is the post office?","Perdone, ¿dónde está la oficina de correos?|Disculpe, ¿dónde está la oficina de correos?|Perdone, ¿dónde está correos?","correos","Perdone, ¿dónde es la oficina de correos?"],
+ ["Turn right at the corner.","Gire a la derecha en la esquina.|Doble a la derecha en la esquina.","derecha","Gire a la derecho en la esquina."],
+ ["It's very close.","Está muy cerca.","cerca","Es muy cerca."],
+ ["The station is on the left.","La estación está a la izquierda.","izquierda","La estación es a la izquierda."]
+]
+});
+
+deep("es", "A2", {
+"Ser vs estar":[
+ ["The concert is in the stadium.","El concierto es en el estadio.","concierto","El concierto está en el estadio."],
+ ["My brother is sick today.","Mi hermano está enfermo hoy.|Hoy mi hermano está enfermo.","enfermo","Mi hermano es enfermo hoy."],
+ ["Her eyes are green.","Sus ojos son verdes.","verdes","Sus ojos están verdes."],
+ ["The party is at Ana's house.","La fiesta es en casa de Ana.","fiesta","La fiesta está en casa de Ana."]
+],
+"Stem-changing verbs":[
+ ["She prefers tea.","{Ella} prefiere el té.|{Ella} prefiere té.","prefiere","Ella prefere el té."],
+ ["We can't sleep.","(Nosotros) no podemos dormir.","podemos","Nosotros no puedemos dormir."],
+ ["The movie starts at eight.","La película empieza a las ocho.|La película comienza a las ocho.","empieza","La película empeza a las ocho."],
+ ["He asks for the bill.","{Él} pide la cuenta.","pide","Él pede la cuenta."]
+],
+"Reflexive verbs: daily routine":[
+ ["I go to bed at eleven.","(Yo) me acuesto a las once.","acuesto","Yo acuesto a las once."],
+ ["She puts on her make-up in the car.","{Ella} se maquilla en el coche.|{Ella} se maquilla en el carro.","maquilla","Ella maquilla en el coche."],
+ ["We wake up at seven.","(Nosotros) nos despertamos a las siete.","despertamos","Nosotros se despertamos a las siete."],
+ ["Do you shave every day?","¿Te afeitas todos los días?","afeitas","¿Se afeitas todos los días?"]
+],
+"Present progressive: estar + -ando / -iendo":[
+ ["They are watching TV.","{Ellos} están viendo la tele.|{Ellos} están viendo la televisión.|{Ellos} están mirando la televisión.","viendo","Ellos están veyendo la tele."],
+ ["My father is washing the car.","Mi padre está lavando el coche.|Mi padre está lavando el carro.","lavando","Mi padre está lavendo el coche."],
+ ["I'm writing an email.","(Yo) estoy escribiendo un correo.|(Yo) estoy escribiendo un email.","escribiendo","Yo estoy escribando un correo."],
+ ["We are learning Spanish.","(Nosotros) estamos aprendiendo español.","aprendiendo","Nosotros estamos aprendando español."]
+],
+"Direct object pronouns: lo, la, los, las":[
+ ["The tickets? I have them.","¿Las entradas? (Yo) las tengo.|¿Los boletos? (Yo) los tengo.","tengo","¿Las entradas? Yo tengo las."],
+ ["I don't know him.","(Yo) no lo conozco.|(Yo) no le conozco.","conozco","Yo no conozco lo."],
+ ["Do you see her?","¿La ves?","ves","¿Ves la?"],
+ ["I'm going to buy it.","(Yo) lo voy a comprar.|(Yo) voy a comprarlo.|(Yo) la voy a comprar.|(Yo) voy a comprarla.","comprar","Yo voy a lo comprar."]
+],
+"Preterite: regular -ar verbs":[
+ ["I bought a new phone.","(Yo) compré un teléfono nuevo.|(Yo) compré un móvil nuevo.|(Yo) compré un celular nuevo.","compré","Yo compró un teléfono nuevo."],
+ ["Did you call your brother?","¿Llamaste a tu hermano?","Llamaste","¿Llamastes a tu hermano?"],
+ ["We traveled to Mexico last year.","(Nosotros) viajamos a México el año pasado.","viajamos","Nosotros viajemos a México el año pasado."],
+ ["They worked all day.","{Ellos} trabajaron todo el día.","trabajaron","Ellos trabajó todo el día."]
+],
+"Preterite: regular -er and -ir verbs":[
+ ["I wrote a letter.","(Yo) escribí una carta.","escribí","Yo escribé una carta."],
+ ["She opened the window.","{Ella} abrió la ventana.","abrió","Ella abrí la ventana."],
+ ["We ate at a Mexican restaurant.","Comimos en un restaurante mexicano.","Comimos","Comiemos en un restaurante mexicano."],
+ ["They lived in Spain.","{Ellos} vivieron en España.","vivieron","Ellos vivió en España."]
+],
+"Preterite: ir, ser, hacer, tener":[
+ ["We went to the beach.","(Nosotros) fuimos a la playa.","fuimos","Nosotros fueron a la playa."],
+ ["She had a meeting.","{Ella} tuvo una reunión.","tuvo","Ella tenió una reunión."],
+ ["Where did you go on vacation?","¿Adónde fuiste de vacaciones?|¿A dónde fuiste de vacaciones?","fuiste","¿Adónde fuistes de vacaciones?"],
+ ["The trip was fantastic.","El viaje fue fantástico.","fue","El viaje fui fantástico."]
+],
+"Imperfect: how things used to be":[
+ ["When I was young, I lived in the country.","Cuando era joven, vivía en el campo.","vivía","Cuando era joven, vivo en el campo."],
+ ["We always went to the park.","Siempre íbamos al parque.|(Nosotros) siempre íbamos al parque.","íbamos","Nosotros siempre iban al parque."],
+ ["We used to play in the street.","Jugábamos en la calle.|(Nosotros) jugábamos en la calle.","Jugábamos","Nosotros jugaban en la calle."],
+ ["It was hot and the sun was shining.","Hacía calor y brillaba el sol.|Hacía calor y el sol brillaba.","calor","Hacía calor y brillaba la sol."]
+],
+"Por vs para":[
+ ["This letter is for you.","Esta carta es para ti.|Esta carta es para usted.","para","Esta carta es por ti."],
+ ["Thanks for your help.","Gracias por tu ayuda.|Gracias por su ayuda.","por","Gracias para tu ayuda."],
+ ["I need it for Friday.","Lo necesito para el viernes.|La necesito para el viernes.","para","Lo necesito por el viernes."],
+ ["She works to pay the rent.","{Ella} trabaja para pagar el alquiler.|{Ella} trabaja para pagar la renta.","para","Ella trabaja por pagar el alquiler."]
+],
+"Comparisons":[
+ ["Madrid is bigger than Seville.","Madrid es más grande que Sevilla.","más","Madrid es más grande de Sevilla."],
+ ["This book is better than that one.","Este libro es mejor que ese.|Este libro es mejor que aquel.","mejor","Este libro es mejor de ese."],
+ ["My sister is younger than me.","Mi hermana es menor que yo.|Mi hermana es más joven que yo.","menor","Mi hermana es menor que mí."],
+ ["I'm as tall as you.","(Yo) soy tan alto como tú.|(Yo) soy tan alta como tú.","tan","Yo soy tan alto que tú."]
+],
+"Tener que and hay que":[
+ ["You have to call your mother.","(Tú) tienes que llamar a tu [madre|mamá].|(Usted) tiene que llamar a su [madre|mamá].","tienes","Tú tienes llamar a tu madre."],
+ ["My brother has to work tonight.","Mi hermano tiene que trabajar esta noche.","tiene","Mi hermano tiene trabajar esta noche."],
+ ["We have to buy bread.","(Nosotros) tenemos que comprar pan.","tenemos","Nosotros tenemos de comprar pan."],
+ ["Do you have to work on Saturday?","¿Tienes que trabajar el sábado?","trabajar","¿Tienes que trabajas el sábado?"]
+],
+"Verbs like gustar: encantar, doler, interesar":[
+ ["My knees hurt.","Me duelen las rodillas.","duelen","Me duele las rodillas."],
+ ["We love travelling.","Nos encanta viajar.|A nosotros nos encanta viajar.","encanta","Nosotros encantamos viajar."],
+ ["Are you interested in art?","¿Te interesa el arte?","interesa","¿Tú interesas el arte?"],
+ ["They love the beach.","Les encanta la playa.|A ellos les encanta la playa.","encanta","Ellos encantan la playa."]
+],
+"Informal commands (tú)":[
+ ["Open the door!","¡Abre la puerta!","Abre","¡Abres la puerta!"],
+ ["Wait a moment.","Espera un momento.","Espera","Esperas un momento."],
+ ["Put it on the table.","Ponlo en la mesa.|Ponla en la mesa.","Ponlo","Pone lo en la mesa."],
+ ["Turn off the light.","Apaga la luz.","Apaga","Apagas la luz."]
+],
+"Saber vs conocer":[
+ ["I know your brother.","Conozco a tu hermano.","Conozco","Sé a tu hermano."],
+ ["They know how to dance salsa.","{Ellos} saben bailar salsa.|{Ellas} saben bailar salsa.","saben","Ellos conocen bailar salsa."],
+ ["We don't know the city.","No conocemos la ciudad.","conocemos","No sabemos la ciudad."],
+ ["Does she know how to drive?","¿{Ella} sabe conducir?|¿{Ella} sabe manejar?","sabe","¿Ella conoce conducir?"]
+],
+"Irregular yo forms: hago, pongo, salgo":[
+ ["I bring my own lunch.","Traigo mi propio almuerzo.|Traigo mi comida.","Traigo","Trayo mi propio almuerzo."],
+ ["I put the keys here.","Pongo las llaves aquí.","Pongo","Pono las llaves aquí."],
+ ["I do the shopping on Saturdays.","Hago la compra los sábados.|Hago las compras los sábados.","Hago","Haco la compra los sábados."],
+ ["I say what I think.","Digo lo que pienso.","Digo","Dico lo que pienso."]
+],
+"Indirect object pronouns: le, les":[
+ ["I give her a present.","(Yo) le doy un regalo.","doy","Yo la doy un regalo."],
+ ["Can you send me the photo?","¿Me mandas la foto?|¿Me puedes mandar la foto?|¿Me envías la foto?|¿Puedes enviarme la foto?","foto","¿Mandas me la foto?"],
+ ["We wrote to them.","Les escribimos.","escribimos","Los escribimos."],
+ ["He told me a story.","(Él) me contó una historia.","contó","Mí contó una historia."]
+],
+"Possessive pronouns: mío, tuyo, suyo":[
+ ["The blue towel is hers.","La toalla azul es suya.|La toalla azul es de ella.","suya","La toalla azul es suyo."],
+ ["The red car is ours.","El coche rojo es nuestro.|El carro rojo es nuestro.","nuestro","El coche rojo es nuestra."],
+ ["Is this bag hers?","¿Este bolso es suyo?|¿Esta bolsa es suya?","suyo","¿Este bolso es su?"],
+ ["My room is bigger than yours.","Mi habitación es más grande que la tuya.|Mi cuarto es más grande que el tuyo.","tuya","Mi habitación es más grande que tuya."]
+],
+"How long: hace, desde, desde hace":[
+ ["I've been working here for six months.","Trabajo aquí desde hace seis meses.|Hace seis meses que trabajo aquí.|Llevo seis meses trabajando aquí.","desde","Trabajo aquí desde seis meses."],
+ ["I met him two years ago.","Lo conocí hace dos años.|Le conocí hace dos años.","hace","Lo conocí desde dos años."],
+ ["We've been studying since September.","Estudiamos desde septiembre.|Estudiamos desde setiembre.","desde","Estudiamos hace septiembre."],
+ ["I've known her since 2015.","La conozco desde 2015.","desde","La conozco hace 2015."]
+],
+"Health and the body":[
+ ["She has a headache.","A ella le duele la cabeza.|Le duele la cabeza.","duele","Ella duele la cabeza."],
+ ["My throat hurts.","Me duele la garganta.","garganta","Me duelo la garganta."],
+ ["My eyes hurt.","Me duelen los ojos.","ojos","Me duele los ojos."],
+ ["He has a fever.","{Él} tiene fiebre.","fiebre","Él está fiebre."]
+],
+"Work and jobs":[
+ ["My sister is a lawyer.","Mi hermana es abogada.","abogada","Mi hermana es abogado."],
+ ["I work from Monday to Friday.","Trabajo de lunes a viernes.","lunes","Trabajo desde lunes a viernes."],
+ ["My cousin works in a bank.","Mi primo trabaja en un banco.|Mi prima trabaja en un banco.","banco","Mi primo trabaja a un banco."],
+ ["The meeting is at three.","La reunión es a las tres.","reunión","La reunión está a las tres."]
+],
+"Free time, sports and hobbies":[
+ ["I play the piano.","Toco el piano.","Toco","Juego el piano."],
+ ["Do you play football?","¿Juegas al fútbol?|¿Juegas fútbol?","Juegas","¿Tocas el fútbol?"],
+ ["We go swimming on Sundays.","Vamos a nadar los domingos.|Nadamos los domingos.","nadar","Vamos nadar los domingos."],
+ ["My friends play cards on Fridays.","Mis amigos juegan a las cartas los viernes.|Mis amigos juegan cartas los viernes.|Los viernes mis amigos juegan a las cartas.","juegan","Mis amigos tocan las cartas los viernes."]
+],
+"Travel and hotels":[
+ ["Our flight leaves at noon.","Nuestro vuelo sale a mediodía.|Nuestro vuelo sale al mediodía.","vuelo","Nuestra vuelo sale a mediodía."],
+ ["I need a single room.","Necesito una habitación individual.","individual","Necesito una habitación individuo."],
+ ["The hotel has a swimming pool.","El hotel tiene piscina.|El hotel tiene alberca.|El hotel tiene pileta.|El hotel tiene una piscina.","piscina","El hotel hay piscina."],
+ ["We arrived late at the hotel.","Llegamos tarde al hotel.","tarde","Llegamos tarde a el hotel."]
+],
+"Invitations: accepting and declining":[
+ ["Do you feel like going for a walk?","¿Te apetece dar un paseo?|¿Quieres dar un paseo?|¿Tienes ganas de dar un paseo?","paseo","¿Te apeteces dar un paseo?"],
+ ["I'm sorry, I can't tomorrow.","Lo siento, mañana no puedo.|Lo siento, no puedo mañana.","siento","Lo siento, mañana no puedes."],
+ ["Would you like to come to my party?","¿Quieres venir a mi fiesta?|¿Te gustaría venir a mi fiesta?","fiesta","¿Quieres venir en mi fiesta?"],
+ ["Shall we have dinner together?","¿Cenamos juntos?|¿Cenamos juntas?","juntos","¿Cenamos junto?"]
+],
+"Describing people":[
+ ["My aunt has curly hair.","Mi tía tiene el pelo rizado.|Mi tía tiene el cabello rizado.|Mi tía tiene el pelo chino.","rizado","Mi tía es el pelo rizado."],
+ ["He has brown eyes.","{Él} tiene los ojos marrones.|{Él} tiene los ojos cafés.|{Él} tiene los ojos castaños.","ojos","Él es los ojos marrones."],
+ ["My grandfather is very kind.","Mi abuelo es muy amable.","amable","Mi abuelo es mucho amable."],
+ ["They are tall and thin.","{Ellos} son altos y delgados.|{Ellas} son altas y delgadas.","delgados","Ellos son altos y delgado."]
+],
+"Talking about last weekend":[
+ ["I watched a film on Saturday night.","Vi una película el sábado por la noche.","película","Veí una película el sábado por la noche."],
+ ["We went to a concert on Saturday.","Fuimos a un concierto el sábado.","concierto","Fuimos a un concierto en el sábado."],
+ ["We stayed at home on Sunday.","Nos quedamos en casa el domingo.","quedamos","Nos quedamos en casa en el domingo."],
+ ["We had a great time.","Lo pasamos muy bien.|Nos lo pasamos muy bien.|Nos divertimos mucho.","pasamos","Lo pasemos muy bien."]
+]
+});
 /* Deeper Tricky Pairs: English (for Spanish speakers) */
 deepTricky("en", {
 "Here o there":[
@@ -9786,7 +10450,7 @@ deepTricky("en", {
 "Their, there, they're":[
  ["Están cansados.","They're tired.","they're","Their tired."],
  ["Hay un gato en la cocina.","There is a cat in the kitchen.","there","Their is a cat in the kitchen."],
- ["Sus hijos son pequeños (de ellos).","Their children are small.|Their kids are little.","their","There children are small."],
+ ["Los hijos de ellos son pequeños.|Sus hijos son pequeños.","Their children are small.|Their kids are little.","their","There children are small."],
  ["Vamos allí mañana.","We are going there tomorrow.","there","We are going their tomorrow."],
  ["Vienen a cenar.","They're coming for dinner.|They're coming to dinner.","they're","There coming for dinner."],
  ["Perdieron sus llaves.","They lost their keys.","their","They lost there keys."]
@@ -9801,9 +10465,9 @@ deepTricky("en", {
 ],
 "He, his; she, her":[
  ["Ella es mi profesora.","She is my teacher.","she","Her is my teacher.",["she","her"]],
- ["Su coche es azul (de ella).","Her car is blue.","her","His car is blue.",["his","her"]],
+ ["El coche de ella es azul.|Su coche es azul.","Her car is blue.","her","His car is blue.",["his","her"]],
  ["Él trabaja con su padre.","He works with his father.","his","He works with her father.",["his","her"]],
- ["Conozco a su madre (de él).","I know his mother.","his","I know her mother.",["his","her"]],
+ ["Conozco a la madre de él.|Conozco a su madre.","I know his mother.","his","I know her mother.",["his","her"]],
  ["La llamé ayer.","I called her yesterday.","her","I called she yesterday.",["she","her"]],
  ["Él es alto.","He is tall.","he","His is tall.",["he","his"]]
 ],
@@ -10112,7 +10776,7 @@ deepTricky("es", {
  ["Tell him the truth.","Dile la verdad.","dile","Dilo la verdad.",["dile","dilo"]],
  ["I know her well.","La conozco bien.","la","Le conozco bien a ella.",["la","le"]],
  ["I wrote her a letter.","Le escribí una carta.","le","La escribí una carta.",["le","la"]],
- ["I'm buying it (the car).","Lo compro.","lo","Le compro el coche.",["lo","le"]]
+ ["The car? I'm buying it.","¿El coche? Lo compro.|Lo compro.","lo","¿El coche? Le compro.",["lo","le"]]
 ],
 "Saber, poder, conocer":[
  ["Do you know Madrid?","¿Conoces Madrid?","conoces","¿Sabes Madrid?",["conoces","sabes"]],
@@ -10187,7 +10851,7 @@ deepTricky("es", {
  ["Are you still here?","¿Aún estás aquí?|¿Todavía estás aquí?","aún","¿Aun estás aquí?",["aun","aún"]]
 ],
 "Ser or estar: words that change meaning":[
- ["The banana is green (unripe).","El plátano está verde.|La banana está verde.","está","El plátano es verde todavía sin madurar.",["es","está"]],
+ ["The banana is unripe.|The banana is not ripe yet.","El plátano está verde.|La banana está verde.","está","El plátano es verde todavía sin madurar.",["es","está"]],
  ["She is very bored.","Está muy aburrida.","está","Es muy aburrida hoy.",["es","está"]],
  ["The class is boring.","La clase es aburrida.","es","La clase está aburrida siempre.",["es","está"]],
  ["Are you ready?","¿Estás listo?","estás","¿Eres listo para salir ya?",["eres","estás"]],
@@ -11741,8 +12405,10 @@ $("uiSel").addEventListener("change", () => { if(profile.notify.on) rescheduleSo
    Practice (mode 1) and Level Select (mode 2) now cover everything a level asks for:
    grammar, everyday topics and communication, in an interleaved order. A lesson is
    mastered only after it is taught and then recalled correctly twice in later rounds,
-   and every fifth round mixes in the level's verb forms, tricky pairs or numbers.
-   Games started before this change keep their old order (no `cefr` flag). */
+   and now and then a round mixes in the level's verb forms, tricky pairs or numbers.
+   Games started before this change keep their old order (no `cefr` flag).
+   Since 3.2 Practice teaches nothing (Story Mode does) and since 3.3 nothing here runs in a fixed order:
+   see "variety in every course mode" below. */
 const STRAND = l => l.k || "g";
 const CEFR_ORDER = {};
 function cefrOrder(tgt, lv){
@@ -11809,13 +12475,74 @@ generate = wrap("generate", "practice", generate, orig => function(st, plan){
   return res;
 });
 
+/* ---------- 3.3: variety in every course mode ----------
+   Emmanuel: "the syllabus is kinda rigid, you already know what to expect" and "the game modes need variation
+   in everything happening". 3.2 shuffled Practice's later lessons, but a run's first lesson (and a new level's)
+   came from the newSyllabus path, which always meant lesson 1: Greetings and "mucho gusto", every single run.
+   Now the dice pick the starting point and the next point everywhere (makePlan sees the same dice twice per
+   turn, so every pick here must come from `rolls` and the state, never Math.random):
+   - Practice / Stay on this level: the first lesson is a Story-cleared one if there are any, else one of the
+     level's first third; later fresh lessons likewise (Story-cleared first, else one of the next few in course
+     order, so it still climbs). A lesson not cleared in Story Mode opens with an easy tap game, since nothing
+     teaches it here; once it has been recalled, the easy games give way to harder ones (3.2).
+   - Survivor: lessons in a random order (a gauntlet: one right answer clears a lesson).
+   - Numbers, Conjugation Station, Tricky Pairs: the next concept is one of the next PR_WIN not done yet, the
+     first one of the first two.
+   - Mixed-in drills: about 1 in 5 at random, but never two within two turns and at least one every seven
+     (st.mixGap, counted in applyResult). 3.2's plain 20% roll sometimes served six in a row. */
+const PR_WIN = 3, PR_DRILL = new Set([4, 7, 8]);
+const prRand = (x, k) => (x * k) % 1;      // a second draw from one die, independent enough of the first
+const prLow = k => String(k || "").toLowerCase();
+// the rule generate uses above: a brand-new run switches to CEFR order; a level-up keeps the save's own order
+// (an old save without `cefr` goes on in course order, so its first lesson must be picked from that order too)
+const willCefr = st => !!st && (st.mode === 1 || st.mode === 2 || st.mode === 3) &&
+  (!!st.cefr || (!st.syllabus && typeof S !== "undefined" && !!S && S.mode === st.mode && !S.syllabus));
+function prMet(st){
+  const p = (profile.path || {})[LANG_CODE[st.target] + "|" + st.level];
+  return new Set(Array.isArray(p) ? p.map(prLow) : []);
+}
+/* where a new run or level starts: generate builds this same syllabus and starts at plan.pick (gm.js) */
+function prFirst(st, rolls){
+  let syl = null;
+  try{ syl = syllabusFor(willCefr(st) ? Object.assign({}, st, {cefr:1}) : st); }catch(e){}
+  if(!Array.isArray(syl) || syl.length < 2) return {idx:0, title:Array.isArray(syl) ? syl[0] : ""};
+  const all = syl.map((_, i) => i);
+  let pool = all.slice(0, 2);
+  if(st.mode === 3) pool = all;
+  else if(st.mode === 1 || st.mode === 2){
+    const met = prMet(st), known = all.filter(i => met.has(prLow(syl[i])));
+    pool = known.length ? known : all.slice(0, Math.max(PR_WIN, Math.ceil(all.length / 3)));
+  }
+  const idx = pool[Math.floor(prRand(rolls.c, 53) * pool.length)];
+  return {idx, title:syl[idx]};
+}
+function prEasy(st, game, rolls){
+  if(PR_EASY.has(game)) return game;
+  const easy = gamesFor(st).filter(g => PR_EASY.has(g) && g !== st.lastGame);
+  return easy.length ? easy[Math.floor(prRand(rolls.g, 37) * easy.length)] : game;
+}
+
 makePlanCore = wrap("makePlanCore", "practice", makePlanCore, orig => function(st, rolls, exclude){
   const p = orig(st, rolls, exclude);
-  if(!p || !isCefr(st) || !st.syllabus || p.newSyllabus) return p;
-  const n = st.stats.answered;
-  // 3.2: mixed-in rounds come at random (about 1 in 5), not on every fifth turn
-  const mixRoll = (rolls.y * 97) % 1;
-  if(n >= 3 && mixRoll < 0.2){
+  if(!p) return p;
+  const low = prLow, exIdx = exclude && exclude.kind === "syllabus" ? exclude.idx : -1;
+  if(p.newSyllabus){
+    if(st.mode === 1 || st.mode === 2 || st.mode === 3 || PR_DRILL.has(st.mode)){
+      const f = prFirst(st, rolls);
+      p.pick = f.idx;
+      if((st.mode === 1 || st.mode === 2) && !prMet(st).has(low(f.title))) p.game = prEasy(st, p.game, rolls);
+    }
+    return p;
+  }
+  if(PR_DRILL.has(st.mode) && st.syllabus && p.kind === "syllabus"){
+    const undone = st.syllabus.map((_, i) => i).filter(i => !st.done[i] && i !== exIdx);
+    if(undone.length > 1){ const win = undone.slice(0, PR_WIN); p.idx = win[Math.floor(prRand(rolls.c, 59) * win.length)]; }
+    return p;
+  }
+  if(!isCefr(st) || !st.syllabus) return p;
+  const n = st.stats.answered, gap = st.mixGap == null ? 0 : st.mixGap;
+  const mixP = gap < 2 ? 0 : gap >= 6 ? 1 : 0.25;
+  if(n >= 3 && prRand(rolls.y, 97) < mixP){
     const srcs = mixSources(st);
     if(srcs.length){
       const src = srcs[Math.floor(rolls.s * srcs.length)], m = mixState(st, src);
@@ -11823,10 +12550,16 @@ makePlanCore = wrap("makePlanCore", "practice", makePlanCore, orig => function(s
       return {kind:"mix", src, idx:Math.floor(rolls.c * m.syllabus.length), game:games[Math.floor(rolls.g * games.length)]};
     }
   }
-  if(!isMastery(st)) return p;
-  const low = k => String(k || "").toLowerCase(), inSrs = k => st.srs.some(x => low(x.k) === low(k));
+  if(!isMastery(st)){
+    // Survivor (3.3): the level's lessons in a random order instead of course order
+    if(p.kind === "syllabus"){
+      const undone = st.syllabus.map((_, i) => i).filter(i => !st.done[i] && i !== exIdx);
+      if(undone.length) p.idx = undone[Math.floor(prRand(rolls.c, 61) * undone.length)];
+    }
+    return p;
+  }
+  const inSrs = k => st.srs.some(x => low(x.k) === low(k));
   const exKey = exclude ? low(exclude.kind === "syllabus" ? st.syllabus[exclude.idx] : exclude.key) : "";
-  const exIdx = exclude && exclude.kind === "syllabus" ? exclude.idx : -1;
   const fresh = st.syllabus.map((_, i) => i).filter(i => !st.done[i] && !inSrs(st.syllabus[i]) && i !== exIdx);
   const due = st.srs.filter(x => low(x.k) !== exKey);
   const game = p.game;
@@ -11838,22 +12571,25 @@ makePlanCore = wrap("makePlanCore", "practice", makePlanCore, orig => function(s
     let g2 = game;
     if(sr.c >= 1 && PR_EASY.has(game)){
       const hard = gamesFor(st).filter(x => !PR_EASY.has(x) && x !== st.lastGame);
-      if(hard.length) g2 = hard[Math.floor(((rolls.g * 31) % 1) * hard.length)];
+      if(hard.length) g2 = hard[Math.floor(prRand(rolls.g, 31) * hard.length)];
     }
     return {kind:"srs", key:sr.k, game:g2};
   }
-  // 3.2: no fixed order. Lessons already cleared in Story Mode come first, in a different order every run.
+  // no fixed order: lessons cleared in Story Mode first, else one of the next few in course order (3.2, 3.3)
   if(fresh.length){
-    const met = new Set(Array.isArray((profile.path || {})[LANG_CODE[st.target] + "|" + st.level]) ? profile.path[LANG_CODE[st.target] + "|" + st.level].map(low) : []);
-    const known = fresh.filter(i => met.has(low(st.syllabus[i])));
-    const pool = known.length ? known : fresh;
-    return {kind:"syllabus", idx:pool[Math.floor(((rolls.c * 53) % 1) * pool.length)], game};
+    const met = prMet(st), known = fresh.filter(i => met.has(low(st.syllabus[i])));
+    const pool = known.length ? known : fresh.slice(0, Math.max(PR_WIN, Math.ceil(fresh.length / 3)));
+    const idx = pool[Math.floor(prRand(rolls.c, 53) * pool.length)];
+    // 3.3: nothing teaches in Practice, so a lesson not met in Story Mode starts with an easy tap round
+    return {kind:"syllabus", idx, game:met.has(low(st.syllabus[idx])) ? game : prEasy(st, game, rolls)};
   }
   if(st.srs.length) return {kind:"srs", key:st.srs[0].k, game};
   return p;
 });
 
 applyResult = wrap("applyResult", "practice", applyResult, orig => function(st, correct, plan){
+  // turns since the last mixed-in drill (3.3: keeps them spread out; see makePlanCore)
+  if(isCefr(st) && plan && st.syllabus) st.mixGap = plan.kind === "mix" ? 0 : (st.mixGap == null ? 0 : st.mixGap) + 1;
   if(!isCefr(st) || !plan || !st.syllabus) return orig(st, correct, plan);
   if(plan.kind === "mix") return orig(st, correct, {kind:"mix"});
   if(!isMastery(st)) return orig(st, correct, plan);
@@ -13658,7 +14394,7 @@ function absorb(res, answer, rolls, prevPlan){
 
   // 3. Next plan (recomputed with the same dice so it matches what Claude was told)
   let plan = makePlan(S, rolls, prevPlan);
-  if(madeSyllabus && plan) plan = {kind:"syllabus", idx:0, game:plan.game};
+  if(madeSyllabus && plan) plan = {kind:"syllabus", idx:Number.isInteger(res.firstIdx) ? res.firstIdx : 0, game:res.firstGame || plan.game};
   const ch = res.challenge;
   if(!ch || !ch.target){ fail(t("eNoCh")); return; }
   const lesson = res.lesson || {title:"", body:"", words:[]};
@@ -17334,13 +18070,13 @@ WL.ar.units.push(
      ["We visited the museum yesterday.","زرنا المتحف أمس","zurnā al-matḥaf ams","زرنا متحف أمس"],
      ["The director won a prize.","فاز المخرج بجائزة","fāza al-mukhrij bi-jāʾiza","فاز المخرج جائزة"]]},
  {lv:"B2", k:"g", t:"لو and إذا: if", ico:"🤔",
-  b:"**إذا** + past tense = if (real): **إذا أمطرت سنبقى في البيت**. **لو** = if (unreal), with the past in both halves and **لـ** before the result: **لو كان عندي مال لاشتريت بيتا**. Don't use the future after **لو**.",
+  b:"**إذا** + past tense = if (real), with **فـ** before a result in the future: **إذا أمطرت فسنبقى في البيت**. **لو** = if (unreal), with the past in both halves and **لـ** before the result: **لو كان عندي مال لاشتريت بيتا**. Don't use the future after **لو**.",
   w:[["لو","if (unreal)","law"],["إذا","if (real)","idhā"],["لو كنت","if I were","law kuntu"],["مكانك","in your place","makānaka"]],
   s:[["If I had money, I would buy a house.","لو كان عندي مال لاشتريت بيتا","law kāna ʿindī māl la-shtaraytu baytan","لو كان عندي مال سأشتري بيتا"],
      ["If I were you, I would accept.","لو كنت مكانك لقبلت","law kuntu makānaka la-qabiltu","لو كنت مكانك سأقبل"],
      ["If he had studied, he would have passed.","لو درس لنجح","law darasa la-najaḥa","لو يدرس لنجح"],
-     ["If you come tomorrow, we will go together.","إذا جئت غدا سنذهب معا","idhā jiʾta ghadan sa-nadhhab maʿan","إذا ستجيء غدا سنذهب معا"],
-     ["If it rains, we will stay home.","إذا أمطرت سنبقى في البيت","idhā amṭarat sa-nabqā fī al-bayt","إذا ستمطر سنبقى في البيت"],
+     ["If you come tomorrow, we will go together.","إذا جئت غدا فسنذهب معا|إذا جئت غدا سنذهب معا","idhā jiʾta ghadan fa-sanadhhab maʿan","إذا ستجيء غدا سنذهب معا"],
+     ["If it rains, we will stay home.","إذا أمطرت فسنبقى في البيت|إذا أمطرت سنبقى في البيت","idhā amṭarat fa-sanabqā fī al-bayt","إذا ستمطر سنبقى في البيت"],
      ["If I knew the answer, I would tell you.","لو كنت أعرف الجواب لأخبرتك","law kuntu aʿrif al-jawāb la-akhbartuka","لو كنت أعرف الجواب سأخبرك"]]},
  {lv:"B2", k:"g", t:"ما زال: still", ico:"⏳",
   b:"**ما زال** / **لا يزال** = still, followed by a present verb or a noun: **ما زال يعمل** = he is still working. It conjugates like a past verb: **ما زلت** (I), **ما زالت** (she), **ما زلنا** (we).",
@@ -17478,10 +18214,10 @@ WL.ar.units.push(
     ["The novel takes place in Cairo.","تدور أحداث الرواية في القاهرة","tadūr aḥdāth ar-riwāya fī al-qāhira","تدور أحداث الرواية القاهرة"],
     ["The team won the cup.","فاز الفريق بالكأس","fāza al-farīq bil-kaʾs","فاز الفريق الكأس"]],
   "لو and إذا: if":[
-    ["If you come, we will go together.","إذا جئت سنذهب معا","idhā jiʾta sa-nadhhab maʿan","لو جئت سنذهب معا"],
+    ["If you come, we will go together.","إذا جئت فسنذهب معا|إذا جئت سنذهب معا","idhā jiʾta fa-sanadhhab maʿan","لو جئت سنذهب معا"],
     ["If I were rich, I would travel.","لو كنت غنيا لسافرت","law kuntu ghaniyyan la-sāfartu","إذا كنت غنيا لسافرت"],
-    ["If it rains, I will stay at home.","إذا أمطرت سأبقى في البيت","idhā amṭarat sa-abqā fī al-bayt","إذا تمطر سأبقى في البيت"],
-    ["If you had studied, you would have passed.","لو درست لنجحت","law darasta la-najaḥta","لو درست نجحت"]],
+    ["If it rains, I will stay at home.","إذا أمطرت فسأبقى في البيت|إذا أمطرت سأبقى في البيت","idhā amṭarat fa-sa-abqā fī al-bayt","إذا ستمطر سأبقى في البيت"],
+    ["If you had studied, you would have passed.","لو درست لنجحت","law darasta la-najaḥta","لو درست ستنجح"]],
   "ما زال: still":[
     ["She is still asleep.","ما زالت نائمة|لا تزال نائمة","mā zālat nāʾima","ما زال نائمة"],
     ["I'm still waiting.","ما زلت أنتظر|لا أزال أنتظر","mā ziltu antaẓir","ما زال أنتظر"],
@@ -18386,7 +19122,9 @@ const xlSpace = s => String(s).replace(/([㐀-鿿，。])\s+(?=[㐀-鿿，。])/
         tk.forEach(x => all.add(x));
         if(rom){
           const rk = String(rom).split(/ +/).map(x => x.replace(PUN, ""));
-          XL_ROM[xlKey(tgt)] = rom.replace(/ /g, " ");
+          // keyed by the sentence as shown (its first reading): the answer card, Read & listen first and Find my level
+          // look it up that way (3.3 fix: a pattern with | alternatives was stored under the whole pattern, so no reading showed)
+          XL_ROM[xlKey(disp)] = rom.replace(/ /g, " ");
           tk.forEach((x, i) => { if(rk[i]) XL_TOKROM[code][x] = rk[i].replace(/ /g, " "); });
         }
         // the cloze word: a word taught in this unit if there is one, else the longest word
@@ -21530,12 +22268,119 @@ const DLG = [
     x:{en:"If I would have known, I would have bought another model.", es:"Si lo habría sabido, habría comprado otro modelo.", fr:"Si j'aurais su, j'aurais acheté un autre modèle.", pt:"Se eu saberia, teria comprado outro modelo.", zh:"早 知道 我 买 就 别的 型号 了", ar:"لو كنت أعرف سأشتري نوعا آخر"}}]}
 ];
 
+/* ===================== Dialogues: more scenes (3.3) =====================
+   Emmanuel: "the game modes need variation in everything happening". Dialogues had two scenes per level, so
+   every run was the same six replies. Two more scenes per level here; a run now plays two of the level's
+   four (dialog.js dlgRunOrder, least recently played first). Same format as dialog_data.js: lines alternate
+   n (the other person) / y (you); y lines may hold | alternatives, zr / an = pinyin / transliteration of the
+   first reading, one entry per word (Chinese split by spaces, no punctuation in y lines), x = a planted
+   mistake per language (a real learner error). test25 checks every line. */
+DLG.push(
+ {id:"taxi", lv:"A1", ico:"🚕", t:{en:"Taking a taxi", es:"Tomar un taxi"},
+  note:{en:"Go to the airport and ask if you can pay by card.", es:"Ve al aeropuerto y pregunta si puedes pagar con tarjeta."},
+  lines:[
+   {w:"n", en:"Good morning! Where are you going?", es:"¡Buenos días! ¿Adónde va?", fr:"Bonjour ! Vous allez où ?", pt:"Bom dia! Para onde você vai?", zh:"早上好！您去哪儿？", zr:"Zǎoshang hǎo! Nín qù nǎr?", ar:"صباح الخير! إلى أين تذهب؟", an:"ṣabāḥ al-khayr! ilā ayna tadhhab?"},
+   {w:"y", en:"To the airport, please.|The airport, please.|I'm going to the airport, please.", es:"Al aeropuerto, por favor.|Voy al aeropuerto, por favor.", fr:"À l'aéroport, s'il vous plaît.|Je vais à l'aéroport, s'il vous plaît.", pt:"Para o aeroporto, por favor.|Ao aeroporto, por favor.|Vou para o aeroporto, por favor.", zh:"去 机场 谢谢|我 去 机场|请 去 机场", zr:"qù jīchǎng xièxie", ar:"إلى المطار من فضلك|إلى المطار لو سمحت", an:"ilā al-maṭār min faḍlik",
+    x:{en:"At the airport, please.", es:"A el aeropuerto, por favor.", fr:"À le aéroport, s'il vous plaît.", pt:"Para a aeroporto, por favor.", zh:"去 在 机场 谢谢", ar:"في المطار من فضلك"}},
+   {w:"n", en:"Do you have any bags?", es:"¿Tiene maletas?", fr:"Vous avez des valises ?", pt:"Você tem malas?", zh:"您有行李吗？", zr:"Nín yǒu xíngli ma?", ar:"هل عندك حقائب؟", an:"hal ʿindak ḥaqāʾib?"},
+   {w:"y", en:"Yes, I have two bags.|Yes, I have two suitcases.|Yes, two bags.|Yes, I've got two bags.", es:"Sí, tengo dos maletas.|Sí, dos maletas.", fr:"Oui, j'ai deux valises.|Oui, deux valises.", pt:"Sim, tenho duas malas.|Sim, eu tenho duas malas.|Sim, duas malas.", zh:"有 两 个 箱子|有 我 有 两 个 箱子", zr:"yǒu liǎng gè xiāngzi", ar:"نعم عندي حقيبتان", an:"naʿam ʿindī ḥaqībatān",
+    x:{en:"Yes, I have two bag.", es:"Sí, tengo dos maleta.", fr:"Oui, j'ai deux valise.", pt:"Sim, tenho dois malas.", zh:"有 两 箱子", ar:"نعم عندي اثنان حقيبة"}},
+   {w:"n", en:"Here we are. That's twenty dollars.", es:"Ya llegamos. Son veinte dólares.", fr:"Nous sommes arrivés. Ça fait vingt dollars.", pt:"Chegamos. São vinte dólares.", zh:"到了。二十美元。", zr:"Dào le. Èrshí měiyuán.", ar:"وصلنا. عشرون دولارا.", an:"waṣalnā. ʿishrūn dūlāran."},
+   {w:"y", en:"Can I pay by card?|Can I pay with a card?|Can I pay by credit card?|May I pay by card?", es:"¿Puedo pagar con tarjeta?|¿Se puede pagar con tarjeta?", fr:"Je peux payer par carte ?|Est-ce que je peux payer par carte ?|Puis-je payer par carte ?", pt:"Posso pagar com cartão?|Eu posso pagar com cartão?", zh:"我 可以 刷卡 吗|可以 刷卡 吗", zr:"wǒ kěyǐ shuākǎ ma", ar:"هل يمكنني الدفع بالبطاقة|هل أستطيع الدفع بالبطاقة", an:"hal yumkinunī ad-dafʿ bil-biṭāqa",
+    x:{en:"Can I pay for card?", es:"¿Puedo pago con tarjeta?", fr:"Je peux paye par carte ?", pt:"Posso pago com cartão?", zh:"我 会 刷卡 吗", ar:"هل يمكنني أدفع بالبطاقة"}}]},
+ {id:"family", lv:"A1", ico:"👨‍👩‍👧", t:{en:"Talking about your family", es:"Hablar de tu familia"},
+  note:{en:"A new friend asks about your family. You have one sister, she is ten, and you have no children.", es:"Un amigo nuevo te pregunta por tu familia. Tienes una hermana de diez años y no tienes hijos."},
+  lines:[
+   {w:"n", en:"Do you have any brothers or sisters?", es:"¿Tienes hermanos?", fr:"Tu as des frères et sœurs ?", pt:"Você tem irmãos?", zh:"你有兄弟姐妹吗？", zr:"Nǐ yǒu xiōngdì jiěmèi ma?", ar:"هل عندك إخوة؟", an:"hal ʿindak ikhwa?"},
+   {w:"y", en:"Yes, I have a sister.|Yes, I have one sister.|Yes, one sister.|Yes, I've got a sister.", es:"Sí, tengo una hermana.|Sí, una hermana.", fr:"Oui, j'ai une sœur.|Oui, une sœur.", pt:"Sim, tenho uma irmã.|Sim, eu tenho uma irmã.|Sim, uma irmã.", zh:"我 有 一 个 妹妹|有 一 个 妹妹", zr:"wǒ yǒu yí gè mèimei", ar:"نعم عندي أخت واحدة|نعم عندي أخت", an:"naʿam ʿindī ukht wāḥida",
+    x:{en:"Yes, I have a sisters.", es:"Sí, tengo un hermana.", fr:"Oui, j'ai un sœur.", pt:"Sim, tenho um irmã.", zh:"我 有 一 妹妹", ar:"نعم عندي أخت واحد"}},
+   {w:"n", en:"How old is she?", es:"¿Cuántos años tiene?", fr:"Elle a quel âge ?", pt:"Quantos anos ela tem?", zh:"她几岁？", zr:"Tā jǐ suì?", ar:"كم عمرها؟", an:"kam ʿumruhā?"},
+   {w:"y", en:"She is ten years old.|She's ten years old.|She is ten.|She's ten.", es:"Tiene diez años.|Ella tiene diez años.", fr:"Elle a dix ans.", pt:"Ela tem dez anos.|Tem dez anos.", zh:"她 十 岁|她 十 岁 了", zr:"tā shí suì", ar:"عمرها عشر سنوات", an:"ʿumruhā ʿashr sanawāt",
+    x:{en:"She has ten years.", es:"Es diez años.", fr:"Elle est dix ans.", pt:"Ela é dez anos.", zh:"她 十 年", ar:"عمرها عشرة سنوات"}},
+   {w:"n", en:"And do you have children?", es:"¿Y tú tienes hijos?", fr:"Et toi, tu as des enfants ?", pt:"E você tem filhos?", zh:"你有孩子吗？", zr:"Nǐ yǒu háizi ma?", ar:"وهل عندك أطفال؟", an:"wa-hal ʿindak aṭfāl?"},
+   {w:"y", en:"No, I don't have children.|No, I don't have any children.|No, I have no children.|No, I do not have children.", es:"No, no tengo hijos.|No, yo no tengo hijos.", fr:"Non, je n'ai pas d'enfants.|Non, pas d'enfants.", pt:"Não, não tenho filhos.|Não, eu não tenho filhos.", zh:"我 没有 孩子|没有 我 没有 孩子", zr:"wǒ méiyǒu háizi", ar:"لا ليس عندي أطفال|لا ليس لدي أطفال", an:"lā laysa ʿindī aṭfāl",
+    x:{en:"No, I don't have childrens.", es:"No, tengo no hijos.", fr:"Non, je n'ai pas des enfants.", pt:"Não, tenho não filhos.", zh:"我 不 有 孩子", ar:"لا لست عندي أطفال"}}]},
+ {id:"plans", lv:"A2", ico:"📅", t:{en:"Weekend plans", es:"Planes para el fin de semana"},
+  note:{en:"A friend asks about your weekend. Say you're visiting your grandparents on Saturday and agree to the cinema on Sunday.", es:"Un amigo te pregunta por tu fin de semana. Di que el sábado visitas a tus abuelos y acepta ir al cine el domingo."},
+  lines:[
+   {w:"n", en:"What are you doing this weekend?", es:"¿Qué haces este fin de semana?", fr:"Qu'est-ce que tu fais ce week-end ?", pt:"O que você vai fazer neste fim de semana?", zh:"这个周末你打算做什么？", zr:"Zhège zhōumò nǐ dǎsuàn zuò shénme?", ar:"ماذا ستفعل في نهاية الأسبوع؟", an:"mādhā sa-tafʿal fī nihāyat al-usbūʿ?"},
+   {w:"y", en:"On Saturday I'm going to visit my grandparents.|I'm going to visit my grandparents on Saturday.|On Saturday I am going to visit my grandparents.|I am going to visit my grandparents on Saturday.", es:"El sábado voy a visitar a mis abuelos.|Voy a visitar a mis abuelos el sábado.", fr:"Samedi, je vais rendre visite à mes grands-parents.|Je vais rendre visite à mes grands-parents samedi.|Samedi, je vais voir mes grands-parents.", pt:"No sábado vou visitar meus avós.|No sábado eu vou visitar meus avós.|Vou visitar meus avós no sábado.", zh:"星期六 我 要 去 看 爷爷 奶奶|星期六 我 去 看 爷爷 奶奶", zr:"xīngqīliù wǒ yào qù kàn yéye nǎinai", ar:"يوم السبت سأزور جدي وجدتي", an:"yawm as-sabt sa-azūr jaddī wa-jaddatī",
+    x:{en:"On Saturday I'm going to visit to my grandparents.", es:"El sábado voy visitar a mis abuelos.", fr:"Samedi, je vais visiter mes grands-parents.", pt:"No sábado vou visito meus avós.", zh:"我 要 去 看 爷爷 奶奶 星期六", ar:"يوم السبت سوف زرت جدي وجدتي"}},
+   {w:"n", en:"Do you want to go to the cinema on Sunday?", es:"¿Quieres ir al cine el domingo?", fr:"Tu veux aller au cinéma dimanche ?", pt:"Você quer ir ao cinema no domingo?", zh:"星期天你想去看电影吗？", zr:"Xīngqītiān nǐ xiǎng qù kàn diànyǐng ma?", ar:"هل تريد أن تذهب إلى السينما يوم الأحد؟", an:"hal turīd an tadhhab ilā as-sīnimā yawm al-aḥad?"},
+   {w:"y", en:"Sure! What time does the film start?|Sure! What time does the movie start?|Of course! What time does the film start?|Of course! What time does the movie start?|Yes! What time does the film start?|Yes! What time does the movie start?", es:"¡Claro! ¿A qué hora empieza la película?|¡Claro! ¿A qué hora es la película?|¡Sí! ¿A qué hora empieza la película?", fr:"Bien sûr ! Le film commence à quelle heure ?|Bien sûr ! À quelle heure commence le film ?|Oui ! À quelle heure commence le film ?", pt:"Claro! Que horas começa o filme?|Claro! A que horas começa o filme?|Claro! O filme começa que horas?", zh:"好 啊 电影 几 点 开始|好 电影 几 点 开始|当然 电影 几 点 开始", zr:"hǎo a diànyǐng jǐ diǎn kāishǐ", ar:"طبعا متى يبدأ الفيلم|بالتأكيد متى يبدأ الفيلم", an:"ṭabʿan matā yabdaʾ al-film",
+    x:{en:"Sure! What time starts the film?", es:"¡Claro! ¿A qué hora empieza el película?", fr:"Bien sûr ! Le film commence à quel heure ?", pt:"Claro! Que horas começa a filme?", zh:"好 啊 电影 开始 几 点", ar:"طبعا متى تبدأ الفيلم"}},
+   {w:"n", en:"At seven. Let's meet at the entrance.", es:"A las siete. Nos vemos en la entrada.", fr:"À sept heures. On se retrouve à l'entrée.", pt:"Às sete. A gente se encontra na entrada.", zh:"七点。我们在门口见。", zr:"Qī diǎn. Wǒmen zài ménkǒu jiàn.", ar:"في الساعة السابعة. نلتقي عند المدخل.", an:"fī as-sāʿa as-sābiʿa. naltaqī ʿinda al-madkhal."},
+   {w:"y", en:"Perfect, see you on Sunday!|Great, see you on Sunday!|Perfect, see you Sunday!|Great, see you Sunday!", es:"¡Perfecto, nos vemos el domingo!|¡Perfecto, hasta el domingo!|¡Genial, nos vemos el domingo!", fr:"Parfait, à dimanche !|Super, à dimanche !|Parfait, on se voit dimanche !", pt:"Perfeito, até domingo!|Ótimo, até domingo!|Perfeito, a gente se vê no domingo!", zh:"好 的 星期天 见|好 星期天 见|太 好 了 星期天 见", zr:"hǎo de xīngqītiān jiàn", ar:"ممتاز أراك يوم الأحد|ممتاز نراك يوم الأحد", an:"mumtāz arāka yawm al-aḥad",
+    x:{en:"Perfect, see you in Sunday!", es:"¡Perfecto, nos vemos en el domingo!", fr:"Parfait, à le dimanche !", pt:"Perfeito, até em domingo!", zh:"好 的 见 星期天", ar:"ممتاز أرى يوم الأحد"}}]},
+ {id:"restaurant", lv:"A2", ico:"🍽️", t:{en:"At the restaurant", es:"En el restaurante"},
+  note:{en:"Order the chicken, choose a side and ask for the bill.", es:"Pide el pollo, elige la guarnición y pide la cuenta."},
+  lines:[
+   {w:"n", en:"Good evening. Are you ready to order?", es:"Buenas noches. ¿Ya sabe qué va a pedir?", fr:"Bonsoir. Vous avez choisi ?", pt:"Boa noite. Já escolheu?", zh:"晚上好！您要点菜吗？", zr:"Wǎnshang hǎo! Nín yào diǎn cài ma?", ar:"مساء الخير. هل أنت جاهز للطلب؟", an:"masāʾ al-khayr. hal anta jāhiz li-ṭ-ṭalab?"},
+   {w:"y", en:"Yes, I'd like the chicken, please.|Yes, I would like the chicken, please.|Yes, the chicken, please.|Yes, I'll have the chicken, please.", es:"Sí, quiero el pollo, por favor.|Sí, el pollo, por favor.|Sí, quisiera el pollo, por favor.", fr:"Oui, je voudrais le poulet, s'il vous plaît.|Oui, je vais prendre le poulet, s'il vous plaît.|Oui, le poulet, s'il vous plaît.", pt:"Sim, eu quero o frango, por favor.|Sim, quero o frango, por favor.|Sim, o frango, por favor.", zh:"好 我 要 鸡肉|我 要 鸡肉|我 要 鸡肉 谢谢", zr:"hǎo wǒ yào jīròu", ar:"نعم أريد الدجاج من فضلك", an:"naʿam urīd ad-dajāj min faḍlik",
+    x:{en:"Yes, I like the chicken, please.", es:"Sí, quiero la pollo, por favor.", fr:"Oui, je voudrais la poulet, s'il vous plaît.", pt:"Sim, eu quero a frango, por favor.", zh:"好 我 要 鸡肉 吗", ar:"نعم يريد الدجاج من فضلك"}},
+   {w:"n", en:"It comes with rice or salad.", es:"Viene con arroz o ensalada.", fr:"Il est servi avec du riz ou de la salade.", pt:"Vem com arroz ou salada.", zh:"配米饭或者沙拉。", zr:"Pèi mǐfàn huòzhě shālā.", ar:"يأتي مع الأرز أو السلطة.", an:"yaʾtī maʿa al-aruzz aw as-salaṭa."},
+   {w:"y", en:"With salad, please. And a glass of water.|Salad, please. And a glass of water.|With salad, please, and a glass of water.", es:"Con ensalada, por favor. Y un vaso de agua.|Ensalada, por favor. Y un vaso de agua.", fr:"Avec de la salade, s'il vous plaît. Et un verre d'eau.|Avec la salade, s'il vous plaît. Et un verre d'eau.|La salade, s'il vous plaît. Et un verre d'eau.", pt:"Com salada, por favor. E um copo de água.|Salada, por favor. E um copo de água.", zh:"要 沙拉 还 要 一 杯 水|沙拉 还 要 一 杯 水", zr:"yào shālā hái yào yì bēi shuǐ", ar:"مع السلطة من فضلك وكوب ماء", an:"maʿa as-salaṭa min faḍlik wa-kūb māʾ",
+    x:{en:"With salad, please. And a glass with water.", es:"Con ensalada, por favor. Y una vaso de agua.", fr:"Avec de la salade, s'il vous plaît. Et un verre de l'eau.", pt:"Com salada, por favor. E uma copo de água.", zh:"要 沙拉 还 要 一 水", ar:"مع السلطة من فضلك وكوبة ماء"}},
+   {w:"n", en:"Would you like anything else?", es:"¿Desea algo más?", fr:"Vous désirez autre chose ?", pt:"Deseja mais alguma coisa?", zh:"还要别的吗？", zr:"Hái yào biéde ma?", ar:"هل تريد شيئا آخر؟", an:"hal turīd shayʾan ākhar?"},
+   {w:"y", en:"No, thanks. Could you bring me the bill?|No, thank you. Could you bring me the bill?|No, thanks. Can you bring me the bill?|No, thanks. Could you bring me the check?|No, thank you. Could you bring me the check?|No, thanks. Can I have the bill?", es:"No, gracias. ¿Me trae la cuenta?|No, gracias. ¿Me puede traer la cuenta?|No, gracias. ¿Me podría traer la cuenta?|No, gracias. La cuenta, por favor.", fr:"Non, merci. Vous pouvez m'apporter l'addition ?|Non, merci. Pourriez-vous m'apporter l'addition ?|Non, merci. L'addition, s'il vous plaît.", pt:"Não, obrigado. Pode me trazer a conta?|Não, obrigada. Pode me trazer a conta?|Não, obrigado. A conta, por favor.|Não, obrigada. A conta, por favor.", zh:"不 用 了 谢谢 买单 吧|不 用 了 谢谢 请 结账", zr:"bú yòng le xièxie mǎidān ba", ar:"لا شكرا هل يمكنك أن تحضر لي الحساب|لا شكرا الحساب من فضلك", an:"lā shukran hal yumkinuka an tuḥḍir lī al-ḥisāb",
+    x:{en:"No, thanks. Could you bring me the account?", es:"No, gracias. ¿Me trae el cuenta?", fr:"Non, merci. Vous pouvez m'apporter la addition ?", pt:"Não, obrigado. Pode me trazer o conta?", zh:"不 用 了 谢谢 吧 买单", ar:"لا شكرا هل يمكنك تحضر لي الحساب"}}]},
+ {id:"flat", lv:"B1", ico:"🏠", t:{en:"Viewing a flat", es:"Ver un piso"},
+  note:{en:"You're viewing a flat to rent. Give your opinion, ask about the bills and when you could move in.", es:"Estás viendo un piso para alquilar. Da tu opinión, pregunta por los gastos y cuándo podrías mudarte."},
+  lines:[
+   {w:"n", en:"This is the living room. What do you think?", es:"Este es el salón. ¿Qué le parece?", fr:"Voici le salon. Qu'est-ce que vous en pensez ?", pt:"Esta é a sala. O que você acha?", zh:"这是客厅。你觉得怎么样？", zr:"Zhè shì kètīng. Nǐ juéde zěnmeyàng?", ar:"هذه غرفة الجلوس. ما رأيك؟", an:"hādhihi ghurfat al-julūs. mā raʾyuk?"},
+   {w:"y", en:"It's very bright, but it's a bit small.|It's very bright, but a bit small.|It is very bright, but it is a bit small.|It's very bright, but it's a little small.", es:"Es muy luminoso, pero es un poco pequeño.|Es muy luminoso, pero un poco pequeño.", fr:"Il est très lumineux, mais il est un peu petit.|Il est très lumineux, mais un peu petit.", pt:"É muito clara, mas é um pouco pequena.|É muito clara, mas um pouco pequena.|É muito iluminada, mas é um pouco pequena.", zh:"很 亮 但是 有点儿 小|很 亮 但是 有点 小|很 亮 可是 有点儿 小", zr:"hěn liàng dànshì yǒudiǎnr xiǎo", ar:"إنها مضيئة جدا لكنها صغيرة قليلا|مضيئة جدا لكنها صغيرة قليلا", an:"innahā muḍīʾa jiddan lākinnahā ṣaghīra qalīlan",
+    x:{en:"It's very bright, but it's a bit of small.", es:"Es muy luminoso, pero es un poco de pequeño.", fr:"Il est très lumineux, mais il est un peu de petit.", pt:"É muito clara, mas é um pouco de pequena.", zh:"很 亮 但是 一点儿 小", ar:"إنها مضيئة جدا لكنه صغيرة قليلا"}},
+   {w:"n", en:"The rent is eight hundred a month.", es:"El alquiler es de ochocientos al mes.", fr:"Le loyer est de huit cents par mois.", pt:"O aluguel é de oitocentos por mês.", zh:"房租每个月八百。", zr:"Fángzū měi ge yuè bābǎi.", ar:"الإيجار ثمانمئة في الشهر.", an:"al-ījār thamānimiʾa fī ash-shahr."},
+   {w:"y", en:"Are the bills included in the rent?|Are bills included in the rent?|Are the bills included?|Does the rent include the bills?", es:"¿Los gastos están incluidos en el alquiler?|¿Están incluidos los gastos?|¿El alquiler incluye los gastos?|¿Los servicios están incluidos en el alquiler?", fr:"Les charges sont comprises dans le loyer ?|Est-ce que les charges sont comprises ?|Les charges sont comprises ?", pt:"As contas estão incluídas no aluguel?|As contas estão incluídas?|O aluguel inclui as contas?", zh:"房租 包括 水电费 吗|包括 水电费 吗", zr:"fángzū bāokuò shuǐdiànfèi ma", ar:"هل الفواتير مشمولة في الإيجار|هل الإيجار يشمل الفواتير", an:"hal al-fawātīr mashmūla fī al-ījār",
+    x:{en:"Are the bills include in the rent?", es:"¿Los gastos están incluido en el alquiler?", fr:"Les charges sont compris dans le loyer ?", pt:"As contas estão incluídos no aluguel?", zh:"水电费 包括 房租 吗", ar:"هل الفواتير مشمول في الإيجار"}},
+   {w:"n", en:"Water is included, but electricity isn't.", es:"El agua está incluida, pero la luz no.", fr:"L'eau est comprise, mais pas l'électricité.", pt:"A água está incluída, mas a luz não.", zh:"包括水费，不包括电费。", zr:"Bāokuò shuǐfèi, bù bāokuò diànfèi.", ar:"الماء مشمول لكن الكهرباء ليست مشمولة.", an:"al-māʾ mashmūl lākin al-kahrabāʾ laysat mashmūla."},
+   {w:"y", en:"Fine. When could I move in?|Okay. When could I move in?|OK. When could I move in?|Fine. When can I move in?|Okay. When can I move in?|OK. When can I move in?", es:"Vale. ¿Cuándo podría mudarme?|Bien. ¿Cuándo podría mudarme?|De acuerdo. ¿Cuándo podría mudarme?|Vale. ¿Cuándo puedo mudarme?|De acuerdo. ¿Cuándo me podría mudar?", fr:"D'accord. Quand est-ce que je pourrais emménager ?|D'accord. Quand pourrais-je emménager ?|D'accord. Je pourrais emménager quand ?", pt:"Tudo bem. Quando eu poderia me mudar?|Tudo bem. Quando eu posso me mudar?|Certo. Quando eu poderia me mudar?", zh:"好 的 我 什么 时候 可以 搬 进来|好 我 什么 时候 能 搬 进来", zr:"hǎo de wǒ shénme shíhou kěyǐ bān jìnlái", ar:"حسنا متى يمكنني أن أنتقل إليها|حسنا متى أستطيع الانتقال إليها", an:"ḥasanan matā yumkinunī an antaqil ilayhā",
+    x:{en:"Fine. When I could move in?", es:"Vale. ¿Cuándo podría mudar?", fr:"D'accord. Quand est-ce que je pourrais emménage ?", pt:"Tudo bem. Quando eu poderia me mudo?", zh:"好 的 我 可以 搬 进来 什么 时候", ar:"حسنا متى يمكنني أنتقل إليها"}}]},
+ {id:"luggage", lv:"B1", ico:"🧳", t:{en:"Lost luggage", es:"Equipaje perdido"},
+  note:{en:"Your suitcase didn't arrive. Describe it and ask them to send it to your hotel.", es:"Tu maleta no llegó. Descríbela y pide que te la envíen al hotel."},
+  lines:[
+   {w:"n", en:"Next, please. How can I help you?", es:"El siguiente, por favor. ¿En qué puedo ayudarle?", fr:"Au suivant. Je peux vous aider ?", pt:"Próximo, por favor. Como posso ajudar?", zh:"下一位。有什么可以帮您？", zr:"Xià yí wèi. Yǒu shénme kěyǐ bāng nín?", ar:"التالي من فضلك. كيف يمكنني مساعدتك؟", an:"at-tālī min faḍlik. kayfa yumkinunī musāʿadatuk?"},
+   {w:"y", en:"My suitcase hasn't arrived.|My suitcase has not arrived.|My suitcase didn't arrive.|My suitcase did not arrive.|My bag hasn't arrived.|My bag didn't arrive.", es:"Mi maleta no ha llegado.|Mi maleta no llegó.", fr:"Ma valise n'est pas arrivée.", pt:"Minha mala não chegou.|A minha mala não chegou.", zh:"我 的 行李箱 没 到|我 的 箱子 没 到|我 的 行李 没 到", zr:"wǒ de xínglixiāng méi dào", ar:"حقيبتي لم تصل", an:"ḥaqībatī lam taṣil",
+    x:{en:"My suitcase hasn't arrive.", es:"Mi maleta no ha llegada.", fr:"Ma valise n'a pas arrivé.", pt:"Minha mala não chegada.", zh:"我 的 行李箱 不 到", ar:"حقيبتي لم تصلت"}},
+   {w:"n", en:"What does it look like?", es:"¿Cómo es?", fr:"Elle est comment ?", pt:"Como ela é?", zh:"它是什么样子的？", zr:"Tā shì shénme yàngzi de?", ar:"كيف شكلها؟", an:"kayfa shakluhā?"},
+   {w:"y", en:"It's a big black suitcase with a red ribbon.|It is a big black suitcase with a red ribbon.|It's a large black suitcase with a red ribbon.", es:"Es una maleta negra grande con una cinta roja.|Es una maleta grande y negra con una cinta roja.", fr:"C'est une grande valise noire avec un ruban rouge.", pt:"É uma mala preta grande com uma fita vermelha.|É uma mala grande e preta com uma fita vermelha.", zh:"黑色 的 大 箱子 上面 有 红 丝带|一 个 黑色 的 大 箱子 上面 有 红 丝带", zr:"hēisè de dà xiāngzi shàngmiàn yǒu hóng sīdài", ar:"حقيبة سوداء كبيرة عليها شريط أحمر|إنها حقيبة سوداء كبيرة عليها شريط أحمر", an:"ḥaqība sawdāʾ kabīra ʿalayhā sharīṭ aḥmar",
+    x:{en:"It's a black big suitcase with a red ribbon.", es:"Es una maleta negro grande con una cinta roja.", fr:"C'est une valise grande noire avec un ruban rouge.", pt:"É uma mala preto grande com uma fita vermelha.", zh:"黑色 的 大 箱子 有 上面 红 丝带", ar:"حقيبة أسود كبيرة عليها شريط أحمر"}},
+   {w:"n", en:"We'll call you as soon as we find it.", es:"Le llamaremos en cuanto la encontremos.", fr:"Nous vous appellerons dès que nous la retrouverons.", pt:"Vamos ligar para você assim que a encontrarmos.", zh:"我们找到以后马上给您打电话。", zr:"Wǒmen zhǎodào yǐhòu mǎshàng gěi nín dǎ diànhuà.", ar:"سنتصل بك عندما نجدها.", an:"sa-nattaṣil bika ʿindamā najiduhā."},
+   {w:"y", en:"Could you send it to my hotel?|Can you send it to my hotel?|Could you send it to my hotel, please?|Can you send it to my hotel, please?", es:"¿Podría enviarla a mi hotel?|¿Me la puede enviar al hotel?|¿Podría mandarla a mi hotel?|¿La podría enviar a mi hotel?|¿Me la podría enviar al hotel?", fr:"Vous pourriez l'envoyer à mon hôtel ?|Pourriez-vous l'envoyer à mon hôtel ?|Vous pouvez l'envoyer à mon hôtel ?", pt:"Vocês poderiam enviá-la para o meu hotel?|Vocês podem mandá-la para o meu hotel?|Vocês podem enviar para o meu hotel?", zh:"可以 送到 我 的 酒店 吗|能 送到 我 的 酒店 吗", zr:"kěyǐ sòngdào wǒ de jiǔdiàn ma", ar:"هل يمكنكم إرسالها إلى فندقي", an:"hal yumkinukum irsāluhā ilā funduqī",
+    x:{en:"Could you send it at my hotel?", es:"¿Podría enviarla en mi hotel?", fr:"Vous pourriez envoyer la à mon hôtel ?", pt:"Vocês poderiam enviar-la para o meu hotel?", zh:"可以 送 我 的 酒店 到 吗", ar:"هل يمكنكم إرسالها في فندقي"}}]},
+ {id:"neighbour", lv:"B2", ico:"🔊", t:{en:"A noisy neighbour", es:"Un vecino ruidoso"},
+  note:{en:"It's late and the music next door is loud. Complain politely.", es:"Es tarde y la música de al lado está muy alta. Quéjate con educación."},
+  lines:[
+   {w:"n", en:"Hi! Is everything all right?", es:"¡Hola! ¿Todo bien?", fr:"Bonsoir ! Tout va bien ?", pt:"Oi! Está tudo bem?", zh:"你好！有什么事吗？", zr:"Nǐ hǎo! Yǒu shénme shì ma?", ar:"مرحبا! هل كل شيء على ما يرام؟", an:"marḥaban! hal kull shayʾ ʿalā mā yurām?"},
+   {w:"y", en:"Sorry to bother you, but the music is very loud.|I'm sorry to bother you, but the music is very loud.|Sorry to bother you, but the music is really loud.|Sorry to disturb you, but the music is very loud.", es:"Perdona que te moleste, pero la música está muy alta.|Siento molestarte, pero la música está muy alta.|Perdone que le moleste, pero la música está muy alta.|Disculpa la molestia, pero la música está muy alta.", fr:"Désolé de vous déranger, mais la musique est très forte.|Désolée de vous déranger, mais la musique est très forte.|Pardon de vous déranger, mais la musique est très forte.", pt:"Desculpe incomodar, mas a música está muito alta.|Desculpa incomodar, mas a música está muito alta.|Desculpe o incômodo, mas a música está muito alta.", zh:"不好意思 打扰 你 音乐 太 吵 了|对不起 打扰 你 音乐 太 吵 了", zr:"bùhǎoyìsi dǎrǎo nǐ yīnyuè tài chǎo le", ar:"آسف على الإزعاج لكن الموسيقى عالية جدا|آسفة على الإزعاج لكن الموسيقى عالية جدا", an:"āsif ʿalā al-izʿāj lākin al-mūsīqā ʿāliya jiddan",
+    x:{en:"Sorry to bother you, but the music is very high.", es:"Perdona que te molestas, pero la música está muy alta.", fr:"Désolé de vous déranger, mais la musique est très haute.", pt:"Desculpe incomodar, mas a música está muito alto.", zh:"不好意思 打扰 你 音乐 太 高 了", ar:"آسف على الإزعاج لكن الموسيقى عالي جدا"}},
+   {w:"n", en:"Oh, I didn't realise. We're having a party.", es:"Ay, no me había dado cuenta. Estamos de fiesta.", fr:"Oh, je ne m'en étais pas rendu compte. On fait une fête.", pt:"Ah, não tinha percebido. Estamos dando uma festa.", zh:"哦，我没注意到。我们在开派对。", zr:"Ò, wǒ méi zhùyì dào. Wǒmen zài kāi pàiduì.", ar:"آه، لم أنتبه. عندنا حفلة.", an:"āh, lam antabih. ʿindanā ḥafla."},
+   {w:"y", en:"I understand, but I have to get up early tomorrow.|I understand, but I need to get up early tomorrow.|I understand, but I've got to get up early tomorrow.", es:"Lo entiendo, pero mañana tengo que levantarme temprano.|Entiendo, pero mañana tengo que levantarme temprano.|Lo entiendo, pero tengo que levantarme temprano mañana.|Entiendo, pero mañana tengo que madrugar.", fr:"Je comprends, mais je dois me lever tôt demain.|Je comprends, mais demain je dois me lever tôt.", pt:"Eu entendo, mas amanhã tenho que acordar cedo.|Entendo, mas amanhã tenho que acordar cedo.|Eu entendo, mas tenho que acordar cedo amanhã.|Entendo, mas preciso acordar cedo amanhã.", zh:"我 理解 但是 我 明天 得 早 起|我 明白 但是 我 明天 要 早 起", zr:"wǒ lǐjiě dànshì wǒ míngtiān děi zǎo qǐ", ar:"أفهم ذلك لكن علي أن أستيقظ مبكرا غدا|أفهم لكن علي أن أستيقظ مبكرا غدا", an:"afham dhālik lākin ʿalayya an astayqiẓ mubakkiran ghadan",
+    x:{en:"I understand, but I have to get me up early tomorrow.", es:"Lo entiendo, pero mañana tengo que levantar temprano.", fr:"Je comprends, mais je dois lever tôt demain.", pt:"Eu entendo, mas amanhã tenho de que acordar cedo.", zh:"我 理解 但是 我 得 早 起 明天", ar:"أفهم ذلك لكن علي أستيقظ مبكرا غدا"}},
+   {w:"n", en:"Of course. We'll turn it down right now.", es:"Claro. Ahora mismo la bajamos.", fr:"Bien sûr. On baisse le son tout de suite.", pt:"Claro. Vamos abaixar agora mesmo.", zh:"当然。我们马上把音乐关小。", zr:"Dāngrán. Wǒmen mǎshàng bǎ yīnyuè guān xiǎo.", ar:"طبعا. سنخفض الصوت حالا.", an:"ṭabʿan. sa-nukhaffiḍ aṣ-ṣawt ḥālan."},
+   {w:"y", en:"Thank you, I would really appreciate it.|Thanks, I would really appreciate it.|Thank you, I'd really appreciate it.|Thanks, I'd really appreciate it.|Thank you, I really appreciate it.|Thanks, I really appreciate it.", es:"Gracias, te lo agradecería mucho.|Gracias, se lo agradecería mucho.|Gracias, te lo agradezco mucho.|Muchas gracias, te lo agradezco mucho.", fr:"Merci, je vous en serais très reconnaissant.|Merci, je vous en serais très reconnaissante.|Merci, c'est très gentil.", pt:"Obrigado, eu agradeço muito.|Obrigada, eu agradeço muito.|Obrigado, agradeço muito.|Obrigada, agradeço muito.", zh:"谢谢 我 会 非常 感激 的|谢谢 非常 感谢", zr:"xièxie wǒ huì fēicháng gǎnjī de", ar:"شكرا سأكون ممتنا جدا|شكرا سأكون ممتنة جدا", an:"shukran sa-akūn mumtannan jiddan",
+    x:{en:"Thank you, I would really appreciate.", es:"Gracias, te agradecería mucho lo.", fr:"Merci, j'en serais très reconnaissant à vous.", pt:"Obrigado, eu agradeço-lo muito.", zh:"谢谢 我 会 感激 非常 的", ar:"شكرا سأكون ممتن جدا"}}]},
+ {id:"remote", lv:"B2", ico:"🗣️", t:{en:"Working from home", es:"Trabajar desde casa"},
+  note:{en:"A colleague asks what you think about working from home. Give a balanced view.", es:"Un compañero te pregunta qué piensas del teletrabajo. Da una opinión equilibrada."},
+  lines:[
+   {w:"n", en:"Do you think working from home is a good idea?", es:"¿Crees que trabajar desde casa es buena idea?", fr:"Tu penses que le télétravail est une bonne idée ?", pt:"Você acha que trabalhar de casa é uma boa ideia?", zh:"你觉得在家工作是个好主意吗？", zr:"Nǐ juéde zài jiā gōngzuò shì ge hǎo zhǔyi ma?", ar:"هل تعتقد أن العمل من البيت فكرة جيدة؟", an:"hal taʿtaqid anna al-ʿamal min al-bayt fikra jayyida?"},
+   {w:"y", en:"In my opinion, it depends on the job.|I think it depends on the job.|In my view, it depends on the job.|In my opinion, it depends on the work.", es:"En mi opinión, depende del trabajo.|Creo que depende del trabajo.|A mi parecer, depende del trabajo.", fr:"À mon avis, ça dépend du travail.|À mon avis, cela dépend du travail.|Je pense que ça dépend du travail.|À mon avis, ça dépend du métier.", pt:"Na minha opinião, depende do trabalho.|Eu acho que depende do trabalho.|Acho que depende do trabalho.", zh:"我 觉得 要 看 是 什么 工作|我 认为 要 看 是 什么 工作", zr:"wǒ juéde yào kàn shì shénme gōngzuò", ar:"في رأيي يعتمد ذلك على العمل|أعتقد أن ذلك يعتمد على العمل", an:"fī raʾyī yaʿtamid dhālik ʿalā al-ʿamal",
+    x:{en:"In my opinion, it depends of the job.", es:"En mi opinión, depende de el trabajo.", fr:"À mon avis, ça dépend de le travail.", pt:"Na minha opinião, depende de o trabalho.", zh:"我 觉得 看 要 是 什么 工作", ar:"في رأيي يعتمد ذلك في العمل"}},
+   {w:"n", en:"But don't people feel lonely at home?", es:"¿Pero la gente no se siente sola en casa?", fr:"Mais les gens ne se sentent pas seuls à la maison ?", pt:"Mas as pessoas não se sentem sozinhas em casa?", zh:"可是在家里人们不会觉得孤独吗？", zr:"Kěshì zài jiā li rénmen bú huì juéde gūdú ma?", ar:"لكن ألا يشعر الناس بالوحدة في البيت؟", an:"lākin alā yashʿur an-nās bil-waḥda fī al-bayt?"},
+   {w:"y", en:"That's true, although it saves a lot of time.|That is true, although it saves a lot of time.|That's true, even though it saves a lot of time.|True, although it saves a lot of time.", es:"Es verdad, aunque ahorra mucho tiempo.|Es cierto, aunque ahorra mucho tiempo.|Es verdad, aunque se ahorra mucho tiempo.", fr:"C'est vrai, même si ça fait gagner beaucoup de temps.|C'est vrai, bien que ça fasse gagner beaucoup de temps.|C'est vrai, mais ça fait gagner beaucoup de temps.", pt:"É verdade, embora economize muito tempo.|É verdade, apesar de economizar muito tempo.|É verdade, mas economiza muito tempo.", zh:"确实 不过 能 节省 很 多 时间|这 是 真的 不过 能 节省 很 多 时间", zr:"quèshí búguò néng jiéshěng hěn duō shíjiān", ar:"هذا صحيح مع أنه يوفر الكثير من الوقت|صحيح لكنه يوفر الكثير من الوقت", an:"hādhā ṣaḥīḥ maʿa annahu yuwaffir al-kathīr min al-waqt",
+    x:{en:"That's true, although it saves a lot of times.", es:"Es verdad, aunque ahorra muchos tiempo.", fr:"C'est vrai, bien que ça fait gagner beaucoup de temps.", pt:"É verdade, embora economiza muito tempo.", zh:"确实 不过 能 节省 时间 很 多", ar:"هذا صحيح مع أن يوفر الكثير من الوقت"}},
+   {w:"n", en:"So what would you choose?", es:"¿Y tú qué elegirías?", fr:"Alors, tu choisirais quoi ?", pt:"E você, o que escolheria?", zh:"那你会怎么选？", zr:"Nà nǐ huì zěnme xuǎn?", ar:"إذن ماذا كنت ستختار؟", an:"idhan mādhā kunta sa-takhtār?"},
+   {w:"y", en:"I'd rather work from home two days a week.|I would rather work from home two days a week.|I'd prefer to work from home two days a week.|I would prefer to work from home two days a week.", es:"Preferiría trabajar desde casa dos días a la semana.|Yo preferiría trabajar desde casa dos días a la semana.|Preferiría teletrabajar dos días a la semana.|Preferiría trabajar desde casa dos días por semana.", fr:"Je préférerais travailler de chez moi deux jours par semaine.|Je préférerais télétravailler deux jours par semaine.|Je préférerais travailler à la maison deux jours par semaine.", pt:"Eu preferiria trabalhar de casa dois dias por semana.|Preferiria trabalhar de casa dois dias por semana.|Eu prefiro trabalhar de casa dois dias por semana.", zh:"我 更 愿意 每 周 在 家 工作 两 天|我 宁愿 每 周 在 家 工作 两 天", zr:"wǒ gèng yuànyì měi zhōu zài jiā gōngzuò liǎng tiān", ar:"أفضل أن أعمل من البيت يومين في الأسبوع", an:"ufaḍḍil an aʿmal min al-bayt yawmayn fī al-usbūʿ",
+    x:{en:"I'd rather to work from home two days a week.", es:"Preferiría a trabajar desde casa dos días a la semana.", fr:"Je préférerais de travailler de chez moi deux jours par semaine.", pt:"Eu preferiria de trabalhar de casa dois dias por semana.", zh:"我 更 愿意 在 家 工作 两 天 每 周", ar:"أفضل أعمل من البيت يومين في الأسبوع"}}]}
+);
+
 /* ===================== Dialogues (mode 12, 2.18) =====================
    Short conversations from dialog_data.js: the other person speaks, you answer. Each of your replies
    is a round: the conversation so far shows as chat bubbles, the prompt says what to answer in your own
    language, and you type it (or tap it in multiple choice; Mandarin / Arabic typing gets word tiles).
    A wrong reply costs a heart, the right version joins the chat and the talk goes on.
-   A run plays the level's scenes in order; finish them all to win. 5 hearts. Two players works as usual. */
+   A run plays two of the level's scenes (3.3: picked by dlgRunOrder, least recently played first; it used to be
+   all of them in order); finish them to win. 5 hearts. Two players works as usual. */
 MODES.push({id:12, name:"Dialogues", ico:"💬", color:"#B9E8A0", desc:"Real conversations: answer each line to keep the talk going."});
 if(typeof XL_MODES !== "undefined" && !XL_MODES.includes(12)) XL_MODES.push(12);
 GAME_ICO["Dialogue"] = "💬";
@@ -21544,7 +22389,7 @@ Object.assign(I18N.en, {
   "game.Dialogue":"Dialogue", dTask:"Your turn. Say it in {l}:", dScene:"Scene {n}/{d}", dLv:"Level",
   dWinT:"Conversation complete!", dLoseT:"Out of hearts", dOver:"Scenes finished: {n} of {d} · replies right: {r} of {a}",
   dHow:"Each scene is a short conversation. Read what the other person says, then answer in the language you're learning: the line under the chat tells you what to say. Tap a bubble to hear it. 5 hearts.",
-  dMeaning:"Show meaning", dYou:"You", dAll:"All scenes",
+  dMeaning:"Show meaning", dYou:"You", dAll:"Mixed scenes",
   dBuild:"Build It", dTaskT:"Your turn. Build your reply in {l} from the tiles (watch out for traps):", dTaskG:"Your turn. Fill the gap in your reply. You mean: “{m}”"
 });
 Object.assign(I18N.es, {
@@ -21552,7 +22397,7 @@ Object.assign(I18N.es, {
   "game.Dialogue":"Diálogo", dTask:"Te toca. Dilo en {l}:", dScene:"Escena {n}/{d}", dLv:"Nivel",
   dWinT:"¡Conversación completa!", dLoseT:"Sin corazones", dOver:"Escenas terminadas: {n} de {d} · respuestas correctas: {r} de {a}",
   dHow:"Cada escena es una conversación corta. Lee lo que dice la otra persona y responde en el idioma que aprendes: la línea bajo el chat te dice qué decir. Toca una burbuja para oírla. 5 corazones.",
-  dMeaning:"Ver significado", dYou:"Tú", dAll:"Todas las escenas"
+  dMeaning:"Ver significado", dYou:"Tú", dAll:"Escenas variadas"
 ,
   dBuild:"Constrúyelo", dTaskT:"Te toca. Arma tu respuesta en {l} con las fichas (¡cuidado con las trampas!):", dTaskG:"Te toca. Rellena el hueco de tu respuesta. Quieres decir: “{m}”"
 });
@@ -21567,6 +22412,23 @@ const dlgRom = (l, code) => (code === "zh" ? l.zr : code === "ar" ? l.an : "") |
 const dlgUi = () => (typeof UI !== "undefined" && UI && UI.code === "es") ? "es" : "en";
 function dlgScenes(lv){ const s = DLG.filter(d => d.lv === lv); return s.length ? s : DLG.filter(d => d.lv === "A1"); }
 const dlgFind = id => DLG.find(d => d.id === id);
+/* 3.3: a run plays DLG_RUN of the level's scenes, the least recently played first (ties at random), in a random
+   order, so runs differ (Emmanuel: "the game modes need variation in everything happening"; a run used to be
+   the same two scenes in the same order). Played scenes are stamped in localStorage pgm-dlgseen = {id: tick}. */
+const DLG_RUN = 2, DLG_SEEN = "pgm-dlgseen";
+function dlgSeen(){ try{ const o = JSON.parse(localStorage.getItem(DLG_SEEN) || "{}"); if(o && typeof o === "object") return o; }catch(e){} return {}; }
+function dlgStamp(ids){
+  const seen = dlgSeen();
+  let top = Object.values(seen).reduce((a, b) => Math.max(a, +b || 0), 0);
+  for(const id of ids) seen[id] = ++top;
+  try{ localStorage.setItem(DLG_SEEN, JSON.stringify(seen)); }catch(e){}
+  return ids;
+}
+function dlgRunOrder(lv){
+  const seen = dlgSeen(), tick = id => +seen[id] || 0;
+  const ids = shuffle(dlgScenes(lv).map(d => d.id)).sort((a, b) => tick(a) - tick(b));   // stable sort: the shuffle breaks ties
+  return dlgStamp(shuffle(ids.slice(0, Math.min(DLG_RUN, ids.length))));
+}
 /* readings for Mandarin / Arabic: the answer card's reading line and the tiles' romanization (langs.js maps) */
 (() => {
   for(const sc of DLG) for(const l of sc.lines) for(const code of ["zh", "ar"]){
@@ -21582,7 +22444,11 @@ freshState = wrap("freshState", "dialog", freshState, orig => function(o){
   if(o.mode === 12){
     st.hp = st.maxHp = DLG_HEARTS; st.clock = "off";
     const pk = dlgPick && dlgFind(dlgPick);
-    st.dlg = {order:pk && pk.lv === st.level ? [pk.id] : dlgScenes(st.level).map(d => d.id), si:0, ti:0, right:0, asked:0};
+    // two players on the same level talk through the same scenes (tpStart builds player 2's state first; TP is reset
+    // when a two-player game ends, so a solo run never copies an old duel)
+    const mate = typeof TP !== "undefined" && TP && TP.on && Array.isArray(TP.states) ?
+      TP.states.find(x => x && x.mode === 12 && x.level === st.level && x.dlg && Array.isArray(x.dlg.order) && x.dlg.order.length) : null;
+    st.dlg = {order:pk && pk.lv === st.level ? dlgStamp([pk.id]) : mate ? mate.dlg.order.slice() : dlgRunOrder(st.level), si:0, ti:0, right:0, asked:0};
     st.syllabus = [t("m12n")]; st.done = [false];
   }
   return st;
@@ -21759,7 +22625,7 @@ renderMenu = wrap("renderMenu", "dialog", renderMenu, orig => function(){
       scs.map(d => `<button type="button" class="chip ${cur === d.id ? "on" : ""}" data-dsc="${esc(d.id)}" aria-pressed="${cur === d.id}">${d.ico} ${esc(d.t[ui] || d.t.en)}</button>`).join("");
   } else { if(how) how.hidden = true; if($("dlgPickRow")) $("dlgPickRow").hidden = true; }
 });
-if(window.__PGM_TEST) window.__dlg = {DLG, dlgYs, dlgTx, dlgScenes, dlgSetPick};
+if(window.__PGM_TEST) window.__dlg = {DLG, dlgYs, dlgTx, dlgScenes, dlgSetPick, dlgRunOrder, DLG_RUN};
 
 /* ===================== Menu: one Practice card, More modes (2.18) =====================
    - Practice and Level Select were the same lessons; Level Select only stopped you from moving up.

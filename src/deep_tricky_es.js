@@ -158,7 +158,7 @@ deepTricky("es", {
  ["Tell him the truth.","Dile la verdad.","dile","Dilo la verdad.",["dile","dilo"]],
  ["I know her well.","La conozco bien.","la","Le conozco bien a ella.",["la","le"]],
  ["I wrote her a letter.","Le escribí una carta.","le","La escribí una carta.",["le","la"]],
- ["I'm buying it (the car).","Lo compro.","lo","Le compro el coche.",["lo","le"]]
+ ["The car? I'm buying it.","¿El coche? Lo compro.|Lo compro.","lo","¿El coche? Le compro.",["lo","le"]]
 ],
 "Saber, poder, conocer":[
  ["Do you know Madrid?","¿Conoces Madrid?","conoces","¿Sabes Madrid?",["conoces","sabes"]],
@@ -233,7 +233,7 @@ deepTricky("es", {
  ["Are you still here?","¿Aún estás aquí?|¿Todavía estás aquí?","aún","¿Aun estás aquí?",["aun","aún"]]
 ],
 "Ser or estar: words that change meaning":[
- ["The banana is green (unripe).","El plátano está verde.|La banana está verde.","está","El plátano es verde todavía sin madurar.",["es","está"]],
+ ["The banana is unripe.|The banana is not ripe yet.","El plátano está verde.|La banana está verde.","está","El plátano es verde todavía sin madurar.",["es","está"]],
  ["She is very bored.","Está muy aburrida.","está","Es muy aburrida hoy.",["es","está"]],
  ["The class is boring.","La clase es aburrida.","es","La clase está aburrida siempre.",["es","está"]],
  ["Are you ready?","¿Estás listo?","estás","¿Eres listo para salir ya?",["eres","estás"]],

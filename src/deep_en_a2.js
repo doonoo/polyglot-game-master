@@ -182,12 +182,12 @@ deep("en", "A2", {
 ],
 "Pronombres posesivos y whose":[
  ["¿De quién es este teléfono?","Whose phone is this?","Whose","Who's phone is this?"],
- ["Es suyo (de ella).","It is hers.","hers","It is her's."],
+ ["Es de ella.|Es suyo.|Es suya.","It is hers.","hers","It is her's."],
  ["El coche es nuestro.|El carro es nuestro.","The car is ours.","ours","The car is our."],
  ["Estos libros son tuyos.","These books are yours.","yours","These books are your."],
  ["La casa es de ellos.","The house is theirs.","theirs","The house is their."],
  ["Es mío, no tuyo.","It is mine, not yours.","mine","It is my, not your."],
- ["Ese abrigo es suyo (de él).","That coat is his.","his","That coat is him."],
+ ["Ese abrigo es de él.|Ese abrigo es suyo.","That coat is his.","his","That coat is him."],
  ["¿De quién son estas llaves?","Whose keys are these?","keys","Who keys are these?"],
  ["Un amigo mío vive allí.","A friend of mine lives there.","mine","A friend of me lives there."],
  ["Tu bolso es más grande que el mío.","Your bag is bigger than mine.","mine","Your bag is bigger than my."]

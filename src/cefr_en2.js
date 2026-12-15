@@ -151,7 +151,7 @@ EN_B1.push(
  ["¿Te importaría cerrar la ventana?|¿Le importaría cerrar la ventana?","Would you mind closing the window?","closing","Would you mind to close the window?"],
  ["¿Te importa si abro la ventana?","Do you mind if I open the window?","mind","Do you mind if I opened the window please?"],
  ["¿Puedo pasar?","May I come in?|Can I come in?","come","May I to come in?"],
- ["En absoluto. (no me importa)|Para nada.","Not at all.","all","Not in all."],
+ ["En absoluto.|En absoluto, no me importa.|Para nada.","Not at all.","all","Not in all."],
  ["¿Podrías repetirlo, por favor?","Could you repeat that, please?|Could you say that again, please?","repeat","Could you repeat, please it?"],
  ["¿Me prestas tu bolígrafo?","Can I borrow your pen?|Could I borrow your pen?|Can you lend me your pen?","borrow","Can you borrow me your pen?"],
  ["Claro, aquí tienes.","Of course, here you are.|Sure, here you go.|Of course, here you go.","course","Of course, here have you."]

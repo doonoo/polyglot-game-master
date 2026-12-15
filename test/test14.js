@@ -45,6 +45,7 @@ function answer(P, right){
     w.__pickMode(mode);
     if($("tpRounds")){ $("tpRounds").value = mode === 11 ? "10" : "5"; $("tpRounds").dispatchEvent(new w.Event("change", {bubbles:true})); }
     if(mode === 10 && !d.querySelector("#gymBody .gl.on")) d.querySelector("#gymBody .gl").click();   // Grammar Gym needs a point picked
+    if(mode === 12 && $("tpLv")){ $("tpLv").value = "A1"; $("tpLv").dispatchEvent(new w.Event("change", {bubbles:true})); }   // both players on A1: same scenes (3.3)
     $("tpHand").checked = mode % 2 === 1; $("tpHand").dispatchEvent(new w.Event("change", {bubbles:true}));
     $("startBtn").click();
     const tp = T.TP;
@@ -52,6 +53,7 @@ function answer(P, right){
     if(tp.states[0].target !== "Spanish" || tp.states[1].target !== "English") fail(mode, "courses", tp.states[0].target, tp.states[1].target);
     if(tp.states[0] === tp.states[1]) fail(mode, "players share a state");
     if(!tp.states[0].current || !tp.states[1].current) fail(mode, "both players need a first question");
+    if(mode === 12 && (tp.states[0].level !== tp.states[1].level || tp.states[0].dlg.order.join() !== tp.states[1].dlg.order.join())) fail("Dialogues: two players on the same level should get the same scenes", tp.states[0].level, tp.states[0].dlg.order.join(), "vs", tp.states[1].level, tp.states[1].dlg.order.join());
     let order = [], guard = 0, sawOverlay = false;
     while(guard++ < 400){
       if(!$("tpRes").hidden) break;

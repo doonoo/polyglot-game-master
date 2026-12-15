@@ -3,7 +3,8 @@
    is a round: the conversation so far shows as chat bubbles, the prompt says what to answer in your own
    language, and you type it (or tap it in multiple choice; Mandarin / Arabic typing gets word tiles).
    A wrong reply costs a heart, the right version joins the chat and the talk goes on.
-   A run plays the level's scenes in order; finish them all to win. 5 hearts. Two players works as usual. */
+   A run plays two of the level's scenes (3.3: picked by dlgRunOrder, least recently played first; it used to be
+   all of them in order); finish them to win. 5 hearts. Two players works as usual. */
 MODES.push({id:12, name:"Dialogues", ico:"💬", color:"#B9E8A0", desc:"Real conversations: answer each line to keep the talk going."});
 if(typeof XL_MODES !== "undefined" && !XL_MODES.includes(12)) XL_MODES.push(12);
 GAME_ICO["Dialogue"] = "💬";
@@ -12,7 +13,7 @@ Object.assign(I18N.en, {
   "game.Dialogue":"Dialogue", dTask:"Your turn. Say it in {l}:", dScene:"Scene {n}/{d}", dLv:"Level",
   dWinT:"Conversation complete!", dLoseT:"Out of hearts", dOver:"Scenes finished: {n} of {d} · replies right: {r} of {a}",
   dHow:"Each scene is a short conversation. Read what the other person says, then answer in the language you're learning: the line under the chat tells you what to say. Tap a bubble to hear it. 5 hearts.",
-  dMeaning:"Show meaning", dYou:"You", dAll:"All scenes",
+  dMeaning:"Show meaning", dYou:"You", dAll:"Mixed scenes",
   dBuild:"Build It", dTaskT:"Your turn. Build your reply in {l} from the tiles (watch out for traps):", dTaskG:"Your turn. Fill the gap in your reply. You mean: “{m}”"
 });
 Object.assign(I18N.es, {
@@ -20,7 +21,7 @@ Object.assign(I18N.es, {
   "game.Dialogue":"Diálogo", dTask:"Te toca. Dilo en {l}:", dScene:"Escena {n}/{d}", dLv:"Nivel",
   dWinT:"¡Conversación completa!", dLoseT:"Sin corazones", dOver:"Escenas terminadas: {n} de {d} · respuestas correctas: {r} de {a}",
   dHow:"Cada escena es una conversación corta. Lee lo que dice la otra persona y responde en el idioma que aprendes: la línea bajo el chat te dice qué decir. Toca una burbuja para oírla. 5 corazones.",
-  dMeaning:"Ver significado", dYou:"Tú", dAll:"Todas las escenas"
+  dMeaning:"Ver significado", dYou:"Tú", dAll:"Escenas variadas"
 ,
   dBuild:"Constrúyelo", dTaskT:"Te toca. Arma tu respuesta en {l} con las fichas (¡cuidado con las trampas!):", dTaskG:"Te toca. Rellena el hueco de tu respuesta. Quieres decir: “{m}”"
 });
@@ -35,6 +36,23 @@ const dlgRom = (l, code) => (code === "zh" ? l.zr : code === "ar" ? l.an : "") |
 const dlgUi = () => (typeof UI !== "undefined" && UI && UI.code === "es") ? "es" : "en";
 function dlgScenes(lv){ const s = DLG.filter(d => d.lv === lv); return s.length ? s : DLG.filter(d => d.lv === "A1"); }
 const dlgFind = id => DLG.find(d => d.id === id);
+/* 3.3: a run plays DLG_RUN of the level's scenes, the least recently played first (ties at random), in a random
+   order, so runs differ (Emmanuel: "the game modes need variation in everything happening"; a run used to be
+   the same two scenes in the same order). Played scenes are stamped in localStorage pgm-dlgseen = {id: tick}. */
+const DLG_RUN = 2, DLG_SEEN = "pgm-dlgseen";
+function dlgSeen(){ try{ const o = JSON.parse(localStorage.getItem(DLG_SEEN) || "{}"); if(o && typeof o === "object") return o; }catch(e){} return {}; }
+function dlgStamp(ids){
+  const seen = dlgSeen();
+  let top = Object.values(seen).reduce((a, b) => Math.max(a, +b || 0), 0);
+  for(const id of ids) seen[id] = ++top;
+  try{ localStorage.setItem(DLG_SEEN, JSON.stringify(seen)); }catch(e){}
+  return ids;
+}
+function dlgRunOrder(lv){
+  const seen = dlgSeen(), tick = id => +seen[id] || 0;
+  const ids = shuffle(dlgScenes(lv).map(d => d.id)).sort((a, b) => tick(a) - tick(b));   // stable sort: the shuffle breaks ties
+  return dlgStamp(shuffle(ids.slice(0, Math.min(DLG_RUN, ids.length))));
+}
 /* readings for Mandarin / Arabic: the answer card's reading line and the tiles' romanization (langs.js maps) */
 (() => {
   for(const sc of DLG) for(const l of sc.lines) for(const code of ["zh", "ar"]){
@@ -50,7 +68,11 @@ freshState = wrap("freshState", "dialog", freshState, orig => function(o){
   if(o.mode === 12){
     st.hp = st.maxHp = DLG_HEARTS; st.clock = "off";
     const pk = dlgPick && dlgFind(dlgPick);
-    st.dlg = {order:pk && pk.lv === st.level ? [pk.id] : dlgScenes(st.level).map(d => d.id), si:0, ti:0, right:0, asked:0};
+    // two players on the same level talk through the same scenes (tpStart builds player 2's state first; TP is reset
+    // when a two-player game ends, so a solo run never copies an old duel)
+    const mate = typeof TP !== "undefined" && TP && TP.on && Array.isArray(TP.states) ?
+      TP.states.find(x => x && x.mode === 12 && x.level === st.level && x.dlg && Array.isArray(x.dlg.order) && x.dlg.order.length) : null;
+    st.dlg = {order:pk && pk.lv === st.level ? dlgStamp([pk.id]) : mate ? mate.dlg.order.slice() : dlgRunOrder(st.level), si:0, ti:0, right:0, asked:0};
     st.syllabus = [t("m12n")]; st.done = [false];
   }
   return st;
@@ -227,4 +249,4 @@ renderMenu = wrap("renderMenu", "dialog", renderMenu, orig => function(){
       scs.map(d => `<button type="button" class="chip ${cur === d.id ? "on" : ""}" data-dsc="${esc(d.id)}" aria-pressed="${cur === d.id}">${d.ico} ${esc(d.t[ui] || d.t.en)}</button>`).join("");
   } else { if(how) how.hidden = true; if($("dlgPickRow")) $("dlgPickRow").hidden = true; }
 });
-if(window.__PGM_TEST) window.__dlg = {DLG, dlgYs, dlgTx, dlgScenes, dlgSetPick};
+if(window.__PGM_TEST) window.__dlg = {DLG, dlgYs, dlgTx, dlgScenes, dlgSetPick, dlgRunOrder, DLG_RUN};

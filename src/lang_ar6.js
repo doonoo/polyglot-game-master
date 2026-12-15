@@ -105,10 +105,10 @@
     ["The novel takes place in Cairo.","تدور أحداث الرواية في القاهرة","tadūr aḥdāth ar-riwāya fī al-qāhira","تدور أحداث الرواية القاهرة"],
     ["The team won the cup.","فاز الفريق بالكأس","fāza al-farīq bil-kaʾs","فاز الفريق الكأس"]],
   "لو and إذا: if":[
-    ["If you come, we will go together.","إذا جئت سنذهب معا","idhā jiʾta sa-nadhhab maʿan","لو جئت سنذهب معا"],
+    ["If you come, we will go together.","إذا جئت فسنذهب معا|إذا جئت سنذهب معا","idhā jiʾta fa-sanadhhab maʿan","لو جئت سنذهب معا"],
     ["If I were rich, I would travel.","لو كنت غنيا لسافرت","law kuntu ghaniyyan la-sāfartu","إذا كنت غنيا لسافرت"],
-    ["If it rains, I will stay at home.","إذا أمطرت سأبقى في البيت","idhā amṭarat sa-abqā fī al-bayt","إذا تمطر سأبقى في البيت"],
-    ["If you had studied, you would have passed.","لو درست لنجحت","law darasta la-najaḥta","لو درست نجحت"]],
+    ["If it rains, I will stay at home.","إذا أمطرت فسأبقى في البيت|إذا أمطرت سأبقى في البيت","idhā amṭarat fa-sa-abqā fī al-bayt","إذا ستمطر سأبقى في البيت"],
+    ["If you had studied, you would have passed.","لو درست لنجحت","law darasta la-najaḥta","لو درست ستنجح"]],
   "ما زال: still":[
     ["She is still asleep.","ما زالت نائمة|لا تزال نائمة","mā zālat nāʾima","ما زال نائمة"],
     ["I'm still waiting.","ما زلت أنتظر|لا أزال أنتظر","mā ziltu antaẓir","ما زال أنتظر"],

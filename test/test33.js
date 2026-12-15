@@ -98,12 +98,19 @@ const click = sel => { const b = d.querySelector(sel); if(!b) return false; b.cl
   for(let i = 0; i < 10 && P.S.status === "playing"; i++){ answer(true); next(); }
   if(P.S.status !== "conquered" || P.S.stats.answered !== 3) fail("one-scene run", P.S.status, P.S.stats.answered);
   $("menuBtn") && w.__fr && 0;
-  // a scene from another level is ignored; "All scenes" plays them all
+  // a scene from another level is ignored; "Mixed scenes" plays DLG_RUN of the level's scenes (3.3)
+  const RUN = w.__dlg.DLG_RUN, B1 = new Set(w.__dlg.DLG.filter(s => s.lv === "B1").map(s => s.id));
   P.setup.level = "B1"; w.__pickMode(12); $("startBtn").click();
-  if(P.S.dlg.order.length !== w.__dlg.DLG.filter(s => s.lv === "B1").length) fail("pick from another level leaked", JSON.stringify(P.S.dlg.order));
+  if(P.S.dlg.order.length !== Math.min(RUN, B1.size) || P.S.dlg.order.some(id => !B1.has(id))) fail("pick from another level leaked", JSON.stringify(P.S.dlg.order));
   $("menuBtn").click();
   P.setup.level = "A2"; w.__pickMode(12); click('#dlgPickRow [data-dsc=""]'); $("startBtn").click();
-  if(P.S.dlg.order.length !== A2.length) fail("all scenes", JSON.stringify(P.S.dlg.order));
+  if(P.S.dlg.order.length !== Math.min(RUN, A2.length) || P.S.dlg.order.some(id => !A2.some(s => s.id === id))) fail("mixed scenes", JSON.stringify(P.S.dlg.order));
+  // 3.3: the least recently played scenes come next, so back-to-back runs cover the whole level
+  {
+    const got = new Set(P.S.dlg.order);
+    for(let r = 1; r < Math.ceil(A2.length / RUN); r++){ $("menuBtn").click(); w.__pickMode(12); $("startBtn").click(); P.S.dlg.order.forEach(id => got.add(id)); }
+    if(got.size !== A2.length) fail("back-to-back mixed runs should cover every A2 scene", [...got].join(","), A2.length);
+  }
   if(errs.length) fail("errors", errs.join(" // "));
   console.log(fails ? `test33: ${fails} failures` : `test33: pick-anything drills OK (${Object.keys(stats).length} course × kind combos, one-scene dialogues)`);
   process.exit(fails ? 1 : 0);

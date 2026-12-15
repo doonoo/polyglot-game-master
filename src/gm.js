@@ -510,7 +510,11 @@ function generate(st, plan){
   if(!st.syllabus){
     res.syllabus = syllabusFor(st);
     st = Object.assign({}, st, {syllabus:res.syllabus, done:res.syllabus.map(() => false)});
-    plan = Object.assign({}, plan, {kind:"syllabus", idx:0, boss:false});
+    // 3.3: a new run or level starts where the plan picked (practice.js prFirst), not always at lesson 1;
+    // absorb's madeSyllabus step reads firstIdx / firstGame back so the saved plan matches this challenge
+    const fi = plan && Number.isInteger(plan.pick) && plan.pick >= 0 && plan.pick < res.syllabus.length ? plan.pick : 0;
+    plan = Object.assign({}, plan, {kind:"syllabus", idx:fi, boss:false});
+    res.firstIdx = fi; res.firstGame = plan.game;
   }
   const review = plan.kind !== "syllabus";
   let c = review ? findConcept(st, plan.key) : conceptAt(st, plan.idx);
