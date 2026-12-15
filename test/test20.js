@@ -111,7 +111,9 @@ function pickMode(target, native){
   P.setup.target = "Spanish"; P.setup.native = "English"; $("targetSel").value = "Spanish"; P.setup.mode = 1; P.setup.level = "A1";
   d.querySelector(`#modes [data-mode="1"]`).click();
   P.startNew();
-  for(let i = 0; i < 25 && P.S.status === "playing"; i++) answer(i % 3 !== 0);
+  // 3.4: Practice picks lessons at random since 3.3, so 25 turns sometimes put every miss on a topic lesson or a
+  // mixed drill (not gym points); keep playing (up to 80 turns) until a grammar point has a miss on record
+  for(let i = 0; i < 80 && P.S.status === "playing" && (i < 25 || !G.gymWeak("Spanish", 3).length); i++){ answer(i % 3 !== 0); if($("nextBtn") && !$("nextBtn").hidden) $("nextBtn").click(); }
   const rec = (P.profile.gym || {}).es || {};
   if(!Object.keys(rec).length) fail("Practice rounds were not recorded for the gym");
   pickMode("Spanish", "English");
