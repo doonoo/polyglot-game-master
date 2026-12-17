@@ -44,7 +44,6 @@ function answer(P, right){
     P.setup.mode = mode; P.setup.level = "A1";
     w.__pickMode(mode);
     if($("tpRounds")){ $("tpRounds").value = mode === 11 ? "10" : "5"; $("tpRounds").dispatchEvent(new w.Event("change", {bubbles:true})); }
-    if(mode === 10 && !d.querySelector("#gymBody .gl.on")) d.querySelector("#gymBody .gl").click();   // Grammar Gym needs a point picked
     if(mode === 12 && $("tpLv")){ $("tpLv").value = "A1"; $("tpLv").dispatchEvent(new w.Event("change", {bubbles:true})); }   // both players on A1: same scenes (3.3)
     $("tpHand").checked = mode % 2 === 1; $("tpHand").dispatchEvent(new w.Event("change", {bubbles:true}));
     $("startBtn").click();

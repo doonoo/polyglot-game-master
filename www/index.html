@@ -21620,12 +21620,14 @@ if(window.__PGM_TEST) window.__tp = {get TP(){ return TP; }, TPS, tpStart, tpGo,
    Results from Practice, Level Select, Survivor and Custom grammar rounds are recorded too,
    so "My weak spots" can build a workout from the points you miss most.
    Every course lists its grammar lessons (k:"g"); fr/pt/zh/ar get theirs from lang_<code>3.js. */
-MODES.push({id:10, name:"Grammar Gym", ico:"📐", color:"#F7A6C4", desc:"Pick grammar points and drill just those."});
+MODES.push({id:10, name:"Grammar Gym", ico:"📐", color:"#F7A6C4", desc:"A grammar workout picked for you: weak spots, next points, a review."});
 if(typeof XL_MODES !== "undefined" && !XL_MODES.includes(10)) XL_MODES.push(10);
 
 Object.assign(I18N.en, {
-  m10n:"Grammar Gym", m10d:"Pick the grammar points you want and drill just those.",
-  gTitle:"Pick your grammar points", gIntro:"Choose one or a few points. Each round shows the rule, then tests it; misses come back until you get them right.",
+  m10n:"Grammar Gym", m10d:"A workout picked for you: your weak spots, the next points in the course and a review.",
+  gTitle:"Your next workout", gIntro:"Picked for you: your weakest point first, then the next grammar points in the course, plus one you know for review. Each round shows the rule, then tests it; misses come back until you get them right.",
+  gAuto:"Auto", gAutoN:"Auto picks the level you're working on.", gWhyWeak:"Weak spot", gWhyNext:"Next up", gWhyRev:"Review",
+  gLvSolid:"{lv}: {s} of {n} points solid", gSandbox:"Choose points yourself in Sandbox",
   gWeak:"My weak spots", gWeakNone:"Play a few rounds first: your weak spots show up here once you miss something.",
   gWeakPicked:"Weak spots picked: {n}", gClear:"Clear", gRoundsL:"Rounds",
   gSel:"{n} selected", gSelNone:"Pick at least one grammar point to start.", gNone:"No grammar points at this level.",
@@ -21635,8 +21637,10 @@ Object.assign(I18N.en, {
   gBadge:"Grammar Gym"
 });
 Object.assign(I18N.es, {
-  m10n:"Gimnasio de gramática", m10d:"Elige los puntos de gramática que quieras y practica solo esos.",
-  gTitle:"Elige tus puntos de gramática", gIntro:"Elige uno o varios puntos. Cada ronda muestra la regla y luego la pone a prueba; los fallos vuelven hasta que los aciertes.",
+  m10n:"Gimnasio de gramática", m10d:"Un entrenamiento elegido para ti: tus puntos débiles, los siguientes del curso y un repaso.",
+  gTitle:"Tu próximo entrenamiento", gIntro:"Elegido para ti: primero tu punto más débil, luego los siguientes puntos de gramática del curso y uno que ya sabes para repasar. Cada ronda muestra la regla y luego la pone a prueba; los fallos vuelven hasta que los aciertes.",
+  gAuto:"Auto", gAutoN:"Auto elige el nivel en el que estás trabajando.", gWhyWeak:"Punto débil", gWhyNext:"Siguiente", gWhyRev:"Repaso",
+  gLvSolid:"{lv}: {s} de {n} puntos dominados", gSandbox:"Elegir los puntos tú mismo en Sandbox",
   gWeak:"Mis puntos débiles", gWeakNone:"Juega unas rondas primero: tus puntos débiles aparecen aquí cuando falles algo.",
   gWeakPicked:"Puntos débiles elegidos: {n}", gClear:"Borrar", gRoundsL:"Rondas",
   gSel:"{n} elegidos", gSelNone:"Elige al menos un punto de gramática para empezar.", gNone:"No hay puntos de gramática en este nivel.",
@@ -21650,7 +21654,7 @@ Object.assign(I18N.es, {
 const GYM_SKIP = new Set(["Reverse Mine", "Meaning Match", "Meaning Check", "Odd One Out", "Match Madness", "Word Duel"]);
 const gymGames = st => gamesFor({mode:2, target:st.target, native:st.native, level:st.level}).filter(g => !GYM_SKIP.has(g));
 
-profile.gym = {}; profile.gymSel = {}; profile.gymRounds = 15;
+profile.gym = {}; profile.gymSel = {}; profile.gymLv = {}; profile.gymRounds = 15;
 const GYM_HIST = 10;
 
 /* the grammar points of a language, per level: [{lv, idx, t, label}] */
@@ -21695,6 +21699,36 @@ function gymWeak(target, n){
     return {k, score:miss + (h.slice(-3).includes("0") ? 0.5 : 0) + Math.min(m[k].w, 10) / 100};
   }).sort((a, b) => b.score - a.score).slice(0, n).map(x => x.k);
 }
+/* ---------- the curated workout (3.4: no manual picking here; Sandbox's 📍 picker does that) ----------
+   gymPlan(target, pref) → {lv, picks:[{lv, idx, t, why}]}: at the level (pref, or Auto = the first level
+   with a point that isn't solid yet), up to 3 points: the level's weakest point, then the next points in
+   course order that aren't solid, and one solid point for review (the one practised longest ago).
+   It only reads the lifetime record, so a good workout moves the next one along the course. */
+const GYM_N = 3;
+const gymSolid = (target, lv, x) => gymMastery(gymRec(target, gymKey(lv, x.t))).id === "gSolid";
+function gymAutoLv(target){
+  const lvs = gymLevels(target);
+  return lvs.find(lv => gymLessons(target, lv).some(x => !gymSolid(target, lv, x))) || lvs[lvs.length - 1];
+}
+function gymPlan(target, pref){
+  const lvs = gymLevels(target), lv = lvs.includes(pref) ? pref : gymAutoLv(target);
+  const L = lv ? gymLessons(target, lv) : [], out = [], has = x => out.some(p => p.idx === x.idx);
+  const add = (x, why) => { if(x && !has(x) && out.length < GYM_N) out.push({lv, idx:x.idx, t:x.t, why}); };
+  const solid = L.filter(x => gymSolid(target, lv, x)), open = L.filter(x => !solid.includes(x));
+  const at = x => { const r = gymRec(target, gymKey(lv, x.t)); return r && r.at || 0; };
+  // a point counts as weak while it isn't solid or one of its last 3 results was a miss
+  const recent = x => { const r = gymRec(target, gymKey(lv, x.t)); return !!r && r.h.slice(-3).includes("0"); };
+  const weak = gymWeak(target, 50).filter(k => k.startsWith(lv + "|")).map(k => gymFind(target, k)).filter(x => x && (open.includes(x) || recent(x)))[0];
+  const review = solid.filter(x => x !== weak).sort((a, b) => at(a) - at(b))[0];
+  const room = () => GYM_N - (review && open.length ? 1 : 0);
+  add(weak, "gWhyWeak");
+  for(const x of open) if(out.length < room()) add(x, "gWhyNext");
+  add(review, "gWhyRev");
+  for(const x of solid.slice().sort((a, b) => at(a) - at(b))) add(x, "gWhyRev");
+  return {lv, picks:out};
+}
+const gymPref = target => ((profile.gymLv || {})[LANG_CODE[target]]) || "";
+function gymSetPref(target, lv){ (profile.gymLv || (profile.gymLv = {}))[LANG_CODE[target]] = lv; saveProfile(); }
 const gymSel = target => { const s = (profile.gymSel || {})[LANG_CODE[target]] || []; return s.filter(k => gymFind(target, k)); };
 function gymSetSel(target, keys){ (profile.gymSel || (profile.gymSel = {}))[LANG_CODE[target]] = keys; saveProfile(); }
 
@@ -21702,9 +21736,7 @@ function gymSetSel(target, keys){ (profile.gymSel || (profile.gymSel = {}))[LANG
 freshState = wrap("freshState", "gym", freshState, orig => function(o){
   const st = orig(o);
   if(o.mode === 10){
-    let picks = gymSel(o.target).map(k => gymFind(o.target, k)).filter(Boolean);
-    // nothing picked for this course (the second player's course in a duel): the first points of the level
-    if(!picks.length){ const lv = gymLevels(o.target).includes(o.level) ? o.level : gymLevels(o.target)[0]; picks = gymLessons(o.target, lv).slice(0, 3); }
+    const picks = gymPlan(o.target, gymPref(o.target)).picks;
     st.gym = {picks:picks.map(p => ({lv:p.lv, idx:p.idx, t:p.t})), rounds:profile.gymRounds || 15, per:{}, redo:[]};
     st.level = picks.length ? picks[0].lv : st.level;
     st.hp = st.maxHp = 99; st.clock = "off";
@@ -21825,7 +21857,9 @@ showOver = wrap("showOver", "gym", showOver, orig => function(){
 #gymBody .gl{display:flex;align-items:center;gap:8px;text-align:left;width:100%;padding:8px 10px;border-radius:12px;border:2px solid var(--line);background:var(--card);color:var(--ink);font:inherit;cursor:pointer}
 #gymBody .gl.on{border-color:var(--violet);background:var(--violet-soft)}
 #gymBody .gl .gck{flex:none;width:1.3em;text-align:center;font-weight:800;color:var(--violet)}
-#gymBody .gl .gtx{flex:1;min-width:0;overflow-wrap:anywhere}
+#gymBody .gl .gtx{flex:1;min-width:0;overflow-wrap:anywhere;display:flex;flex-direction:column}
+#gymBody .gl .gtx small{color:var(--muted)}
+#gymBody div.gl{cursor:default}
 #gymBody .gl .gm{flex:none}
 #gymBody .grow{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:10px}
 #gymBody .crules{margin-top:10px}
@@ -21841,50 +21875,40 @@ showOver = wrap("showOver", "gym", showOver, orig => function(){
   sec.innerHTML = `<h2 data-i18n="gTitle">${esc(t("gTitle"))}</h2><div id="gymBody" class="cbody"></div>`;
   $("customGroup").after(sec);
 })();
-let gymLv = null;
 function renderGym(){
   const el = $("gymBody"); if(!el) return;
-  const tgt = setup.target, levels = gymLevels(tgt);
-  if(!levels.includes(gymLv)) gymLv = levels.includes(setup.level) ? setup.level : levels[0];
-  const sel = new Set(gymSel(tgt)), list = gymLv ? gymLessons(tgt, gymLv) : [];
-  const weak = gymWeak(tgt, 3), rounds = profile.gymRounds || 15;
-  const chip = (on, attrs, label, dis) => `<button type="button" class="chip ${on ? "on" : ""}" ${attrs} ${dis ? "disabled" : ""} aria-pressed="${on}">${label}</button>`;
+  const tgt = setup.target, levels = gymLevels(tgt), pref = levels.includes(gymPref(tgt)) ? gymPref(tgt) : "";
+  const plan = gymPlan(tgt, pref), rounds = profile.gymRounds || 15;
+  const chip = (on, attrs, label) => `<button type="button" class="chip ${on ? "on" : ""}" ${attrs} aria-pressed="${on}">${label}</button>`;
+  const all = plan.lv ? gymLessons(tgt, plan.lv) : [], solid = all.filter(x => gymSolid(tgt, plan.lv, x)).length;
+  const label = p => (all.find(x => x.idx === p.idx) || {label:p.t}).label;
   el.innerHTML = `
     <p class="note">${esc(t("gIntro"))}</p>
-    <div class="grow">${chip(false, `data-gweak="1"`, "🎯 " + esc(t("gWeak")), !weak.length)}${sel.size ? chip(false, `data-gclear="1"`, "✕ " + esc(t("gClear"))) : ""}</div>
-    ${weak.length ? "" : `<p class="note">${esc(t("gWeakNone"))}</p>`}
     <h3>${esc(t("cLevels"))}</h3>
-    <div class="chips">${levels.map(l => { const c = [...sel].filter(k => k.startsWith(l + "|")).length; return chip(l === gymLv, `data-glv="${l}"`, l + (c ? ` · ${c}` : "")); }).join("")}</div>
-    <h3>${esc(gymLv || "")}</h3>
-    <div class="glist">${list.length ? list.map(x => {
-      const k = gymKey(x.lv, x.t), on = sel.has(k), m = gymMastery(gymRec(tgt, k));
-      return `<button type="button" class="gl ${on ? "on" : ""}" data-gk="${esc(k)}" aria-pressed="${on}"><span class="gck" aria-hidden="true">${on ? "✓" : "+"}</span><span class="gtx">${esc(x.label)}</span><span class="gm" title="${esc(t(m.id))}" aria-label="${esc(t(m.id))}">${m.ico}</span></button>`;
+    <div class="chips">${chip(!pref, `data-glv=""`, "🧭 " + esc(t("gAuto")) + (pref ? "" : " · " + esc(plan.lv || "")))}${levels.map(l => chip(l === pref, `data-glv="${l}"`, l)).join("")}</div>
+    ${pref ? "" : `<p class="note">${esc(t("gAutoN"))}</p>`}
+    <div class="glist">${plan.picks.length ? plan.picks.map(p => {
+      const m = gymMastery(gymRec(tgt, gymKey(p.lv, p.t)));
+      return `<div class="gl"><span class="gck" aria-hidden="true">${p.why === "gWhyWeak" ? "🎯" : p.why === "gWhyRev" ? "🔁" : "🆕"}</span><span class="gtx">${esc(label(p))}<small>${esc(p.lv)} · ${esc(t(p.why))}</small></span><span class="gm" title="${esc(t(m.id))}" aria-label="${esc(t(m.id))}">${m.ico}</span></div>`;
     }).join("") : `<p class="note">${esc(t("gNone"))}</p>`}</div>
+    <p class="note" id="gymSum">${esc(plan.lv ? t("gLvSolid", {lv:plan.lv, s:solid, n:all.length}) : "")}</p>
     <p class="note">${esc(t("gKey"))}</p>
     <div class="crules"><label>🔁 ${esc(t("gRoundsL"))} <select data-grounds="1">${[10, 15, 20, 30].map(v => `<option value="${v}" ${rounds === v ? "selected" : ""}>${v}</option>`).join("")}</select></label></div>
-    <p class="note ${sel.size ? "" : "warn"}" id="gymSum">${esc(sel.size ? t("gSel", {n:sel.size}) : t("gSelNone"))}</p>`;
+    <div class="grow">${chip(false, `data-gsand="1"`, "🧪 " + esc(t("gSandbox")))}</div>`;
 }
 $("gymBody").addEventListener("click", e => {
   const b = e.target.closest("button"); if(!b || b.disabled) return;
   try{ Sound.unlock(); Sound.tap(); }catch(err){}
-  const tgt = setup.target, sel = gymSel(tgt);
-  if(b.dataset.glv){ gymLv = b.dataset.glv; renderGym(); return; }
-  if(b.dataset.gk){ const k = b.dataset.gk; gymSetSel(tgt, sel.includes(k) ? sel.filter(x => x !== k) : sel.concat([k])); renderGym(); return; }
-  if(b.dataset.gclear){ gymSetSel(tgt, []); renderGym(); return; }
-  if(b.dataset.gweak){
-    const w = gymWeak(tgt, 3); if(!w.length) return;
-    gymSetSel(tgt, w); gymLv = w[0].split("|")[0]; renderGym();
-    toast("🎯 " + t("gWeakPicked", {n:w.length}));
+  if(b.dataset.glv !== undefined){ gymSetPref(setup.target, b.dataset.glv); renderGym(); return; }
+  if(b.dataset.gsand){
+    const card = document.querySelector('#modesMore [data-mode="9"]') || document.querySelector('[data-mode="9"]'); if(!card) return;
+    card.click();
+    setTimeout(() => { const pts = $("cPts"); if(pts){ pts.open = true; try{ pts.scrollIntoView({block:"start", behavior:"smooth"}); }catch(err){} } }, 0);
   }
 });
 $("gymBody").addEventListener("change", e => {
   if(e.target.dataset.grounds){ profile.gymRounds = +e.target.value; saveProfile(); }
 });
-// block Start when nothing is picked
-document.addEventListener("click", e => {
-  if(!e.target.closest || !e.target.closest("#startBtn") || setup.mode !== 10) return;
-  if(!gymSel(setup.target).length){ e.stopImmediatePropagation(); e.preventDefault(); $("startNote").textContent = t("gSelNone"); }
-}, true);
 renderMenu = wrap("renderMenu", "gym", renderMenu, orig => function(){
   orig();
   $("gymGroup").hidden = setup.mode !== 10;
@@ -21894,9 +21918,9 @@ renderMenu = wrap("renderMenu", "gym", renderMenu, orig => function(){
     renderGym();
   }
 });
-document.addEventListener("change", e => { if(e.target && e.target.id === "targetSel" && setup.mode === 10){ gymLv = null; setTimeout(renderGym, 0); } });
+document.addEventListener("change", e => { if(e.target && e.target.id === "targetSel" && setup.mode === 10) setTimeout(renderGym, 0); });
 
-if(window.__PGM_TEST) window.__gym = {gymLessons, gymLevels, gymSel, gymSetSel, gymWeak, gymMastery, gymRec, gymGames, gymFind, gymKey};
+if(window.__PGM_TEST) window.__gym = {gymLessons, gymLevels, gymSel, gymSetSel, gymWeak, gymMastery, gymRec, gymGames, gymFind, gymKey, gymPlan, gymPref, gymSetPref, gymAutoLv};
 
 /* ===================== Card Clash (mode 11) =====================
    A card battle: each turn shows a sentence in your language and deals a hand of word cards:

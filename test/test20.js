@@ -1,4 +1,4 @@
-/* Grammar Gym (mode 10): the picker in every language, a full workout that only uses the
+/* Grammar Gym (mode 10): the curated workout in every language, a full workout that only uses the
    chosen points, misses coming back, the end screen, weak spots (also fed by Practice),
    multiple choice, two players and the Start guard. */
 const fs = require("fs"), path = require("path"); const { JSDOM } = require("jsdom");
@@ -37,22 +37,21 @@ function pickMode(target, native){
     const levels = G.gymLevels(target);
     if(levels.length < 2) fail(target, "too few levels with grammar points", levels.join(","));
     for(const lv of levels){ const L = G.gymLessons(target, lv); if(L.length < 2) fail(target, lv, "too few grammar points", L.length); }
-    // Start is blocked with nothing picked
-    G.gymSetSel(target, []); w.renderMenu ? 0 : 0; d.querySelector(`#modes [data-mode="10"]`).click();
-    P.S = null; $("startBtn").click();
-    if(P.S && P.S.mode === 10) fail(target, "started with nothing picked");
-    // pick two points from two levels by clicking
-    d.querySelector(`#gymBody [data-glv="${levels[0]}"]`).click();
-    d.querySelectorAll("#gymBody .gl")[0].click();
-    d.querySelector(`#gymBody [data-glv="${levels[1]}"]`).click();
-    const second = d.querySelectorAll("#gymBody .gl"); second[Math.min(1, second.length - 1)].click();
-    const sel = G.gymSel(target);
-    if(sel.length !== 2) fail(target, "selection by click", JSON.stringify(sel));
+    // 3.4: no manual picking: the panel shows the curated workout (no point buttons) and Start always works
+    if(d.querySelector("#gymBody button.gl")) fail(target, "grammar points can still be picked by hand");
+    if(!d.querySelector('#gymBody [data-gsand]')) fail(target, "no link to Sandbox");
+    d.querySelector('#gymBody [data-glv=""]').click();
+    const plan = G.gymPlan(target, "");
+    if(plan.lv !== levels[0]) fail(target, "Auto on a fresh course is not the first level", plan.lv);
+    if(plan.picks.length !== 3) fail(target, "workout size", plan.picks.length);
+    const L0 = G.gymLessons(target, levels[0]);
+    if(plan.picks.map(p => p.idx).join() !== L0.slice(0, 3).map(x => x.idx).join()) fail(target, "fresh workout is not the first points in course order");
+    if(d.querySelectorAll("#gymBody .gl").length !== 3) fail(target, "panel workout rows", d.querySelectorAll("#gymBody .gl").length);
     d.querySelector(`#gymBody [data-grounds]`).value = "15"; d.querySelector(`#gymBody [data-grounds]`).dispatchEvent(new w.Event("change", {bubbles:true}));
     $("startBtn").click();
     const S0 = P.S;
     if(!S0 || S0.mode !== 10){ fail(target, "did not start"); continue; }
-    if(S0.gym.picks.length !== 2) fail(target, "picks", S0.gym.picks.length);
+    if(S0.gym.picks.length !== 3) fail(target, "picks", S0.gym.picks.length);
     const keys = new Set(S0.gym.picks.map(p => p.lv + "|" + p.idx));
     let turns = 0, missed = null, missBack = false;
     while(P.S.status === "playing" && turns < 40){
@@ -79,7 +78,24 @@ function pickMode(target, native){
     await sleep(20);
     if($("over").hidden) fail(target, "end screen not shown");
     const rows = d.querySelectorAll("#overText .gover li");
-    if(rows.length !== 2) fail(target, "end screen rows", rows.length);
+    if(rows.length !== 3) fail(target, "end screen rows", rows.length);
+    // the next workout moves on: the missed point leads as a weak spot, then the next points of the course
+    const nx = G.gymPlan(target, "");
+    const hist = p => (G.gymRec(target, G.gymKey(p.lv, p.t)) || {h:""}).h, prev = new Set(S0.gym.picks.map(p => p.lv + "|" + p.idx));
+    const shaky = S0.gym.picks.filter(p => G.gymMastery(G.gymRec(target, G.gymKey(p.lv, p.t))).id !== "gSolid" || hist(p).slice(-3).includes("0"));
+    if(shaky.length){ if(nx.picks[0].why !== "gWhyWeak" || !shaky.some(p => p.idx === nx.picks[0].idx)) fail(target, "shaky point does not lead the next workout", JSON.stringify(nx.picks[0])); }
+    else {
+      if(nx.picks.some(p => p.why === "gWhyNext" && prev.has(p.lv + "|" + p.idx))) fail(target, "next workout did not move on", JSON.stringify(nx.picks));
+      if(!nx.picks.some(p => p.why === "gWhyRev")) fail(target, "no review point after a good workout");
+    }
+    // a point missed in its last 3 results leads the workout
+    const mk = S0.gym.picks[1], r = G.gymRec(target, G.gymKey(mk.lv, mk.t)); r.h = r.h.slice(0, -1) + "0"; r.w++;
+    const nx2 = G.gymPlan(target, "");
+    if(nx2.picks[0].why !== "gWhyWeak" || nx2.picks[0].idx !== mk.idx) fail(target, "recent miss does not lead", JSON.stringify(nx2.picks[0]), mk.idx);
+    // a chosen level is kept
+    d.querySelector(`#gymBody [data-glv="${levels[1]}"]`).click();
+    if(G.gymPref(target) !== levels[1] || G.gymPlan(target, G.gymPref(target)).lv !== levels[1]) fail(target, "chosen level not used");
+    d.querySelector('#gymBody [data-glv=""]').click();
     if(!/Workout done|Entrenamiento terminado/.test($("overTitle").textContent)) fail(target, "good workout title", $("overTitle").textContent);
     // weak spots: the miss is on record
     const weak = G.gymWeak(target, 3);
@@ -95,7 +111,6 @@ function pickMode(target, native){
     }
   // a bad workout ends calmly: no victory title
   pickMode("Spanish", "English");
-  G.gymSetSel("Spanish", [G.gymKey("A1", G.gymLessons("Spanish", "A1")[0].t)]);
   d.querySelector('#gymBody [data-grounds]').value = "10"; d.querySelector('#gymBody [data-grounds]').dispatchEvent(new w.Event("change", {bubbles:true}));
   $("startBtn").click();
   for(let i = 0; i < 12 && P.S.status === "playing"; i++){ answer(i < 3); if($("nextBtn") && !$("nextBtn").hidden) $("nextBtn").click(); }
@@ -118,9 +133,12 @@ function pickMode(target, native){
   if(!Object.keys(rec).length) fail("Practice rounds were not recorded for the gym");
   pickMode("Spanish", "English");
   if(!G.gymWeak("Spanish", 3).length) fail("weak spots empty after practice misses");
-  const wb = d.querySelector('#gymBody [data-gweak]');
-  if(!wb || wb.disabled) fail("weak spots button disabled");
-  else { wb.click(); if(!G.gymSel("Spanish").length) fail("weak spots button picked nothing"); }
+  const wk = G.gymFind("Spanish", G.gymWeak("Spanish", 1)[0]);
+  const pl = G.gymPlan("Spanish", wk.lv);
+  if(!pl.picks.some(p => p.idx === wk.idx && p.why === "gWhyWeak")) fail("Practice weak spot not in the workout", JSON.stringify(pl.picks));
+  // the Sandbox link opens Sandbox
+  d.querySelector('#gymBody [data-gsand]').click();
+  if(P.setup.mode !== 9) fail("Sandbox link did not pick Sandbox", P.setup.mode);
 
   // multiple choice
   d.querySelector('[data-mcs="1"]').click();
