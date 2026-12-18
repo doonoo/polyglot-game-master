@@ -9,6 +9,39 @@ const dom = new JSDOM(html, {runScripts:"dangerously", pretendToBeVisual:true, u
 const w = dom.window, d = w.document, $ = id => d.getElementById(id), P = w.__pgm, I = w.__input;
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const key = s => String(s || "").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+function checkListening(target, lv, ch){
+  const el = $("chTarget");
+  if(key(el.textContent).includes(key(ch.target))) fail(target, lv, "Listen & Pick shows the sentence", ch.target);
+  if(!/Listen/.test($("chGame").textContent)) fail(target, lv, "Listen & Pick label", $("chGame").textContent);
+  if(!el.querySelector(".lisplay") || !el.querySelector(".lisshow")) return fail(target, lv, "missing listening controls");
+  el.querySelector(".lisshow").click();
+  const normalize = s => target === "Mandarin Chinese" ? key(s).replace(/ /g, "") : key(s);
+  if(!normalize(el.textContent).includes(normalize(ch.target))) fail(target, lv, "Show the text should show the sentence");
+}
+// Each A1 example is a real course sentence that takes the listening branch of inHash.
+// Random Practice runs can contain very few eligible reviews, so exercise one per course directly.
+const listening = {
+  Spanish:["¡Buenas tardes!", "Good afternoon!"], English:["Hello, how are you?", "Hola, ¿cómo estás?"],
+  French:["Bonjour, monsieur", "Hello, sir."], Portuguese:["Muito obrigado", "Thank you very much."],
+  "Mandarin Chinese":["老师 好", "Hello, teacher!"], Arabic:["صباح الخير يا أستاذ", "Good morning, teacher."]
+};
+function listeningReview(target){
+  const s = P.S, original = s.current, [text, meaning] = listening[target];
+  const ch = {game:"Meaning Match", target:text, answerKey:meaning, acc:[meaning], k:"s",
+    al:target === "English" ? "es" : "en", opts:[meaning, target === "English" ? "Adiós" : "Goodbye"]};
+  try{
+    const plan = {kind:"srs", key:s.syllabus[0], game:ch.game};
+    s.current = {plan, challenge:ch, lesson:{title:"", body:"", words:[]}};
+    if(!I.liLive()) return fail(target, "eligible listening review was skipped");
+    $("continueBtn").click();
+    checkListening(target, "A1", ch);
+    plan.boss = true;
+    if(I.liLive()) fail(target, "listening should be off during a boss round");
+    plan.boss = false;
+    I.setOn(true, false);
+    if(I.liLive()) fail(target, "listening switch did not disable listening");
+  } finally { I.setOn(true, true); s.current = original; }
+}
 function answer(right){
   const S = P.S, ch = S.current.challenge;
   if(ch.k === "p"){ $("giveUpBtn").click(); return; }
@@ -32,17 +65,11 @@ function answer(right){
         const c = P.S.current, ch = c && c.challenge; if(!ch) break;
         if($("inRead")) fail(target, lv, "Practice should have no reading card (3.2)");
         if(!$("lessonCard").hidden && !(c.plan && c.plan.boss)) fail(target, lv, "Practice should have no lesson card (3.2)", c.plan && c.plan.kind);
-        if(I.liLive()){
-          lis++;
-          const el = $("chTarget");
-          if(key(el.textContent).includes(key(ch.target))) fail(target, lv, "Listen & Pick shows the sentence", ch.target);
-          if(!/Listen/.test($("chGame").textContent)) fail("Listen & Pick label", $("chGame").textContent);
-          el.querySelector(".lisshow").click();
-          if(!key($("chTarget").textContent.replace(target === "Mandarin Chinese" ? /\s+/g : /$^/, "")).includes(key(ch.target).replace(target === "Mandarin Chinese" ? / /g : /$^/, ""))) fail(target, lv, "Show the text should show the sentence");
-        }
+        if(I.liLive()){ lis++; checkListening(target, lv, ch); }
         answer(turn % 4 !== 2);
         if(P.S.status === "playing" && $("nextBtn") && !$("nextBtn").hidden) $("nextBtn").click();
       }
+      if(lv === "A1") listeningReview(target);
       try{ $("menuBtn").click(); }catch(e){}
       // Story Mode: the reading comes before the first round of a lesson stage, and only then
       P.profile.path = {}; P.profile.sty = {};
@@ -82,7 +109,6 @@ function answer(right){
     }
   }
   if(reads < 20) fail("too few readings seen", reads);
-  if(lis < 5) fail("too few Listen & Pick rounds", lis);
   // switches
   I.setOn(false, false);
   P.setup.target = "Spanish"; P.setup.native = "English"; $("targetSel").value = "Spanish"; P.setup.level = "A1";
@@ -90,6 +116,6 @@ function answer(right){
   if($("inRead")) fail("reading should be off when switched off");
   I.setOn(true, true);
   if(errs.length) fail("errors", errs.slice(0, 5).join(" // "));
-  console.log(fails ? `test35: ${fails} failures` : `test35: input first OK (${reads} readings, ${checks} checks, ${lis} listening rounds)`);
+  console.log(fails ? `test35: ${fails} failures` : `test35: input first OK (${reads} readings, ${checks} checks, 6 listening reviews plus ${lis} during Practice)`);
   process.exit(fails ? 1 : 0);
 })();
