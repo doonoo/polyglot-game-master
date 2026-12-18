@@ -70,7 +70,7 @@ const syGames = st => gamesFor({mode:2, target:st.target, native:st.native, leve
 freshState = wrap("freshState", "story", freshState, orig => function(o){
   const st = orig(o);
   if(o.mode === 16){
-    const code = LANG_CODE[st.target], sg = syFindStage(code, st.level, syPick);
+    const code = LANG_CODE[st.target], sg = syFindStage(code, st.level, o.replayStage || syPick);
     if(sg){
       st.sty = {key:sg.key, kind:sg.kind, lv:sg.lv, idxs:sg.idxs, t:sg.t, n:sg.n, rounds:SY_ROUNDS[sg.kind], asked:0, right:0, redo:[], per:{}};
       st.level = sg.lv;
@@ -187,7 +187,14 @@ showOver = wrap("showOver", "story", showOver, orig => function(){
     const b = document.createElement("button");
     b.className = "primary"; b.id = "syNextBtn"; b.style.marginTop = "8px"; b.style.width = "100%";
     b.textContent = nx.newLv ? t("sy_lvDone", {lv:s.lv, n:nx.lv}) : t("sy_nextBtn", {t:nx.sg.t});
-    b.addEventListener("click", () => { syPick = nx.sg.key; syUnitView = -1; setup.mode = 16; setup.level = nx.lv; try{ Sound.tap(); }catch(e){} startNew(); });
+    b.addEventListener("click", () => {
+      syPick = nx.sg.key; syUnitView = -1;
+      // A resumed run can belong to a different course than the currently selected one.
+      Object.assign(setup, {mode:16, level:nx.lv, target:S.target, native:S.native});
+      fillLangSelects();
+      try{ Sound.tap(); }catch(e){}
+      startNew();
+    });
     $("overRestart").prepend(b);
   }
 });

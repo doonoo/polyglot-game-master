@@ -27,6 +27,8 @@ function answer(P, right){
   P.setup.mode = 1; P.setup.target = "Spanish"; P.setup.native = "English"; P.setup.level = "A1";
   P.startNew(); answer(P, true); answer(P, true);
   const solo = w.localStorage.getItem("pgm-pb-save");
+  const soloProgress = () => JSON.stringify(["modes","mistakes","mastered","bank","match","conj","gym","quests","xp","path","sty"].map(k => P.profile[k]));
+  const beforeDuel = soloProgress();
   if(!solo) fail("no single-player save to protect");
   $("menuBtn").click();
   /* ---------- menu ---------- */
@@ -40,17 +42,19 @@ function answer(P, right){
   if(d.getElementById("duelBtn") || d.getElementById("duelPage")) fail("old duel page should be gone");
   /* ---------- every mode ---------- */
   const summary = {};
-  for(const mode of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]){
+  for(const mode of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 16]){
     P.setup.mode = mode; P.setup.level = "A1";
     w.__pickMode(mode);
     if($("tpRounds")){ $("tpRounds").value = mode === 11 ? "10" : "5"; $("tpRounds").dispatchEvent(new w.Event("change", {bubbles:true})); }
     if(mode === 12 && $("tpLv")){ $("tpLv").value = "A1"; $("tpLv").dispatchEvent(new w.Event("change", {bubbles:true})); }   // both players on A1: same scenes (3.3)
+    if(mode === 10){ $("tpLv").value = "B1"; $("tpLv").dispatchEvent(new w.Event("change", {bubbles:true})); }
     $("tpHand").checked = mode % 2 === 1; $("tpHand").dispatchEvent(new w.Event("change", {bubbles:true}));
     $("startBtn").click();
     const tp = T.TP;
     if(!tp.on) { fail(mode, "2-player game did not start"); continue; }
     if(tp.states[0].target !== "Spanish" || tp.states[1].target !== "English") fail(mode, "courses", tp.states[0].target, tp.states[1].target);
     if(tp.states[0] === tp.states[1]) fail(mode, "players share a state");
+    if(mode === 10 && tp.states[1].level !== "B1") fail(mode, "second player did not get their chosen Gym level");
     if(!tp.states[0].current || !tp.states[1].current) fail(mode, "both players need a first question");
     if(mode === 12 && (tp.states[0].level !== tp.states[1].level || tp.states[0].dlg.order.join() !== tp.states[1].dlg.order.join())) fail("Dialogues: two players on the same level should get the same scenes", tp.states[0].level, tp.states[0].dlg.order.join(), "vs", tp.states[1].level, tp.states[1].dlg.order.join());
     let order = [], guard = 0, sawOverlay = false;
@@ -92,6 +96,7 @@ function answer(P, right){
     if(mode === 3 && order.length > 30) fail("Survivor should end once Ana passes Ben", order.length);
     summary[mode] = `${order.length} turns · Ana ${tp2.states[0].xp || 0}xp · Ben ${tp2.states[1].xp || 0}xp`;
     if(w.localStorage.getItem("pgm-pb-save") !== solo) fail(mode, "single-player save was overwritten");
+    if(soloProgress() !== beforeDuel) fail(mode, "two-player turns changed solo learning records");
     // rematch, then leave via the menu
     if(mode === 1){
       $("tpRematch").click();

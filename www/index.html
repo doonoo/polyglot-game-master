@@ -276,6 +276,7 @@ button.word .say{position:absolute;right:10px;top:8px;float:none}
 .qgame{font-weight:800;font-family:"Bricolage Grotesque",sans-serif}
 .qprog{font-weight:700;color:var(--muted)}
 #quizAnswer{width:100%;min-height:70px;margin-top:10px}
+#quizOpts .tile{max-width:100%;overflow-wrap:anywhere;text-align:start}
 .qverdict{font-weight:800;font-size:1.25rem;margin:0 0 8px}
 .qverdict.ok{color:var(--green)} .qverdict.bad{color:var(--red)}
 .qscore{font-size:3rem;font-weight:800;text-align:center;font-family:"Bricolage Grotesque",sans-serif;margin:6px 0}
@@ -589,7 +590,7 @@ body.noanim .answrap .mic.on{animation:none}
   </section>
   <section class="qcard" id="quizFeedback" hidden>
     <p class="qverdict" id="quizVerdict"></p>
-    <p id="quizFb"></p>
+    <div id="quizFb"></div>
     <div class="actions"><button class="primary" id="quizNext" data-i18n="next">Next</button></div>
   </section>
   <section class="qcard" id="quizDone" hidden>
@@ -4158,6 +4159,8 @@ function boldDiff(best, answer, ch, strict){
   const have = new Set(nrm(answer || "", ch, strict).split(" "));
   return best.split(" ").map(w => { const k = nrm(w, ch, strict); return k && !k.split(" ").every(x => have.has(x)) ? "**" + w + "**" : w; }).join(" ").replace(/\*\* \*\*/g, " ");
 }
+// The missing word is accepted on its own, but feedback and pronunciation need the sentence.
+const isGapChallenge = ch => ch.game === "Cloze Combat" || ch.game === "Word Duel" || ch.game === "Gap Fill" || ch.dvar === "gap";
 function gradeLocal(st, ch, answer, force){
   const L = GMT[LANG_CODE[st.native]] || GMT.en;
   if(ch.k === "p"){
@@ -4192,7 +4195,7 @@ function gradeLocal(st, ch, answer, force){
     const hit = terms.some(tm => { const ws = nrm(tm.replace(/\/[a-záéíóúñ]+/gi, "").replace(/\.\.\.|…|\+/g, " "), ch, false).split(" ").filter(Boolean); return ws.length && ws.every(w => have.has(w)); });
     if(!hit) why = "";
   }
-  const isCloze = ch.game === "Cloze Combat" || ch.game === "Word Duel";
+  const isCloze = isGapChallenge(ch);
   const shown = isCloze ? ch.answerKey : best;
   let feedback;
   if(answer === null) feedback = `${L.idkFb} **${shown}**` + (why ? `\n${why}` : "");
@@ -4725,7 +4728,7 @@ function runTurn(answer, force){
   const xp0 = S.xp || 0;
   absorb(res, answer, rolls, prevPlan);
   if(j) recordAnswer(j.correct, (S.xp || 0) - xp0, !!force);
-  recordTurn(prev, j && Object.assign({gaveUp: answer === null}, j));
+  if(!TP.on) recordTurn(prev, j && Object.assign({gaveUp: answer === null, forced:!!force}, j));
   if(S.status === "playing"){
     if(res._k){ S.recentK = (S.recentK || []).concat(res._k).slice(-12); itMark(String(res._k).split("|").slice(1).join("|")); }
     if(res._seen) S.seenW = (res._reset ? [] : (S.seenW || [])).concat(res._seen).slice(-400);
@@ -11050,9 +11053,9 @@ function openBook(){
   renderBook(); window.scrollTo(0, 0);
 }
 function bookEntries(){
-  const lang = LANG_CODE[setup.target], q = norm($("bookSearch").value || "", "es", false);
+  const lang = LANG_CODE[setup.target], q = norm($("bookSearch").value || "", lang, false);
   return Object.values(profile.bank).filter(e => e.l === lang && (bookFilter !== "tricky" || e.x > 0) &&
-    (!q || norm(e.w + " " + e.m, "es", false).includes(q)))
+    (!q || norm(e.w + " " + e.m, lang, false).includes(q)))
     .sort((a, b) => bookFilter === "tricky" ? b.x - a.x : a.w.localeCompare(b.w, lang));
 }
 let bookShown = [];
@@ -11074,7 +11077,7 @@ $("bookChips").addEventListener("click", e => { const b = e.target.closest("[dat
 $("bookList").addEventListener("click", e => {
   const b = e.target.closest("[data-bw]"); if(!b) return;
   const en = bookShown[+b.dataset.bw]; if(!en) return;
-  const other = en.l === "es" ? "en" : "es";
+  const other = LANG_CODE[otherLang(setup.target)];
   Narrator.say([{text:en.w, lang:en.l}].concat(en.m ? [{text:en.m, lang:other}] : []));
 });
 
@@ -11085,26 +11088,75 @@ function exportCode(){
   let save = null, ui = null;
   try{ save = JSON.parse(localStorage.getItem(SAVE_KEY) || "null"); }catch(e){}
   try{ ui = JSON.parse(localStorage.getItem("pgm-ui") || "null"); }catch(e){}
-  if(!save && S) save = S;
+  if(S && !TP.on) save = S;   // the in-memory run can be newer if a storage write failed
   return "PGM1:" + b64e(JSON.stringify({s:save, p:profile, u:ui}));
 }
+const validBackupQuestion = ch => ch && typeof ch.game === "string" && typeof ch.target === "string" &&
+  Array.isArray(ch.acc) && ch.acc.length > 0 && ch.acc.every(a => typeof a === "string");
+function validBackupRun(s){
+  if(s === null) return true;   // a player can have progress without a current game
+  if(!s || s.v !== 2 || !LANGS.includes(s.target) || s.native !== otherLang(s.target) ||
+      !MODES.some(m => m.id === s.mode) || !["playing","gameover","conquered"].includes(s.status)) return false;
+  if(!s.stats || !Number.isFinite(s.stats.answered) || !Number.isFinite(s.stats.correct) ||
+      !Array.isArray(s.done) || !Array.isArray(s.srs) || !s.srs.every(x => x && typeof x.k === "string")) return false;
+  if(s.current && (!s.current.plan || !validBackupQuestion(s.current.challenge) || !Array.isArray(s.current.lesson?.words))) return false;
+  const extra = {9:"custom", 10:"gym", 11:"card", 12:"dlg", 16:"sty"}[s.mode];
+  if(extra && !s[extra]) return false;
+  if(s.mode === 10 && !(Array.isArray(s.gym.picks) && s.gym.picks.length)) return false;
+  if(s.mode === 16 && !(Array.isArray(s.sty.idxs) && s.sty.idxs.length)) return false;
+  return true;
+}
+function backupProfile(p){
+  if(!p || ![p.xp, p.answered, p.correct].every(n => Number.isFinite(n) && n >= 0)) return null;
+  const next = clone(profileDefaults);
+  for(const k of Object.keys(next)){
+    if(!Object.hasOwn(p, k)) continue;
+    if(typeof p[k] !== typeof next[k] || Array.isArray(p[k]) !== Array.isArray(next[k]) ||
+        (p[k] === null && next[k] !== null)) return null;
+    next[k] = p[k];
+  }
+  if(!Array.isArray(next.quests.list) || !next.quests.list.every(q => q && typeof q.id === "string")) return null;
+  if(!next.mistakes.every(it => it && validBackupQuestion(it.ch))) return null;
+  if(!Object.values(next.gym).every(course => course && typeof course === "object" &&
+      Object.values(course).every(r => r && typeof r.h === "string"))) return null;
+  return next;
+}
+// localStorage writes are atomic only per key. If a later write fails, restore the earlier
+// keys in reverse order and leave the running game alone.
+function storeBackup(entries){
+  const previous = [];
+  const write = (key, raw) => raw === null ? localStorage.removeItem(key) : localStorage.setItem(key, raw);
+  try{
+    for(const [key, value] of entries){
+      const old = localStorage.getItem(key);
+      write(key, value === null ? null : JSON.stringify(value));
+      previous.push([key, old]);
+    }
+    return true;
+  }catch(e){
+    for(const [key, old] of previous.reverse()) try{ write(key, old); }catch(err){}
+    return false;
+  }
+}
+let importError = "importBad";
 function importCode(code){
+  importError = "importBad";
   code = String(code || "").replace(/\s+/g, "");
   if(!code.startsWith("PGM1:")) return false;
   let d;
   try{ d = JSON.parse(b64d(code.slice(5))); }catch(e){ return false; }
-  if(!d || typeof d !== "object" || !d.p || typeof d.p !== "object") return false;
-  if(d.s && !(d.s.v === 2 && LANG_CODE[d.s.target] && LANG_CODE[d.s.native])) return false;
-  try{
-    localStorage.setItem(PROFILE_KEY, JSON.stringify(d.p));
-    if(d.s) localStorage.setItem(SAVE_KEY, JSON.stringify(d.s)); else localStorage.removeItem(SAVE_KEY);
-    if(d.u && I18N[d.u.code]) localStorage.setItem("pgm-ui", JSON.stringify(d.u));
-  }catch(e){}
-  for(const k in d.p) if(k in profile && typeof d.p[k] === typeof profile[k]) profile[k] = d.p[k];
-  rollDay();
-  S = d.s || null;
-  if(d.u && I18N[d.u.code]){ setup.native = d.u.name; setup.target = otherLang(d.u.name); setUiLang(d.u.code, d.u.name); }
-  refreshContinue(); renderDaily();
+  if(!d || !validBackupRun(d.s)) return false;
+  const next = backupProfile(d.p);
+  if(!next) return false;
+  const ui = d.u && UI_LANGS.find(l => l.code === d.u.code);
+  const entries = [[PROFILE_KEY, next], [SAVE_KEY, d.s]];
+  if(ui) entries.push(["pgm-ui", {code:ui.code, name:ui.name}]);
+  if(!storeBackup(entries)){ importError = "importStorage"; return false; }
+  Object.assign(profile, next);
+  rollDay(); undo = null;
+  S = d.s;
+  if(ui){ setup.native = ui.name; setup.target = otherLang(ui.name); setUiLang(ui.code, ui.name); }
+  else { renderMenu(); refreshContinue(); }
   return true;
 }
 $("exportBtn").addEventListener("click", () => {
@@ -11121,7 +11173,7 @@ $("copyBtn").addEventListener("click", () => {
 });
 $("importBtn").addEventListener("click", () => {
   const ok = importCode($("backupCode").value);
-  $("backupMsg").textContent = t(ok ? "importOk" : "importBad");
+  $("backupMsg").textContent = t(ok ? "importOk" : importError);
   if(ok){ Sound.unlock(); Sound.levelUp(); toast("💾 " + t("importOk"), "badge"); }
 });
 
@@ -11197,19 +11249,26 @@ function trackDay(correct, forced){
   const keys = Object.keys(profile.days).sort();
   while(keys.length > 60) delete profile.days[keys.shift()];
 }
-const mistakeKey = ch => ch.game + "|" + ch.target;
+// Some games reuse a prompt for many different answers (especially Spot the Mistake).
+// Keep the course in the key even when the player answers in their native language.
+const mistakeKey = (target, ch) => JSON.stringify([target, ch.game, ch.target, ch.answerKey, ch.game === "Meaning Check" ? ch.task : ""]);
+function clearMistake(target, ch){
+  const key = mistakeKey(target, ch);
+  profile.mistakes = profile.mistakes.filter(x => mistakeKey(x.target, x.ch) !== key);
+}
 function trackMistake(prevCh, j){
   if(!S || !prevCh || !j) return;
   const m = S.mode, mm = profile.modes[m] = profile.modes[m] || {a:0, c:0};
-  if(!j.gaveUp) mm.a++;
+  if(!j.gaveUp && !j.forced) mm.a++;
   if(j.correct) mm.c++;
   if(prevCh.k === "p") return;
-  const key = mistakeKey(prevCh);
-  profile.mistakes = profile.mistakes.filter(x => mistakeKey(x.ch) !== key);
+  clearMistake(S.target, prevCh);
   if(!j.correct){
-    const ch = {};
-    for(const f of ["game","task","target","acc","al","k","nn","answerKey","why","opts","wk","wm"]) if(prevCh[f] !== undefined && prevCh[f] !== null) ch[f] = prevCh[f];
-    ch.mode = m;
+    const ch = compactCh(prevCh, m);
+    if(m === 9 && S.custom){
+      const {strict, typo, alts} = S.custom;
+      ch.custom = {strict, typo, alts};
+    }
     profile.mistakes.push({ch, native:S.native, target:S.target, at:Date.now()});
     if(profile.mistakes.length > 150) profile.mistakes.shift();
   }
@@ -11241,9 +11300,7 @@ function buildDaily(){
       try{ res = generate(st, plan); }catch(e){}
       const ch = res && res.challenge;
       if(ch && ch.target && ch.k !== "p"){
-        const c = {mode:m};
-        for(const f of ["game","task","target","acc","al","k","nn","answerKey","why","opts","wk","wm"]) if(ch[f] !== undefined && ch[f] !== null) c[f] = ch[f];
-        out.push({ch:c, native, target});
+        out.push({ch:compactCh(ch, m), native, target});
       }
     }
   } finally { Math.random = orig; }
@@ -11278,7 +11335,7 @@ function openQuiz(kind, items, title, meta, intro){
 let QP = [];
 function renderQTiles(ch){
   const box = $("quizBuild");
-  const ti = ch.game === "Syntax Scramble" ? tileItems(ch) : null;
+  const ti = ch.game === "Syntax Scramble" && !ch.opts?.length ? tileItems(ch) : null;
   box.hidden = !ti; QP = [];
   if(!ti){ box.innerHTML = ""; return; }
   box.dataset.mode = ti.mode;
@@ -11296,9 +11353,12 @@ function renderQ(){
   $("quizGame").textContent = (GAME_ICO[ch.game] || "🎯") + " " + gname(ch.game);
   $("quizTask").innerHTML = md(String(ch.task || "").replace(/^👹[^!.]*[!.]\s*/, ""));
   $("quizTarget").textContent = ch.game === "Syntax Scramble" && ch.k === "w" ? ch.target.split(" ").join(" · ") : ch.target;
-  const opts = ch.game === "Word Duel" && Array.isArray(ch.opts) ? ch.opts : ch.game === "Odd One Out" ? ch.target.split("  ·  ") : null;
+  const opts = Array.isArray(ch.opts) && ch.opts.length ? ch.opts : ch.game === "Odd One Out" ? ch.target.split("  ·  ") : null;
   $("quizOpts").hidden = !opts;
-  $("quizOpts").innerHTML = opts ? opts.map(o => `<button class="tile" data-qo="${esc(o)}">${esc(o)}</button>`).join("") : "";
+  $("quizOpts").innerHTML = opts ? opts.map((o, i) => {
+    const meaning = ch.optm && ch.optm[i];
+    return `<button class="tile" dir="auto" data-qo="${esc(o)}"${meaning ? ` data-r="${esc(meaning)}"` : ""}>${esc(o)}</button>`;
+  }).join("") : "";
   $("quizKeys").hidden = !(ch.al === "es" && it.native !== "Spanish");
   $("quizHint").textContent = ch.hint ? "💡 " + ch.hint : ""; $("quizHint").hidden = !ch.hint;
   renderQTiles(ch);
@@ -11307,16 +11367,16 @@ function renderQ(){
   try{ $("quizAnswer").focus({preventScroll:true}); }catch(e){}
 }
 function checkQ(giveUp){
-  if(!Q || Q.done) return;
+  if(!Q || Q.done || Q.marks.length !== Q.i || $("quizCard").hidden) return;
   const it = Q.items[Q.i], ch = it.ch;
   const ans = giveUp ? null : $("quizAnswer").value.trim();
   if(!giveUp && !ans){ $("quizAnswer").focus(); return; }
   Sound.unlock();
-  const j = gradeLocal({native:it.native, mode: ch.mode === 8 ? 8 : 1}, ch, ans, false);
+  const j = gradeLocal({native:it.native, target:it.target, mode:ch.mode || 1, custom:ch.custom}, ch, ans, false);
   Q.marks.push(j.correct);
   recordAnswer(j.correct, j.correct ? 10 : 0, false);
   if(Q.kind === "mistakes" && j.correct){
-    profile.mistakes = profile.mistakes.filter(x => mistakeKey(x.ch) !== mistakeKey(ch));
+    clearMistake(it.target, ch);
     profile.fixed++; Q.fixed++;
     if(typeof questAdd === "function") questAdd("fix");
   }
@@ -11325,11 +11385,16 @@ function checkQ(giveUp){
   $("quizVerdict").className = "qverdict " + (j.correct ? "ok" : "bad");
   $("quizVerdict").textContent = (j.correct ? "✓ " : "✕ ") + j.headline;
   $("quizFb").innerHTML = md(j.feedback);
+  if(j.rw){
+    const box = document.createElement("div");
+    renderCorrection({...j, yours:ans, qal:ch.al || LANG_CODE[it.target], gaveUp:giveUp}, box);
+    $("quizFb").appendChild(box);
+  }
   $("quizNext").textContent = t(Q.i + 1 >= Q.items.length ? "seeResults" : "next");
   $("quizCard").hidden = true; $("quizFeedback").hidden = false;
 }
 function nextQ(){
-  if(!Q) return;
+  if(!Q || Q.done || Q.marks.length !== Q.i + 1) return;
   if(Q.i + 1 < Q.items.length){ Q.i++; renderQ(); return; }
   finishQ();
 }
@@ -11394,7 +11459,7 @@ function openMistakes(){
 $("quizSubmit").addEventListener("click", () => checkQ(false));
 $("quizSkip").addEventListener("click", () => checkQ(true));
 $("quizNext").addEventListener("click", nextQ);
-$("quizAnswer").addEventListener("keydown", e => { if(e.key === "Enter" && !e.shiftKey){ e.preventDefault(); checkQ(false); } });
+$("quizAnswer").addEventListener("keydown", e => { if(e.key === "Enter" && !e.shiftKey && !e.isComposing){ e.preventDefault(); checkQ(false); } });
 $("quizOpts").addEventListener("click", e => {
   const b = e.target.closest("[data-qo]"); if(!b) return;
   Sound.unlock(); Sound.tap();
@@ -11940,7 +12005,7 @@ const TL = () => LANG_CODE[setup.target] || "es";
 const NL = () => LANG_CODE[setup.native] || "en";
 function compactCh(ch, mode){
   const c = {mode};
-  for(const f of ["game","task","target","acc","al","k","nn","answerKey","why","opts","wk","wm","hint"]) if(ch[f] !== undefined && ch[f] !== null) c[f] = ch[f];
+  for(const f of ["game","task","target","acc","al","k","nn","answerKey","why","opts","optm","info","wk","wm","strict","double","parts","dvar"]) if(ch[f] !== undefined && ch[f] !== null) c[f] = ch[f];
   return c;
 }
 
@@ -12469,7 +12534,7 @@ generate = wrap("generate", "practice", generate, orig => function(st, plan){
   // (S.mode, not st.mode: Story Mode, Grammar Gym, Card Clash and Sandbox build their rounds on mode-2 copies)
   if(res && res.lesson && typeof S !== "undefined" && S && (S.mode === 1 || S.mode === 2) && st.mode === S.mode && !(plan && plan.boss)){
     // the words still go into the phrasebook, as they did when the card showed them
-    try{ if(typeof bankAdd === "function") for(const w of res.lesson.words || []) if(w && w.w) bankAdd(LANG_CODE[st.target], w.w, w.m); }catch(e){}
+    try{ if(!TP.on && typeof bankAdd === "function") for(const w of res.lesson.words || []) if(w && w.w) bankAdd(LANG_CODE[st.target], w.w, w.m); }catch(e){}
     res.lesson = Object.assign({}, res.lesson, {body:"", words:[]});
   }
   return res;
@@ -12606,7 +12671,12 @@ applyResult = wrap("applyResult", "practice", applyResult, orig => function(st, 
       const i = st.syllabus.findIndex(x => x.toLowerCase() === key);
       if(i >= 0 && !st.done[i]){
         st.done[i] = true;
-        if(typeof S !== "undefined" && st === S){ profile.mastered = (profile.mastered || 0) + 1; try{ saveProfile(); questAdd("master"); }catch(e){} }
+        if(st === S && !TP.on){
+          // A completed level replaces or resets this syllabus before recordAnswer runs.
+          if(st.done.every(Boolean)) paSync();
+          profile.mastered = (profile.mastered || 0) + 1;
+          saveProfile(); questAdd("master");
+        }
         const keep = JSON.stringify(st.stats), ev = st.event;
         orig(st, true, {kind:"none"});   // runs the level-complete check only
         st.stats = JSON.parse(keep); if(!st.event) st.event = ev;
@@ -12659,7 +12729,7 @@ const ALL_CGAMES = () => [...new Set(CSRC.flatMap(srcGames))];
 const CDEF = () => ({sources:{g:true, t:true, f:true, verbs:true, tricky:true, numbers:true, vocab:true}, levels:["A1"], games:Object.fromEntries(ALL_CGAMES().map(g => [g, true])),
   hearts:0, rounds:0, timer:0, strict:false, hints:true, review:true,
   answer:"menu", typo:true, alts:true, lessons:true, tips:true, clock:"off", order:"shuffle", redo:0.35, len:"any"});
-profile.custom = null; profile.customPresets = [];
+profile.custom = null; profile.customPresets = []; profile.customBest = 0;
 const curCfg = () => { const d = CDEF(); const c = profile.custom || {}; return Object.assign(d, c, {sources:Object.assign(d.sources, c.sources || {}), games:Object.assign(d.games, c.games || {})}); };
 
 // the word list for a level (the new languages have their own, built from the course)
@@ -14438,7 +14508,7 @@ function showGame(){ $("menu").hidden = true; $("over").hidden = true; $("game")
 function showMenu(){
   $("game").hidden = true; $("over").hidden = true; $("book").hidden = true; $("quiz").hidden = true; $("statsPage").hidden = true; ["storiesPage","storyPage","notifyPage"].forEach(x => $(x).hidden = true); $("menu").hidden = false;
   syncMood();
-  refreshContinue(); renderDaily(); window.scrollTo(0,0);
+  renderMenu(); refreshContinue(); window.scrollTo(0,0);
 }
 function refreshContinue(){
   const can = S && S.status === "playing";
@@ -14932,7 +15002,7 @@ $("retryBtn").addEventListener("click", () => { hideError(); runTurn(S.current ?
 $("menuBtn").addEventListener("click", () => { if(ctl) ctl.abort(); Narrator.stop(); showMenu(); });
 $("overMenuBtn").addEventListener("click", showMenu);
 $("restartBtn").addEventListener("click", () => {
-  S = freshState({mode:S.mode, target:S.target, native:S.native, level: S.mode===3 ? "A1" : S.level, island:S.island, fast:S.fast, pastIslands:S.pastIslands});
+  S = freshState({mode:S.mode, target:S.target, native:S.native, level: S.mode===3 ? "A1" : S.level, island:S.island, fast:S.fast, pastIslands:S.pastIslands, replayStage:S.sty && S.sty.key});
   save(); showGame(); runTurn(null);
 });
 /* ===================== NES-style soundtrack =====================
@@ -20011,10 +20081,9 @@ gradeLocal = wrap("gradeLocal", "typo", gradeLocal, orig => function(st, ch, ans
     const v = typoMatch(st, ch, answer);
     if(!v) return j;
     const L = GMT[LANG_CODE[st.native]] || GMT.en;
-    const isCloze = ch.game === "Cloze Combat" || ch.game === "Word Duel";
     const best = ch.k === "s" ? tidy(v) : v;
     return Object.assign({}, j, {correct:true, typo:true, headline:pick(L.ok), feedback:`${L.typo} ${boldDiff(best, answer, ch, false)}`,
-      answer:isCloze ? ch.answerKey : best, struggled:[]});
+      answer:isGapChallenge(ch) ? ch.answerKey : best, struggled:[]});
   }catch(e){ return j; }
 });
 if(window.__PGM_TEST) window.__typo = {typoMatch, typoLex};
@@ -20378,12 +20447,12 @@ genConj = wrap("genConj", "mcgames", genConj, orig => (w => function(){ return w
 gradeLocal = wrap("gradeLocal", "mcgames", gradeLocal, orig => function(st, ch, answer, force){
   const j = orig.apply(this, arguments);
   try{
-    if(!ch || !st || (ch.game !== "Right or Wrong" && ch.game !== "Spot the Mistake") || answer === null) return j;
+    if(!ch || !st || (ch.game !== "Right or Wrong" && ch.game !== "Spot the Mistake")) return j;
     const L = mcT(st), T = ch.acc[1];
     // the answer card shows the sentence with its mistake crossed out and the corrected version (feedback.js)
     const shown = ch.game === "Right or Wrong" ? ch.target : ch.answerKey, had = ch.game === "Spot the Mistake" || ch.answerKey === L.rwN;
     const fb = ch.game === "Spot the Mistake" ? (j.correct ? L.sOk : L.sBad) : j.correct ? (had ? L.rOkW : L.rOkR) : (had ? L.rBadW : L.rBadR);
-    return Object.assign({}, j, {feedback:fb, struggled:[], rw:{shown:String(shown || ""), fix:String(T || ""), had}});
+    return Object.assign({}, j, {feedback:answer === null ? (had ? L.rBadW : L.rBadR) : fb, struggled:[], rw:{shown:String(shown || ""), fix:String(T || ""), had}});
   }catch(e){ return j; }
 });
 if(window.__PGM_TEST) window.__mcg = {gamesFor:st => gamesFor(st), MCG};
@@ -20618,14 +20687,14 @@ genConj = wrap("genConj", "mcgames2", genConj, orig => function(st, plan, c){
 gradeLocal = wrap("gradeLocal", "mcgames2", gradeLocal, orig => function(st, ch, answer){
   const j = orig.apply(this, arguments);
   try{
-    if(!ch || !st || !ch.info || answer === null || (ch.game !== "Meaning Check" && ch.game !== "Who's Doing It?" && ch.game !== "Tense Detective")) return j;
+    if(!ch || !st || !ch.info || (ch.game !== "Meaning Check" && ch.game !== "Who's Doing It?" && ch.game !== "Tense Detective")) return j;
     const L = mg2T(st), I = ch.info;
     if(I.kind === "mean"){
       const rows = [[L.sent, I.shown], [L.means, I.fix]];
       if(!I.right) rows.push([L.notThat, I.prop, "del"]);
       return Object.assign({}, j, {feedback:j.correct ? (I.right ? L.okY : L.okN) : (I.right ? L.badY : L.badN), struggled:[], rw:{rows}});
     }
-    return Object.assign({}, j, {feedback:j.correct ? L.ok : L.bad, struggled:[], rw:{rows:I.rows}});
+    return Object.assign({}, j, {feedback:answer === null ? j.feedback : j.correct ? L.ok : L.bad, struggled:[], rw:{rows:I.rows}});
   }catch(e){ return j; }
 });
 renderExtras = wrap("renderExtras", "mcgames2", renderExtras, orig => function(){
@@ -21411,7 +21480,8 @@ function tpStart(){
     rounds:tpEndless(mode) ? Infinity : TPS.rounds, handoff:TPS.handoff, phase:"play", hist:[[], []], inTurn:false};
   $("startNote").textContent = "";
   for(const i of [1, 0]){
-    S = freshState({mode, target:cfg[i].target, native:cfg[i].native, level:cfg[i].level, islandId:i === 0 ? setup.island : ""});
+    S = freshState({mode, target:cfg[i].target, native:cfg[i].native, level:cfg[i].level, islandId:i === 0 ? setup.island : "",
+      gymLevel:mode === 10 && i === 1 ? cfg[i].level : ""});
     S.tp = i; TP.states[i] = S;
     if(i === 0) showGame();
     TP.inTurn = true; try{ runTurn(null); } finally { TP.inTurn = false; }
@@ -21614,11 +21684,11 @@ setTimeout(() => { try{ tpMenu(); }catch(e){} }, 0);
 if(window.__PGM_TEST) window.__tp = {get TP(){ return TP; }, TPS, tpStart, tpGo, tpReady, tpResults, tpEnd};
 
 /* ===================== Grammar Gym (mode 10) =====================
-   Pick one or more grammar points (any level) and drill only those. Each round shows the
+   Pick a level or use Auto for a curated workout. Each round shows the
    lesson tip and plays one of the grammar-focused mini-games on that lesson's sentences;
    misses come back until they're right. At the end every point gets a mastery verdict.
    Results from Practice, Level Select, Survivor and Custom grammar rounds are recorded too,
-   so "My weak spots" can build a workout from the points you miss most.
+   so the next workout can focus on the points you miss most.
    Every course lists its grammar lessons (k:"g"); fr/pt/zh/ar get theirs from lang_<code>3.js. */
 MODES.push({id:10, name:"Grammar Gym", ico:"📐", color:"#F7A6C4", desc:"A grammar workout picked for you: weak spots, next points, a review."});
 if(typeof XL_MODES !== "undefined" && !XL_MODES.includes(10)) XL_MODES.push(10);
@@ -21679,7 +21749,11 @@ const gymFind = (target, key) => { const [lv, ...r] = key.split("|"), title = r.
 function gymRecord(target, lv, title, correct){
   const tgt = LANG_CODE[target]; if(!tgt || !title) return;
   const all = profile.gym || (profile.gym = {}), mine = all[tgt] || (all[tgt] = {});
-  const k = gymKey(lv, title), rec = mine[k] || (mine[k] = {r:0, w:0, h:""});
+  const k = gymKey(lv, title);
+  // An override replays this turn. Keep the previous history, including the oldest bit
+  // which would otherwise be lost when we append a miss to a full history.
+  if(!correct && undo) undo.gym = {tgt, k, before:mine[k] && {...mine[k]}};
+  const rec = mine[k] || (mine[k] = {r:0, w:0, h:""});
   if(correct) rec.r++; else rec.w++;
   rec.h = (rec.h + (correct ? "1" : "0")).slice(-GYM_HIST);
   rec.at = Date.now();
@@ -21692,9 +21766,10 @@ function gymMastery(rec){
   return acc >= 0.5 ? {ico:"🟡", id:"gShaky", acc} : {ico:"🔴", id:"gWork", acc};
 }
 /* weakest points first: most recent misses, then lowest accuracy */
-function gymWeak(target, n){
+function gymWeak(target, n, candidates){
   const m = (profile.gym || {})[LANG_CODE[target]] || {};
-  return Object.keys(m).filter(k => m[k].w > 0 && /0/.test(m[k].h) && gymFind(target, k)).map(k => {
+  const keys = candidates ? candidates.map(x => gymKey(x.lv, x.t)) : Object.keys(m).filter(k => gymFind(target, k));
+  return keys.filter(k => m[k] && m[k].w > 0 && /0/.test(m[k].h)).map(k => {
     const h = m[k].h, miss = [...h].filter(x => x === "0").length / h.length;
     return {k, score:miss + (h.slice(-3).includes("0") ? 0.5 : 0) + Math.min(m[k].w, 10) / 100};
   }).sort((a, b) => b.score - a.score).slice(0, n).map(x => x.k);
@@ -21718,7 +21793,9 @@ function gymPlan(target, pref){
   const at = x => { const r = gymRec(target, gymKey(lv, x.t)); return r && r.at || 0; };
   // a point counts as weak while it isn't solid or one of its last 3 results was a miss
   const recent = x => { const r = gymRec(target, gymKey(lv, x.t)); return !!r && r.h.slice(-3).includes("0"); };
-  const weak = gymWeak(target, 50).filter(k => k.startsWith(lv + "|")).map(k => gymFind(target, k)).filter(x => x && (open.includes(x) || recent(x)))[0];
+  // Rank only this level. Resolve back to L so the same point can't also take the review slot.
+  const weakKey = gymWeak(target, 1, L.filter(x => open.includes(x) || recent(x)))[0];
+  const weak = L.find(x => gymKey(lv, x.t) === weakKey);
   const review = solid.filter(x => x !== weak).sort((a, b) => at(a) - at(b))[0];
   const room = () => GYM_N - (review && open.length ? 1 : 0);
   add(weak, "gWhyWeak");
@@ -21736,7 +21813,7 @@ function gymSetSel(target, keys){ (profile.gymSel || (profile.gymSel = {}))[LANG
 freshState = wrap("freshState", "gym", freshState, orig => function(o){
   const st = orig(o);
   if(o.mode === 10){
-    const picks = gymPlan(o.target, gymPref(o.target)).picks;
+    const picks = gymPlan(o.target, o.gymLevel || gymPref(o.target)).picks;
     st.gym = {picks:picks.map(p => ({lv:p.lv, idx:p.idx, t:p.t})), rounds:profile.gymRounds || 15, per:{}, redo:[]};
     st.level = picks.length ? picks[0].lv : st.level;
     st.hp = st.maxHp = 99; st.clock = "off";
@@ -21802,7 +21879,7 @@ applyResult = wrap("applyResult", "gym", applyResult, orig => function(st, corre
   st.level = plan.lv;
   const same = x => x.lv === plan.lv && x.idx === plan.idx;
   if(!correct) g.redo = (g.redo || []).filter(x => !same(x)).concat([{lv:plan.lv, idx:plan.idx, t:plan.t}]).slice(-12);
-  else if(plan.redo) g.redo = (g.redo || []).filter(x => !same(x));
+  else g.redo = (g.redo || []).filter(x => !same(x));
   if(!tp){ gymRecord(st.target, plan.lv, plan.t, correct); saveProfile(); }
   if(st.status === "playing" && st.stats.answered >= g.rounds) st.status = "conquered";
 });
@@ -21899,7 +21976,7 @@ function renderGym(){
 $("gymBody").addEventListener("click", e => {
   const b = e.target.closest("button"); if(!b || b.disabled) return;
   try{ Sound.unlock(); Sound.tap(); }catch(err){}
-  if(b.dataset.glv !== undefined){ gymSetPref(setup.target, b.dataset.glv); renderGym(); return; }
+  if(b.dataset.glv !== undefined){ gymSetPref(setup.target, b.dataset.glv); renderGym(); goRender(); return; }
   if(b.dataset.gsand){
     const card = document.querySelector('#modesMore [data-mode="9"]') || document.querySelector('[data-mode="9"]'); if(!card) return;
     card.click();
@@ -22645,7 +22722,7 @@ function dlgProblems(sc){
       if(l.w === "y" && (!l.x || typeof l.x[c] !== "string" || !l.x[c].trim())) p.push("line " + i + " no mistake " + c);
     }
   });
-  if(sc.lines[sc.lines.length - 1].w !== "y") p.push("should end on a reply");
+  if(sc.lines[sc.lines.length - 1]?.w !== "y") p.push("should end on a reply");
   return p;
 }
 (() => {
@@ -24054,7 +24131,7 @@ function goRender(){
   const playing = S && S.status === "playing";
   const fresh = !playing && !profile.answered;
   $("goLabel").textContent = playing ? t("go_cont") : fresh ? t("go_first") : t("go_start");
-  const lv = m => m === 3 ? "A1" : setup.level;
+  const lv = m => m === 3 ? "A1" : m === 10 ? gymPlan(setup.target, gymPref(setup.target)).lv : setup.level;
   $("goInfo").textContent = playing
     ? `${modeName(S.mode)} · ${langLabel(S.target)} · ${S.mode === 6 ? (S.island || t("newIsland")) : S.level}`
     : `${modeName(setup.mode === 2 ? 1 : setup.mode)} · ${langLabel(setup.target)} · ${lv(setup.mode)}`;
@@ -25151,7 +25228,7 @@ const syGames = st => gamesFor({mode:2, target:st.target, native:st.native, leve
 freshState = wrap("freshState", "story", freshState, orig => function(o){
   const st = orig(o);
   if(o.mode === 16){
-    const code = LANG_CODE[st.target], sg = syFindStage(code, st.level, syPick);
+    const code = LANG_CODE[st.target], sg = syFindStage(code, st.level, o.replayStage || syPick);
     if(sg){
       st.sty = {key:sg.key, kind:sg.kind, lv:sg.lv, idxs:sg.idxs, t:sg.t, n:sg.n, rounds:SY_ROUNDS[sg.kind], asked:0, right:0, redo:[], per:{}};
       st.level = sg.lv;
@@ -25268,7 +25345,14 @@ showOver = wrap("showOver", "story", showOver, orig => function(){
     const b = document.createElement("button");
     b.className = "primary"; b.id = "syNextBtn"; b.style.marginTop = "8px"; b.style.width = "100%";
     b.textContent = nx.newLv ? t("sy_lvDone", {lv:s.lv, n:nx.lv}) : t("sy_nextBtn", {t:nx.sg.t});
-    b.addEventListener("click", () => { syPick = nx.sg.key; syUnitView = -1; setup.mode = 16; setup.level = nx.lv; try{ Sound.tap(); }catch(e){} startNew(); });
+    b.addEventListener("click", () => {
+      syPick = nx.sg.key; syUnitView = -1;
+      // A resumed run can belong to a different course than the currently selected one.
+      Object.assign(setup, {mode:16, level:nx.lv, target:S.target, native:S.native});
+      fillLangSelects();
+      try{ Sound.tap(); }catch(e){}
+      startNew();
+    });
     $("overRestart").prepend(b);
   }
 });
@@ -25356,6 +25440,10 @@ $("feed").addEventListener("click", e => {
   if(!b || !canOverride()) return;
   const u = undo; undo = null;
   Narrator.stop();
+  if(u.gym){
+    const {tgt, k, before} = u.gym, mine = profile.gym[tgt];
+    if(before) mine[k] = before; else delete mine[k];
+  }
   S = u.state;
   runTurn(u.answer, true);
 });
@@ -25378,6 +25466,7 @@ Object.assign(I18N.en, {
   backup:"Move progress to another device", backupNote:"Make a code on this device, then paste it on the other one and tap Load. The code holds your saved run, streak, XP and phrasebook.",
   exportBtn:"Make a backup code", copy:"Copy", importBtn:"Load this code", backupMade:"Code ready. Copy it and paste it on your other device.",
   copied:"Copied.", copyFail:"Could not copy automatically. The code is selected: copy it by hand.", importOk:"Progress loaded.", importBad:"That code did not work. Check you copied all of it.",
+  importStorage:"Could not save this backup. Check the available storage and try again.",
   b_day3:"Habit forming", b_day3_d:"Play 3 days in a row", b_words100:"Word hoarder", b_words100_d:"100 entries in your phrasebook",
   b_b2:"Upper intermediate", b_b2_d:"Reach level B2", b_echo10:"Good ears", b_echo10_d:"Win 10 listening rounds", b_match5:"Matchmaker", b_match5_d:"Clear 5 match rounds",
   daily:"Daily challenge", fixMistakes:"Fix my mistakes", stats:"Stats", next:"Next", seeResults:"See results", check:"Check",
@@ -25412,6 +25501,7 @@ Object.assign(I18N.es, {
   backup:"Pasar tu progreso a otro dispositivo", backupNote:"Crea un código en este dispositivo, pégalo en el otro y toca Cargar. El código guarda tu partida, racha, XP y libro de frases.",
   exportBtn:"Crear código de respaldo", copy:"Copiar", importBtn:"Cargar este código", backupMade:"Código listo. Cópialo y pégalo en tu otro dispositivo.",
   copied:"Copiado.", copyFail:"No se pudo copiar automáticamente. El código está seleccionado: cópialo a mano.", importOk:"Progreso cargado.", importBad:"Ese código no funcionó. Revisa que lo copiaste completo.",
+  importStorage:"No se pudo guardar la copia. Comprueba el espacio disponible e inténtalo de nuevo.",
   b_day3:"Creando el hábito", b_day3_d:"Juega 3 días seguidos", b_words100:"Coleccionista de palabras", b_words100_d:"100 entradas en tu libro de frases",
   b_b2:"Intermedio alto", b_b2_d:"Llega al nivel B2", b_echo10:"Buen oído", b_echo10_d:"Gana 10 rondas de escucha", b_match5:"Celestino", b_match5_d:"Completa 5 rondas de parejas",
   daily:"Reto diario", fixMistakes:"Corregir mis errores", stats:"Estadísticas", next:"Siguiente", seeResults:"Ver resultados", check:"Comprobar",
@@ -25582,6 +25672,8 @@ BADGES.push(
 
 /* ===================== Boot ===================== */
 if(window.__PGM_TEST) window.__pgm = {get Q(){ return Q; }, get S(){ return S; }, set S(v){ S = v; }, setup, expand, canon, first, blank, variantsOf, gradeLocal, numChallenge, enNum, esNum, COURSE, VOCAB, VLIST, VMAP, ISLANDS, NUMSYL, runTurn, startNew, sail, norm, canOverride, profile, exportCode, importCode, bankCount, LEVELS, bestVoice, esForm, enForm, CONJ, ESV, ENV, TRICKY, buildDaily, openDaily, openMistakes, STORIES, openStory, advanceStory, ensureQuests, questAdd, renderQuests, openQuiz, checkQ, nextQ, buildSchedule, reschedule, setNotify, questsForDay, updateNotifyBanner, webTick, sylHtml, cefrOrder, customCombos, applyPreset, curCfg, CPRESETS, tipsFor, TIP_ES, TIP_EN};
+// Keep defaults for fields missing from older backups, before this device's data is loaded.
+const profileDefaults = clone(profile);
 loadProfile();
 initMenu();
 (() => {

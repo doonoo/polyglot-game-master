@@ -1,9 +1,9 @@
 /* ===================== Grammar Gym (mode 10) =====================
-   Pick one or more grammar points (any level) and drill only those. Each round shows the
+   Pick a level or use Auto for a curated workout. Each round shows the
    lesson tip and plays one of the grammar-focused mini-games on that lesson's sentences;
    misses come back until they're right. At the end every point gets a mastery verdict.
    Results from Practice, Level Select, Survivor and Custom grammar rounds are recorded too,
-   so "My weak spots" can build a workout from the points you miss most.
+   so the next workout can focus on the points you miss most.
    Every course lists its grammar lessons (k:"g"); fr/pt/zh/ar get theirs from lang_<code>3.js. */
 MODES.push({id:10, name:"Grammar Gym", ico:"📐", color:"#F7A6C4", desc:"A grammar workout picked for you: weak spots, next points, a review."});
 if(typeof XL_MODES !== "undefined" && !XL_MODES.includes(10)) XL_MODES.push(10);
@@ -64,7 +64,11 @@ const gymFind = (target, key) => { const [lv, ...r] = key.split("|"), title = r.
 function gymRecord(target, lv, title, correct){
   const tgt = LANG_CODE[target]; if(!tgt || !title) return;
   const all = profile.gym || (profile.gym = {}), mine = all[tgt] || (all[tgt] = {});
-  const k = gymKey(lv, title), rec = mine[k] || (mine[k] = {r:0, w:0, h:""});
+  const k = gymKey(lv, title);
+  // An override replays this turn. Keep the previous history, including the oldest bit
+  // which would otherwise be lost when we append a miss to a full history.
+  if(!correct && undo) undo.gym = {tgt, k, before:mine[k] && {...mine[k]}};
+  const rec = mine[k] || (mine[k] = {r:0, w:0, h:""});
   if(correct) rec.r++; else rec.w++;
   rec.h = (rec.h + (correct ? "1" : "0")).slice(-GYM_HIST);
   rec.at = Date.now();
@@ -77,9 +81,10 @@ function gymMastery(rec){
   return acc >= 0.5 ? {ico:"🟡", id:"gShaky", acc} : {ico:"🔴", id:"gWork", acc};
 }
 /* weakest points first: most recent misses, then lowest accuracy */
-function gymWeak(target, n){
+function gymWeak(target, n, candidates){
   const m = (profile.gym || {})[LANG_CODE[target]] || {};
-  return Object.keys(m).filter(k => m[k].w > 0 && /0/.test(m[k].h) && gymFind(target, k)).map(k => {
+  const keys = candidates ? candidates.map(x => gymKey(x.lv, x.t)) : Object.keys(m).filter(k => gymFind(target, k));
+  return keys.filter(k => m[k] && m[k].w > 0 && /0/.test(m[k].h)).map(k => {
     const h = m[k].h, miss = [...h].filter(x => x === "0").length / h.length;
     return {k, score:miss + (h.slice(-3).includes("0") ? 0.5 : 0) + Math.min(m[k].w, 10) / 100};
   }).sort((a, b) => b.score - a.score).slice(0, n).map(x => x.k);
@@ -103,7 +108,9 @@ function gymPlan(target, pref){
   const at = x => { const r = gymRec(target, gymKey(lv, x.t)); return r && r.at || 0; };
   // a point counts as weak while it isn't solid or one of its last 3 results was a miss
   const recent = x => { const r = gymRec(target, gymKey(lv, x.t)); return !!r && r.h.slice(-3).includes("0"); };
-  const weak = gymWeak(target, 50).filter(k => k.startsWith(lv + "|")).map(k => gymFind(target, k)).filter(x => x && (open.includes(x) || recent(x)))[0];
+  // Rank only this level. Resolve back to L so the same point can't also take the review slot.
+  const weakKey = gymWeak(target, 1, L.filter(x => open.includes(x) || recent(x)))[0];
+  const weak = L.find(x => gymKey(lv, x.t) === weakKey);
   const review = solid.filter(x => x !== weak).sort((a, b) => at(a) - at(b))[0];
   const room = () => GYM_N - (review && open.length ? 1 : 0);
   add(weak, "gWhyWeak");
@@ -121,7 +128,7 @@ function gymSetSel(target, keys){ (profile.gymSel || (profile.gymSel = {}))[LANG
 freshState = wrap("freshState", "gym", freshState, orig => function(o){
   const st = orig(o);
   if(o.mode === 10){
-    const picks = gymPlan(o.target, gymPref(o.target)).picks;
+    const picks = gymPlan(o.target, o.gymLevel || gymPref(o.target)).picks;
     st.gym = {picks:picks.map(p => ({lv:p.lv, idx:p.idx, t:p.t})), rounds:profile.gymRounds || 15, per:{}, redo:[]};
     st.level = picks.length ? picks[0].lv : st.level;
     st.hp = st.maxHp = 99; st.clock = "off";
@@ -187,7 +194,7 @@ applyResult = wrap("applyResult", "gym", applyResult, orig => function(st, corre
   st.level = plan.lv;
   const same = x => x.lv === plan.lv && x.idx === plan.idx;
   if(!correct) g.redo = (g.redo || []).filter(x => !same(x)).concat([{lv:plan.lv, idx:plan.idx, t:plan.t}]).slice(-12);
-  else if(plan.redo) g.redo = (g.redo || []).filter(x => !same(x));
+  else g.redo = (g.redo || []).filter(x => !same(x));
   if(!tp){ gymRecord(st.target, plan.lv, plan.t, correct); saveProfile(); }
   if(st.status === "playing" && st.stats.answered >= g.rounds) st.status = "conquered";
 });
@@ -284,7 +291,7 @@ function renderGym(){
 $("gymBody").addEventListener("click", e => {
   const b = e.target.closest("button"); if(!b || b.disabled) return;
   try{ Sound.unlock(); Sound.tap(); }catch(err){}
-  if(b.dataset.glv !== undefined){ gymSetPref(setup.target, b.dataset.glv); renderGym(); return; }
+  if(b.dataset.glv !== undefined){ gymSetPref(setup.target, b.dataset.glv); renderGym(); goRender(); return; }
   if(b.dataset.gsand){
     const card = document.querySelector('#modesMore [data-mode="9"]') || document.querySelector('[data-mode="9"]'); if(!card) return;
     card.click();

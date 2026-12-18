@@ -122,6 +122,8 @@ const VAR = {};
     const pr = D.dlgProblems(bad);
     if(!pr.some(x => /mistake fr/.test(x)) || !pr.some(x => /line 2/.test(x))) fail("load check should flag a missing mistake and a broken turn order", pr.join("; "));
     if(!D.dlgProblems({id:"q", lv:"C1", t:{en:"x"}, lines:[]}).length) fail("load check should reject an empty scene");
+    bad.lines[bad.lines.length - 1] = null;
+    if(!D.dlgProblems(bad).some(x => /end on a reply/.test(x))) fail("load check should flag a missing last line");
   }
   for(const lv of LV) if(D.DLG.filter(s => s.lv === lv).length < 7) fail(lv, "should have 7 scenes (3.4)");
   if(D.DLG.filter(s => D.dlgYs(s).length === 4).length < 12) fail("the 3.4 scenes should have four replies");
@@ -213,7 +215,11 @@ const VAR = {};
           const right = g.opts.filter(o => P.gradeLocal(st, g, o, false).correct);
           if(right.length !== 1) fail(L, sc.id, ti, "gap options", JSON.stringify(g.opts), right);
           if(!/___/.test(g.target)) fail(L, sc.id, ti, "no gap", g.target);
-          const x = sc.lines[ys[ti]].x && sc.lines[ys[ti]].x[code];
+          for(const answer of [right[0], null]){
+            const judged = P.gradeLocal(st, g, answer, false);
+            if(judged.answer !== g.answerKey) fail(L, sc.id, ti, "gap feedback lost the full reply", judged.answer);
+            if((code === "zh" || code === "ar") && !w.__xl.XL_ROM[w.__xl.xlKey(judged.answer)]) fail(L, sc.id, ti, "no reading for gap reply");
+          }
           const tl = M.gen(st, {kind:"dlg", sid:sc.id, ti, dv:0.5}).challenge;
           if(tl.dvar !== "tiles" || Array.isArray(tl.opts)) fail(L, sc.id, ti, "tiles round", tl.dvar);
         }

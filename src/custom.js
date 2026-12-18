@@ -22,7 +22,7 @@ const ALL_CGAMES = () => [...new Set(CSRC.flatMap(srcGames))];
 const CDEF = () => ({sources:{g:true, t:true, f:true, verbs:true, tricky:true, numbers:true, vocab:true}, levels:["A1"], games:Object.fromEntries(ALL_CGAMES().map(g => [g, true])),
   hearts:0, rounds:0, timer:0, strict:false, hints:true, review:true,
   answer:"menu", typo:true, alts:true, lessons:true, tips:true, clock:"off", order:"shuffle", redo:0.35, len:"any"});
-profile.custom = null; profile.customPresets = [];
+profile.custom = null; profile.customPresets = []; profile.customBest = 0;
 const curCfg = () => { const d = CDEF(); const c = profile.custom || {}; return Object.assign(d, c, {sources:Object.assign(d.sources, c.sources || {}), games:Object.assign(d.games, c.games || {})}); };
 
 // the word list for a level (the new languages have their own, built from the course)

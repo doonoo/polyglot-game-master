@@ -1,21 +1,30 @@
 // Offline support: serve from cache, refresh the cache in the background.
-const CACHE = "pgm-v2", STATE = "pgm-state", STATE_URL = "./__reminders.json";
+const CACHE = "pgm-v3", STATE = "pgm-state", STATE_URL = "./__reminders.json";
 const FILES = ["./", "index.html", "manifest.webmanifest", "native-tts.js", "fonts/fonts.css",
   "fonts/bricolage-grotesque-latin-500-normal.woff2", "fonts/bricolage-grotesque-latin-700-normal.woff2", "fonts/bricolage-grotesque-latin-800-normal.woff2",
   "fonts/atkinson-hyperlegible-latin-400-normal.woff2", "fonts/atkinson-hyperlegible-latin-400-italic.woff2",
   "fonts/atkinson-hyperlegible-latin-700-normal.woff2", "fonts/atkinson-hyperlegible-latin-700-italic.woff2",
   "icons/icon-192.png", "icons/icon-512.png", "icons/maskable-512.png", "icons/apple-touch-icon.png"];
-self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES))); self.skipWaiting(); });
+const APP_FILES = new Set(FILES.map(path => new URL(path, self.registration.scope).href));
+self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting())); });
 self.addEventListener("activate", e => {
-  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE && k !== STATE).map(k => caches.delete(k)))).then(() => self.clients.claim()));
+  // CacheStorage is shared with other projects on the same GitHub Pages origin.
+  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => /^pgm-v\d+$/.test(k) && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim()));
 });
 self.addEventListener("fetch", e => {
-  if(e.request.method !== "GET" || new URL(e.request.url).origin !== location.origin) return;
-  e.respondWith(caches.open(CACHE).then(async c => {
-    const hit = await c.match(e.request, {ignoreSearch:true});
-    const net = fetch(e.request).then(r => { if(r && r.ok) c.put(e.request, r.clone()); return r; }).catch(() => hit);
-    return hit || net;
-  }));
+  if(e.request.method !== "GET" || e.request.headers.has("range")) return;
+  const url = new URL(e.request.url);
+  url.search = ""; url.hash = "";
+  if(!APP_FILES.has(url.href)) return;
+  const cache = caches.open(CACHE), fresh = fetch(e.request);
+  // Keep the worker alive until refresh finishes, even when the cached response wins.
+  // A tracking query on a shared link must refresh the same entry the offline game reads.
+  e.waitUntil(fresh.then(r => {
+    if(!r.ok || r.status === 206) return;
+    const copy = r.clone();
+    return cache.then(c => c.put(url.href, copy));
+  }).catch(() => {}));
+  e.respondWith(cache.then(c => c.match(url.href)).catch(() => null).then(hit => hit || fresh));
 });
 
 // Reminders: the page stores its notification schedule in the "pgm-state" cache.
@@ -36,7 +45,7 @@ self.addEventListener("periodicsync", e => { if(e.tag === "pgm-reminders") e.wai
 self.addEventListener("notificationclick", e => {
   e.notification.close();
   e.waitUntil(self.clients.matchAll({type:"window", includeUncontrolled:true}).then(cs => {
-    const c = cs.find(x => "focus" in x);
+    const c = cs.find(x => x.url.startsWith(self.registration.scope) && "focus" in x);
     return c ? c.focus() : self.clients.openWindow("./");
   }));
 });

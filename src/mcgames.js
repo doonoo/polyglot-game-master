@@ -105,12 +105,12 @@ genConj = wrap("genConj", "mcgames", genConj, orig => (w => function(){ return w
 gradeLocal = wrap("gradeLocal", "mcgames", gradeLocal, orig => function(st, ch, answer, force){
   const j = orig.apply(this, arguments);
   try{
-    if(!ch || !st || (ch.game !== "Right or Wrong" && ch.game !== "Spot the Mistake") || answer === null) return j;
+    if(!ch || !st || (ch.game !== "Right or Wrong" && ch.game !== "Spot the Mistake")) return j;
     const L = mcT(st), T = ch.acc[1];
     // the answer card shows the sentence with its mistake crossed out and the corrected version (feedback.js)
     const shown = ch.game === "Right or Wrong" ? ch.target : ch.answerKey, had = ch.game === "Spot the Mistake" || ch.answerKey === L.rwN;
     const fb = ch.game === "Spot the Mistake" ? (j.correct ? L.sOk : L.sBad) : j.correct ? (had ? L.rOkW : L.rOkR) : (had ? L.rBadW : L.rBadR);
-    return Object.assign({}, j, {feedback:fb, struggled:[], rw:{shown:String(shown || ""), fix:String(T || ""), had}});
+    return Object.assign({}, j, {feedback:answer === null ? (had ? L.rBadW : L.rBadR) : fb, struggled:[], rw:{shown:String(shown || ""), fix:String(T || ""), had}});
   }catch(e){ return j; }
 });
 if(window.__PGM_TEST) window.__mcg = {gamesFor:st => gamesFor(st), MCG};

@@ -165,7 +165,8 @@ function tpStart(){
     rounds:tpEndless(mode) ? Infinity : TPS.rounds, handoff:TPS.handoff, phase:"play", hist:[[], []], inTurn:false};
   $("startNote").textContent = "";
   for(const i of [1, 0]){
-    S = freshState({mode, target:cfg[i].target, native:cfg[i].native, level:cfg[i].level, islandId:i === 0 ? setup.island : ""});
+    S = freshState({mode, target:cfg[i].target, native:cfg[i].native, level:cfg[i].level, islandId:i === 0 ? setup.island : "",
+      gymLevel:mode === 10 && i === 1 ? cfg[i].level : ""});
     S.tp = i; TP.states[i] = S;
     if(i === 0) showGame();
     TP.inTurn = true; try{ runTurn(null); } finally { TP.inTurn = false; }

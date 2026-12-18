@@ -145,6 +145,8 @@ function boldDiff(best, answer, ch, strict){
   const have = new Set(nrm(answer || "", ch, strict).split(" "));
   return best.split(" ").map(w => { const k = nrm(w, ch, strict); return k && !k.split(" ").every(x => have.has(x)) ? "**" + w + "**" : w; }).join(" ").replace(/\*\* \*\*/g, " ");
 }
+// The missing word is accepted on its own, but feedback and pronunciation need the sentence.
+const isGapChallenge = ch => ch.game === "Cloze Combat" || ch.game === "Word Duel" || ch.game === "Gap Fill" || ch.dvar === "gap";
 function gradeLocal(st, ch, answer, force){
   const L = GMT[LANG_CODE[st.native]] || GMT.en;
   if(ch.k === "p"){
@@ -179,7 +181,7 @@ function gradeLocal(st, ch, answer, force){
     const hit = terms.some(tm => { const ws = nrm(tm.replace(/\/[a-záéíóúñ]+/gi, "").replace(/\.\.\.|…|\+/g, " "), ch, false).split(" ").filter(Boolean); return ws.length && ws.every(w => have.has(w)); });
     if(!hit) why = "";
   }
-  const isCloze = ch.game === "Cloze Combat" || ch.game === "Word Duel";
+  const isCloze = isGapChallenge(ch);
   const shown = isCloze ? ch.answerKey : best;
   let feedback;
   if(answer === null) feedback = `${L.idkFb} **${shown}**` + (why ? `\n${why}` : "");
@@ -712,7 +714,7 @@ function runTurn(answer, force){
   const xp0 = S.xp || 0;
   absorb(res, answer, rolls, prevPlan);
   if(j) recordAnswer(j.correct, (S.xp || 0) - xp0, !!force);
-  recordTurn(prev, j && Object.assign({gaveUp: answer === null}, j));
+  if(!TP.on) recordTurn(prev, j && Object.assign({gaveUp: answer === null, forced:!!force}, j));
   if(S.status === "playing"){
     if(res._k){ S.recentK = (S.recentK || []).concat(res._k).slice(-12); itMark(String(res._k).split("|").slice(1).join("|")); }
     if(res._seen) S.seenW = (res._reset ? [] : (S.seenW || [])).concat(res._seen).slice(-400);

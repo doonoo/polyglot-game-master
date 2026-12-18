@@ -13,19 +13,26 @@ function trackDay(correct, forced){
   const keys = Object.keys(profile.days).sort();
   while(keys.length > 60) delete profile.days[keys.shift()];
 }
-const mistakeKey = ch => ch.game + "|" + ch.target;
+// Some games reuse a prompt for many different answers (especially Spot the Mistake).
+// Keep the course in the key even when the player answers in their native language.
+const mistakeKey = (target, ch) => JSON.stringify([target, ch.game, ch.target, ch.answerKey, ch.game === "Meaning Check" ? ch.task : ""]);
+function clearMistake(target, ch){
+  const key = mistakeKey(target, ch);
+  profile.mistakes = profile.mistakes.filter(x => mistakeKey(x.target, x.ch) !== key);
+}
 function trackMistake(prevCh, j){
   if(!S || !prevCh || !j) return;
   const m = S.mode, mm = profile.modes[m] = profile.modes[m] || {a:0, c:0};
-  if(!j.gaveUp) mm.a++;
+  if(!j.gaveUp && !j.forced) mm.a++;
   if(j.correct) mm.c++;
   if(prevCh.k === "p") return;
-  const key = mistakeKey(prevCh);
-  profile.mistakes = profile.mistakes.filter(x => mistakeKey(x.ch) !== key);
+  clearMistake(S.target, prevCh);
   if(!j.correct){
-    const ch = {};
-    for(const f of ["game","task","target","acc","al","k","nn","answerKey","why","opts","wk","wm"]) if(prevCh[f] !== undefined && prevCh[f] !== null) ch[f] = prevCh[f];
-    ch.mode = m;
+    const ch = compactCh(prevCh, m);
+    if(m === 9 && S.custom){
+      const {strict, typo, alts} = S.custom;
+      ch.custom = {strict, typo, alts};
+    }
     profile.mistakes.push({ch, native:S.native, target:S.target, at:Date.now()});
     if(profile.mistakes.length > 150) profile.mistakes.shift();
   }
@@ -57,9 +64,7 @@ function buildDaily(){
       try{ res = generate(st, plan); }catch(e){}
       const ch = res && res.challenge;
       if(ch && ch.target && ch.k !== "p"){
-        const c = {mode:m};
-        for(const f of ["game","task","target","acc","al","k","nn","answerKey","why","opts","wk","wm"]) if(ch[f] !== undefined && ch[f] !== null) c[f] = ch[f];
-        out.push({ch:c, native, target});
+        out.push({ch:compactCh(ch, m), native, target});
       }
     }
   } finally { Math.random = orig; }
@@ -94,7 +99,7 @@ function openQuiz(kind, items, title, meta, intro){
 let QP = [];
 function renderQTiles(ch){
   const box = $("quizBuild");
-  const ti = ch.game === "Syntax Scramble" ? tileItems(ch) : null;
+  const ti = ch.game === "Syntax Scramble" && !ch.opts?.length ? tileItems(ch) : null;
   box.hidden = !ti; QP = [];
   if(!ti){ box.innerHTML = ""; return; }
   box.dataset.mode = ti.mode;
@@ -112,9 +117,12 @@ function renderQ(){
   $("quizGame").textContent = (GAME_ICO[ch.game] || "🎯") + " " + gname(ch.game);
   $("quizTask").innerHTML = md(String(ch.task || "").replace(/^👹[^!.]*[!.]\s*/, ""));
   $("quizTarget").textContent = ch.game === "Syntax Scramble" && ch.k === "w" ? ch.target.split(" ").join(" · ") : ch.target;
-  const opts = ch.game === "Word Duel" && Array.isArray(ch.opts) ? ch.opts : ch.game === "Odd One Out" ? ch.target.split("  ·  ") : null;
+  const opts = Array.isArray(ch.opts) && ch.opts.length ? ch.opts : ch.game === "Odd One Out" ? ch.target.split("  ·  ") : null;
   $("quizOpts").hidden = !opts;
-  $("quizOpts").innerHTML = opts ? opts.map(o => `<button class="tile" data-qo="${esc(o)}">${esc(o)}</button>`).join("") : "";
+  $("quizOpts").innerHTML = opts ? opts.map((o, i) => {
+    const meaning = ch.optm && ch.optm[i];
+    return `<button class="tile" dir="auto" data-qo="${esc(o)}"${meaning ? ` data-r="${esc(meaning)}"` : ""}>${esc(o)}</button>`;
+  }).join("") : "";
   $("quizKeys").hidden = !(ch.al === "es" && it.native !== "Spanish");
   $("quizHint").textContent = ch.hint ? "💡 " + ch.hint : ""; $("quizHint").hidden = !ch.hint;
   renderQTiles(ch);
@@ -123,16 +131,16 @@ function renderQ(){
   try{ $("quizAnswer").focus({preventScroll:true}); }catch(e){}
 }
 function checkQ(giveUp){
-  if(!Q || Q.done) return;
+  if(!Q || Q.done || Q.marks.length !== Q.i || $("quizCard").hidden) return;
   const it = Q.items[Q.i], ch = it.ch;
   const ans = giveUp ? null : $("quizAnswer").value.trim();
   if(!giveUp && !ans){ $("quizAnswer").focus(); return; }
   Sound.unlock();
-  const j = gradeLocal({native:it.native, mode: ch.mode === 8 ? 8 : 1}, ch, ans, false);
+  const j = gradeLocal({native:it.native, target:it.target, mode:ch.mode || 1, custom:ch.custom}, ch, ans, false);
   Q.marks.push(j.correct);
   recordAnswer(j.correct, j.correct ? 10 : 0, false);
   if(Q.kind === "mistakes" && j.correct){
-    profile.mistakes = profile.mistakes.filter(x => mistakeKey(x.ch) !== mistakeKey(ch));
+    clearMistake(it.target, ch);
     profile.fixed++; Q.fixed++;
     if(typeof questAdd === "function") questAdd("fix");
   }
@@ -141,11 +149,16 @@ function checkQ(giveUp){
   $("quizVerdict").className = "qverdict " + (j.correct ? "ok" : "bad");
   $("quizVerdict").textContent = (j.correct ? "✓ " : "✕ ") + j.headline;
   $("quizFb").innerHTML = md(j.feedback);
+  if(j.rw){
+    const box = document.createElement("div");
+    renderCorrection({...j, yours:ans, qal:ch.al || LANG_CODE[it.target], gaveUp:giveUp}, box);
+    $("quizFb").appendChild(box);
+  }
   $("quizNext").textContent = t(Q.i + 1 >= Q.items.length ? "seeResults" : "next");
   $("quizCard").hidden = true; $("quizFeedback").hidden = false;
 }
 function nextQ(){
-  if(!Q) return;
+  if(!Q || Q.done || Q.marks.length !== Q.i + 1) return;
   if(Q.i + 1 < Q.items.length){ Q.i++; renderQ(); return; }
   finishQ();
 }
@@ -210,7 +223,7 @@ function openMistakes(){
 $("quizSubmit").addEventListener("click", () => checkQ(false));
 $("quizSkip").addEventListener("click", () => checkQ(true));
 $("quizNext").addEventListener("click", nextQ);
-$("quizAnswer").addEventListener("keydown", e => { if(e.key === "Enter" && !e.shiftKey){ e.preventDefault(); checkQ(false); } });
+$("quizAnswer").addEventListener("keydown", e => { if(e.key === "Enter" && !e.shiftKey && !e.isComposing){ e.preventDefault(); checkQ(false); } });
 $("quizOpts").addEventListener("click", e => {
   const b = e.target.closest("[data-qo]"); if(!b) return;
   Sound.unlock(); Sound.tap();

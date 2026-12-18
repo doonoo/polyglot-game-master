@@ -66,7 +66,7 @@ generate = wrap("generate", "practice", generate, orig => function(st, plan){
   // (S.mode, not st.mode: Story Mode, Grammar Gym, Card Clash and Sandbox build their rounds on mode-2 copies)
   if(res && res.lesson && typeof S !== "undefined" && S && (S.mode === 1 || S.mode === 2) && st.mode === S.mode && !(plan && plan.boss)){
     // the words still go into the phrasebook, as they did when the card showed them
-    try{ if(typeof bankAdd === "function") for(const w of res.lesson.words || []) if(w && w.w) bankAdd(LANG_CODE[st.target], w.w, w.m); }catch(e){}
+    try{ if(!TP.on && typeof bankAdd === "function") for(const w of res.lesson.words || []) if(w && w.w) bankAdd(LANG_CODE[st.target], w.w, w.m); }catch(e){}
     res.lesson = Object.assign({}, res.lesson, {body:"", words:[]});
   }
   return res;
@@ -203,7 +203,12 @@ applyResult = wrap("applyResult", "practice", applyResult, orig => function(st, 
       const i = st.syllabus.findIndex(x => x.toLowerCase() === key);
       if(i >= 0 && !st.done[i]){
         st.done[i] = true;
-        if(typeof S !== "undefined" && st === S){ profile.mastered = (profile.mastered || 0) + 1; try{ saveProfile(); questAdd("master"); }catch(e){} }
+        if(st === S && !TP.on){
+          // A completed level replaces or resets this syllabus before recordAnswer runs.
+          if(st.done.every(Boolean)) paSync();
+          profile.mastered = (profile.mastered || 0) + 1;
+          saveProfile(); questAdd("master");
+        }
         const keep = JSON.stringify(st.stats), ev = st.event;
         orig(st, true, {kind:"none"});   // runs the level-complete check only
         st.stats = JSON.parse(keep); if(!st.event) st.event = ev;

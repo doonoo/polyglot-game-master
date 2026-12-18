@@ -5,7 +5,7 @@ const TL = () => LANG_CODE[setup.target] || "es";
 const NL = () => LANG_CODE[setup.native] || "en";
 function compactCh(ch, mode){
   const c = {mode};
-  for(const f of ["game","task","target","acc","al","k","nn","answerKey","why","opts","wk","wm","hint"]) if(ch[f] !== undefined && ch[f] !== null) c[f] = ch[f];
+  for(const f of ["game","task","target","acc","al","k","nn","answerKey","why","opts","optm","info","wk","wm","strict","double","parts","dvar"]) if(ch[f] !== undefined && ch[f] !== null) c[f] = ch[f];
   return c;
 }
 

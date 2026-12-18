@@ -84,6 +84,7 @@ A = rep(A, "</style>", """.pairs{display:grid;grid-template-columns:1fr 1fr;gap:
 .qgame{font-weight:800;font-family:"Bricolage Grotesque",sans-serif}
 .qprog{font-weight:700;color:var(--muted)}
 #quizAnswer{width:100%;min-height:70px;margin-top:10px}
+#quizOpts .tile{max-width:100%;overflow-wrap:anywhere;text-align:start}
 .qverdict{font-weight:800;font-size:1.25rem;margin:0 0 8px}
 .qverdict.ok{color:var(--green)} .qverdict.bad{color:var(--red)}
 .qscore{font-size:3rem;font-weight:800;text-align:center;font-family:"Bricolage Grotesque",sans-serif;margin:6px 0}
@@ -224,7 +225,7 @@ A = rep(A, '<!-- ============ GAME ============ -->', """<main id="book" class="
   </section>
   <section class="qcard" id="quizFeedback" hidden>
     <p class="qverdict" id="quizVerdict"></p>
-    <p id="quizFb"></p>
+    <div id="quizFb"></div>
     <div class="actions"><button class="primary" id="quizNext" data-i18n="next">Next</button></div>
   </section>
   <section class="qcard" id="quizDone" hidden>
@@ -294,7 +295,9 @@ E = rep(E, 'const v = voices.find(v => v.lang && v.lang.toLowerCase().startsWith
 E = rep(E, "  renderPanels();\n  if(fresh){", "  renderPanels();\n  renderExtras(fresh);\n  if(fresh){")
 E = rep(E, "if(Array.isArray(res.syllabus) && res.syllabus.length >= 10){\n      S.syllabus = res.syllabus.slice(0, 15).map(String);", "if(Array.isArray(res.syllabus) && res.syllabus.length >= 1){\n      S.syllabus = res.syllabus.slice(0, 40).map(String);")
 E = rep(E, '$("game").hidden = true; $("over").hidden = true; $("menu").hidden = false;', '$("game").hidden = true; $("over").hidden = true; $("book").hidden = true; $("quiz").hidden = true; $("statsPage").hidden = true; ["storiesPage","storyPage","notifyPage"].forEach(x => $(x).hidden = true); $("menu").hidden = false;')
-E = rep(E, "refreshContinue(); window.scrollTo(0,0);", "refreshContinue(); renderDaily(); window.scrollTo(0,0);")
+# Rebuild the progress-dependent panels too (unlocked stages, workout, mistake count).
+E = rep(E, "refreshContinue(); window.scrollTo(0,0);", "renderMenu(); refreshContinue(); window.scrollTo(0,0);")
+E = rep(E, "pastIslands:S.pastIslands});", "pastIslands:S.pastIslands, replayStage:S.sty && S.sty.key});")
 E = rep(E, 'yours: answer, gaveUp: answer === null};', 'yours: answer, gaveUp: answer === null, al: j.al || "", question: prevCh ? String(prevCh.target || "") : "", qgame: prevCh ? String(prevCh.game || "") : "", qal: prevCh ? String(prevCh.al || "") : "", mean: prevCh ? String(prevCh.mean || "") : "", rw: j.rw || null, alt: !!j.alt};')
 E = rep(E, 'L.push({text: j.answer, lang: tgt});', 'L.push({text: j.answer, lang: LANG_CODE[S.native] === j.al ? nat : tgt});')
 E = rep(E, '<button class="listen" data-say="judge">🔊 ${esc(t("listen"))}</button>` : ""}</div>`;',

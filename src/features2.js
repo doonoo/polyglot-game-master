@@ -115,9 +115,9 @@ function openBook(){
   renderBook(); window.scrollTo(0, 0);
 }
 function bookEntries(){
-  const lang = LANG_CODE[setup.target], q = norm($("bookSearch").value || "", "es", false);
+  const lang = LANG_CODE[setup.target], q = norm($("bookSearch").value || "", lang, false);
   return Object.values(profile.bank).filter(e => e.l === lang && (bookFilter !== "tricky" || e.x > 0) &&
-    (!q || norm(e.w + " " + e.m, "es", false).includes(q)))
+    (!q || norm(e.w + " " + e.m, lang, false).includes(q)))
     .sort((a, b) => bookFilter === "tricky" ? b.x - a.x : a.w.localeCompare(b.w, lang));
 }
 let bookShown = [];
@@ -139,7 +139,7 @@ $("bookChips").addEventListener("click", e => { const b = e.target.closest("[dat
 $("bookList").addEventListener("click", e => {
   const b = e.target.closest("[data-bw]"); if(!b) return;
   const en = bookShown[+b.dataset.bw]; if(!en) return;
-  const other = en.l === "es" ? "en" : "es";
+  const other = LANG_CODE[otherLang(setup.target)];
   Narrator.say([{text:en.w, lang:en.l}].concat(en.m ? [{text:en.m, lang:other}] : []));
 });
 
@@ -150,26 +150,75 @@ function exportCode(){
   let save = null, ui = null;
   try{ save = JSON.parse(localStorage.getItem(SAVE_KEY) || "null"); }catch(e){}
   try{ ui = JSON.parse(localStorage.getItem("pgm-ui") || "null"); }catch(e){}
-  if(!save && S) save = S;
+  if(S && !TP.on) save = S;   // the in-memory run can be newer if a storage write failed
   return "PGM1:" + b64e(JSON.stringify({s:save, p:profile, u:ui}));
 }
+const validBackupQuestion = ch => ch && typeof ch.game === "string" && typeof ch.target === "string" &&
+  Array.isArray(ch.acc) && ch.acc.length > 0 && ch.acc.every(a => typeof a === "string");
+function validBackupRun(s){
+  if(s === null) return true;   // a player can have progress without a current game
+  if(!s || s.v !== 2 || !LANGS.includes(s.target) || s.native !== otherLang(s.target) ||
+      !MODES.some(m => m.id === s.mode) || !["playing","gameover","conquered"].includes(s.status)) return false;
+  if(!s.stats || !Number.isFinite(s.stats.answered) || !Number.isFinite(s.stats.correct) ||
+      !Array.isArray(s.done) || !Array.isArray(s.srs) || !s.srs.every(x => x && typeof x.k === "string")) return false;
+  if(s.current && (!s.current.plan || !validBackupQuestion(s.current.challenge) || !Array.isArray(s.current.lesson?.words))) return false;
+  const extra = {9:"custom", 10:"gym", 11:"card", 12:"dlg", 16:"sty"}[s.mode];
+  if(extra && !s[extra]) return false;
+  if(s.mode === 10 && !(Array.isArray(s.gym.picks) && s.gym.picks.length)) return false;
+  if(s.mode === 16 && !(Array.isArray(s.sty.idxs) && s.sty.idxs.length)) return false;
+  return true;
+}
+function backupProfile(p){
+  if(!p || ![p.xp, p.answered, p.correct].every(n => Number.isFinite(n) && n >= 0)) return null;
+  const next = clone(profileDefaults);
+  for(const k of Object.keys(next)){
+    if(!Object.hasOwn(p, k)) continue;
+    if(typeof p[k] !== typeof next[k] || Array.isArray(p[k]) !== Array.isArray(next[k]) ||
+        (p[k] === null && next[k] !== null)) return null;
+    next[k] = p[k];
+  }
+  if(!Array.isArray(next.quests.list) || !next.quests.list.every(q => q && typeof q.id === "string")) return null;
+  if(!next.mistakes.every(it => it && validBackupQuestion(it.ch))) return null;
+  if(!Object.values(next.gym).every(course => course && typeof course === "object" &&
+      Object.values(course).every(r => r && typeof r.h === "string"))) return null;
+  return next;
+}
+// localStorage writes are atomic only per key. If a later write fails, restore the earlier
+// keys in reverse order and leave the running game alone.
+function storeBackup(entries){
+  const previous = [];
+  const write = (key, raw) => raw === null ? localStorage.removeItem(key) : localStorage.setItem(key, raw);
+  try{
+    for(const [key, value] of entries){
+      const old = localStorage.getItem(key);
+      write(key, value === null ? null : JSON.stringify(value));
+      previous.push([key, old]);
+    }
+    return true;
+  }catch(e){
+    for(const [key, old] of previous.reverse()) try{ write(key, old); }catch(err){}
+    return false;
+  }
+}
+let importError = "importBad";
 function importCode(code){
+  importError = "importBad";
   code = String(code || "").replace(/\s+/g, "");
   if(!code.startsWith("PGM1:")) return false;
   let d;
   try{ d = JSON.parse(b64d(code.slice(5))); }catch(e){ return false; }
-  if(!d || typeof d !== "object" || !d.p || typeof d.p !== "object") return false;
-  if(d.s && !(d.s.v === 2 && LANG_CODE[d.s.target] && LANG_CODE[d.s.native])) return false;
-  try{
-    localStorage.setItem(PROFILE_KEY, JSON.stringify(d.p));
-    if(d.s) localStorage.setItem(SAVE_KEY, JSON.stringify(d.s)); else localStorage.removeItem(SAVE_KEY);
-    if(d.u && I18N[d.u.code]) localStorage.setItem("pgm-ui", JSON.stringify(d.u));
-  }catch(e){}
-  for(const k in d.p) if(k in profile && typeof d.p[k] === typeof profile[k]) profile[k] = d.p[k];
-  rollDay();
-  S = d.s || null;
-  if(d.u && I18N[d.u.code]){ setup.native = d.u.name; setup.target = otherLang(d.u.name); setUiLang(d.u.code, d.u.name); }
-  refreshContinue(); renderDaily();
+  if(!d || !validBackupRun(d.s)) return false;
+  const next = backupProfile(d.p);
+  if(!next) return false;
+  const ui = d.u && UI_LANGS.find(l => l.code === d.u.code);
+  const entries = [[PROFILE_KEY, next], [SAVE_KEY, d.s]];
+  if(ui) entries.push(["pgm-ui", {code:ui.code, name:ui.name}]);
+  if(!storeBackup(entries)){ importError = "importStorage"; return false; }
+  Object.assign(profile, next);
+  rollDay(); undo = null;
+  S = d.s;
+  if(ui){ setup.native = ui.name; setup.target = otherLang(ui.name); setUiLang(ui.code, ui.name); }
+  else { renderMenu(); refreshContinue(); }
   return true;
 }
 $("exportBtn").addEventListener("click", () => {
@@ -186,7 +235,7 @@ $("copyBtn").addEventListener("click", () => {
 });
 $("importBtn").addEventListener("click", () => {
   const ok = importCode($("backupCode").value);
-  $("backupMsg").textContent = t(ok ? "importOk" : "importBad");
+  $("backupMsg").textContent = t(ok ? "importOk" : importError);
   if(ok){ Sound.unlock(); Sound.levelUp(); toast("💾 " + t("importOk"), "badge"); }
 });
 

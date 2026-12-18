@@ -49,7 +49,7 @@ function dlgProblems(sc){
       if(l.w === "y" && (!l.x || typeof l.x[c] !== "string" || !l.x[c].trim())) p.push("line " + i + " no mistake " + c);
     }
   });
-  if(sc.lines[sc.lines.length - 1].w !== "y") p.push("should end on a reply");
+  if(sc.lines[sc.lines.length - 1]?.w !== "y") p.push("should end on a reply");
   return p;
 }
 (() => {

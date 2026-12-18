@@ -212,14 +212,14 @@ genConj = wrap("genConj", "mcgames2", genConj, orig => function(st, plan, c){
 gradeLocal = wrap("gradeLocal", "mcgames2", gradeLocal, orig => function(st, ch, answer){
   const j = orig.apply(this, arguments);
   try{
-    if(!ch || !st || !ch.info || answer === null || (ch.game !== "Meaning Check" && ch.game !== "Who's Doing It?" && ch.game !== "Tense Detective")) return j;
+    if(!ch || !st || !ch.info || (ch.game !== "Meaning Check" && ch.game !== "Who's Doing It?" && ch.game !== "Tense Detective")) return j;
     const L = mg2T(st), I = ch.info;
     if(I.kind === "mean"){
       const rows = [[L.sent, I.shown], [L.means, I.fix]];
       if(!I.right) rows.push([L.notThat, I.prop, "del"]);
       return Object.assign({}, j, {feedback:j.correct ? (I.right ? L.okY : L.okN) : (I.right ? L.badY : L.badN), struggled:[], rw:{rows}});
     }
-    return Object.assign({}, j, {feedback:j.correct ? L.ok : L.bad, struggled:[], rw:{rows:I.rows}});
+    return Object.assign({}, j, {feedback:answer === null ? j.feedback : j.correct ? L.ok : L.bad, struggled:[], rw:{rows:I.rows}});
   }catch(e){ return j; }
 });
 renderExtras = wrap("renderExtras", "mcgames2", renderExtras, orig => function(){

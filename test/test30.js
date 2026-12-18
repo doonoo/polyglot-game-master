@@ -107,15 +107,17 @@ const click = sel => { const b = d.querySelector(sel); if(!b) return false; b.cl
     $("startBtn").click();
     for(let turn = 0; turn < turns + 10 && P.S.status === "playing"; turn++){ each(P.S.current.challenge, P.S.current.plan, turn); answer(turn % 3 !== 2); }
   };
-  // answer style
+  // Match, Odd One Out and Word Duel use their own tap controls in both styles.
+  // Counting them as failed conversions made the result depend on the random mix.
+  const switchable = ch => ch.k !== "p" && !ch.parts && !MCG.has(ch.game) && !["Odd One Out", "Word Duel"].includes(ch.game);
   let tapped = 0, typed = 0;
-  run({answer:"type"}, ch => { if(Array.isArray(ch.opts) && !MCG.has(ch.game) && ch.k !== "p" && ch.dvar !== "gap" && ch.game !== "Word Duel" && d.querySelector("#tiles.mc")) tapped++; });
+  run({answer:"type"}, ch => { if(switchable(ch) && Array.isArray(ch.opts) && d.querySelector("#tiles.mc")) tapped++; });
   if(tapped) fail("answer style type still showed options", tapped);
   tapped = 0; let tot = 0;
-  run({answer:"mc"}, ch => { if(ch.k === "p" || MCG.has(ch.game)) return; tot++; if(Array.isArray(ch.opts) && d.querySelector("#tiles.mc")) tapped++; });
-  if(tapped < tot * 0.6) fail("answer style mc: few option rounds", tapped, tot);
+  run({answer:"mc"}, ch => { if(!switchable(ch)) return; tot++; if(Array.isArray(ch.opts) && d.querySelector("#tiles.mc")) tapped++; });
+  if(!tot || tapped < tot * 0.6) fail("answer style mc: few option rounds", tapped, tot);
   tapped = 0; typed = 0;
-  run({answer:"mix"}, ch => { if(ch.k === "p" || MCG.has(ch.game)) return; if(Array.isArray(ch.opts) && d.querySelector("#tiles.mc")) tapped++; else typed++; }, 40);
+  run({answer:"mix"}, ch => { if(!switchable(ch)) return; if(Array.isArray(ch.opts) && d.querySelector("#tiles.mc")) tapped++; else typed++; }, 40);
   if(!tapped || !typed) fail("answer style mixed not mixed", tapped, typed);
   // course order: grammar lessons of A1 in order
   const order = [];

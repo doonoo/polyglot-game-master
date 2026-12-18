@@ -14,6 +14,10 @@ $("feed").addEventListener("click", e => {
   if(!b || !canOverride()) return;
   const u = undo; undo = null;
   Narrator.stop();
+  if(u.gym){
+    const {tgt, k, before} = u.gym, mine = profile.gym[tgt];
+    if(before) mine[k] = before; else delete mine[k];
+  }
   S = u.state;
   runTurn(u.answer, true);
 });
@@ -36,6 +40,7 @@ Object.assign(I18N.en, {
   backup:"Move progress to another device", backupNote:"Make a code on this device, then paste it on the other one and tap Load. The code holds your saved run, streak, XP and phrasebook.",
   exportBtn:"Make a backup code", copy:"Copy", importBtn:"Load this code", backupMade:"Code ready. Copy it and paste it on your other device.",
   copied:"Copied.", copyFail:"Could not copy automatically. The code is selected: copy it by hand.", importOk:"Progress loaded.", importBad:"That code did not work. Check you copied all of it.",
+  importStorage:"Could not save this backup. Check the available storage and try again.",
   b_day3:"Habit forming", b_day3_d:"Play 3 days in a row", b_words100:"Word hoarder", b_words100_d:"100 entries in your phrasebook",
   b_b2:"Upper intermediate", b_b2_d:"Reach level B2", b_echo10:"Good ears", b_echo10_d:"Win 10 listening rounds", b_match5:"Matchmaker", b_match5_d:"Clear 5 match rounds",
   daily:"Daily challenge", fixMistakes:"Fix my mistakes", stats:"Stats", next:"Next", seeResults:"See results", check:"Check",
@@ -70,6 +75,7 @@ Object.assign(I18N.es, {
   backup:"Pasar tu progreso a otro dispositivo", backupNote:"Crea un código en este dispositivo, pégalo en el otro y toca Cargar. El código guarda tu partida, racha, XP y libro de frases.",
   exportBtn:"Crear código de respaldo", copy:"Copiar", importBtn:"Cargar este código", backupMade:"Código listo. Cópialo y pégalo en tu otro dispositivo.",
   copied:"Copiado.", copyFail:"No se pudo copiar automáticamente. El código está seleccionado: cópialo a mano.", importOk:"Progreso cargado.", importBad:"Ese código no funcionó. Revisa que lo copiaste completo.",
+  importStorage:"No se pudo guardar la copia. Comprueba el espacio disponible e inténtalo de nuevo.",
   b_day3:"Creando el hábito", b_day3_d:"Juega 3 días seguidos", b_words100:"Coleccionista de palabras", b_words100_d:"100 entradas en tu libro de frases",
   b_b2:"Intermedio alto", b_b2_d:"Llega al nivel B2", b_echo10:"Buen oído", b_echo10_d:"Gana 10 rondas de escucha", b_match5:"Celestino", b_match5_d:"Completa 5 rondas de parejas",
   daily:"Reto diario", fixMistakes:"Corregir mis errores", stats:"Estadísticas", next:"Siguiente", seeResults:"Ver resultados", check:"Comprobar",
@@ -240,6 +246,8 @@ BADGES.push(
 
 /* ===================== Boot ===================== */
 if(window.__PGM_TEST) window.__pgm = {get Q(){ return Q; }, get S(){ return S; }, set S(v){ S = v; }, setup, expand, canon, first, blank, variantsOf, gradeLocal, numChallenge, enNum, esNum, COURSE, VOCAB, VLIST, VMAP, ISLANDS, NUMSYL, runTurn, startNew, sail, norm, canOverride, profile, exportCode, importCode, bankCount, LEVELS, bestVoice, esForm, enForm, CONJ, ESV, ENV, TRICKY, buildDaily, openDaily, openMistakes, STORIES, openStory, advanceStory, ensureQuests, questAdd, renderQuests, openQuiz, checkQ, nextQ, buildSchedule, reschedule, setNotify, questsForDay, updateNotifyBanner, webTick, sylHtml, cefrOrder, customCombos, applyPreset, curCfg, CPRESETS, tipsFor, TIP_ES, TIP_EN};
+// Keep defaults for fields missing from older backups, before this device's data is loaded.
+const profileDefaults = clone(profile);
 loadProfile();
 initMenu();
 (() => {

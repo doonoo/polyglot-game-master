@@ -145,7 +145,7 @@ function goRender(){
   const playing = S && S.status === "playing";
   const fresh = !playing && !profile.answered;
   $("goLabel").textContent = playing ? t("go_cont") : fresh ? t("go_first") : t("go_start");
-  const lv = m => m === 3 ? "A1" : setup.level;
+  const lv = m => m === 3 ? "A1" : m === 10 ? gymPlan(setup.target, gymPref(setup.target)).lv : setup.level;
   $("goInfo").textContent = playing
     ? `${modeName(S.mode)} · ${langLabel(S.target)} · ${S.mode === 6 ? (S.island || t("newIsland")) : S.level}`
     : `${modeName(setup.mode === 2 ? 1 : setup.mode)} · ${langLabel(setup.target)} · ${lv(setup.mode)}`;

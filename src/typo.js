@@ -86,10 +86,9 @@ gradeLocal = wrap("gradeLocal", "typo", gradeLocal, orig => function(st, ch, ans
     const v = typoMatch(st, ch, answer);
     if(!v) return j;
     const L = GMT[LANG_CODE[st.native]] || GMT.en;
-    const isCloze = ch.game === "Cloze Combat" || ch.game === "Word Duel";
     const best = ch.k === "s" ? tidy(v) : v;
     return Object.assign({}, j, {correct:true, typo:true, headline:pick(L.ok), feedback:`${L.typo} ${boldDiff(best, answer, ch, false)}`,
-      answer:isCloze ? ch.answerKey : best, struggled:[]});
+      answer:isGapChallenge(ch) ? ch.answerKey : best, struggled:[]});
   }catch(e){ return j; }
 });
 if(window.__PGM_TEST) window.__typo = {typoMatch, typoLex};
