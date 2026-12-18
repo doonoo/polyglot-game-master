@@ -126,10 +126,11 @@ function renderBook(){
   $("bookInfo").textContent = t("bookInfo", {n:all.length, lang:langLabel(setup.target)});
   $("bookChips").innerHTML = ["all", "tricky"].map(f => `<button class="chip ${bookFilter === f ? "on" : ""}" data-bf="${f}">${esc(t(f === "all" ? "bookAll" : "bookTricky"))}</button>`).join("");
   const list = bookEntries();
+  PhraseReview.update(list);
   bookShown = list.slice(0, 300);
   $("bookList").innerHTML = !all.length ? `<p class="empty">${esc(t("bookEmpty"))}</p>` :
     !list.length ? `<p class="empty">${esc(t("bookNone"))}</p>` :
-    bookShown.map((e, i) => `<button class="word bw" data-bw="${i}">${Narrator.available() ? `<span class="say" aria-hidden="true">🔊</span>` : ""}<b>${esc(e.w)}</b><span>${esc(e.m)}</span>${e.x ? `<em class="miss">⚠️ ${e.x}</em>` : ""}</button>`).join("") +
+    bookShown.map((e, i) => `<button class="word bw" data-bw="${i}">${Narrator.available() ? `<span class="say" aria-hidden="true">🔊</span>` : ""}<b dir="auto">${esc(e.w)}</b>${e.reading ? `<small dir="ltr">${esc(e.reading)}</small>` : ""}<span dir="auto">${esc(e.m)}</span>${e.x ? `<em class="miss">⚠️ ${e.x}</em>` : ""}</button>`).join("") +
     (list.length > bookShown.length ? `<p class="note">${esc(t("bookMore", {n:bookShown.length, d:list.length}))}</p>` : "");
 }
 $("bookBtn").addEventListener("click", openBook);
@@ -178,6 +179,7 @@ function backupProfile(p){
     next[k] = p[k];
   }
   if(!Array.isArray(next.quests.list) || !next.quests.list.every(q => q && typeof q.id === "string")) return null;
+  if(!Object.values(next.bank).every(e => e && typeof e.w === "string" && typeof e.m === "string" && typeof e.l === "string")) return null;
   if(!next.mistakes.every(it => it && validBackupQuestion(it.ch))) return null;
   if(!Object.values(next.gym).every(course => course && typeof course === "object" &&
       Object.values(course).every(r => r && typeof r.h === "string"))) return null;

@@ -128,7 +128,7 @@ showOver = wrap("showOver", "firstrun", showOver, orig => function(){
 });
 function frMaybe(){
   if(window.__PGM_TEST && !window.__FIRSTRUN_FORCE) return;
-  if(!$("menu") || $("menu").hidden || !frIsNew()) return;
+  if(!$("menu") || $("menu").hidden || $("practiceRoom").hasAttribute("open") || !frIsNew()) return;
   frOpen();
 }
 setTimeout(frMaybe, window.__PGM_TEST ? 0 : 700);

@@ -307,6 +307,7 @@ showOver = wrap("showOver", "dialog", showOver, orig => function(){
 })();
 renderMenu = wrap("renderMenu", "dialog", renderMenu, orig => function(){
   orig();
+  $("msDialogues").hidden = setup.mode !== 12;
   let how = $("dlgHow");
   if(setup.mode === 12){
     if($("clockGroup")) $("clockGroup").hidden = true;

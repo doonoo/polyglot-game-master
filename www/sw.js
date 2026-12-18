@@ -1,5 +1,5 @@
 // Offline support: serve from cache, refresh the cache in the background.
-const CACHE = "pgm-v3", STATE = "pgm-state", STATE_URL = "./__reminders.json";
+const CACHE = "pgm-v4", STATE = "pgm-state", STATE_URL = "./__reminders.json";
 const FILES = ["./", "index.html", "manifest.webmanifest", "native-tts.js", "fonts/fonts.css",
   "fonts/bricolage-grotesque-latin-500-normal.woff2", "fonts/bricolage-grotesque-latin-700-normal.woff2", "fonts/bricolage-grotesque-latin-800-normal.woff2",
   "fonts/atkinson-hyperlegible-latin-400-normal.woff2", "fonts/atkinson-hyperlegible-latin-400-italic.woff2",

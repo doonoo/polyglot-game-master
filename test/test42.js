@@ -14,7 +14,7 @@ const game = {
 };
 const caches = {
   open:async () => game,
-  keys:async () => ["exam-v1", "pgm-v1", "pgm-v2", "pgm-v3", "pgm-state", "other-app"],
+  keys:async () => ["exam-v1", "pgm-v1", "pgm-v2", "pgm-v3", "pgm-v4", "pgm-state", "other-app"],
   delete:async k => removed.push(k)
 };
 const self = {
@@ -40,7 +40,7 @@ function dispatch(type, extra = {}){
   await dispatch("install").done;
   await dispatch("activate").done;
   assert.ok(claimed);
-  assert.deepEqual(removed.sort(), ["pgm-v1", "pgm-v2"]);
+  assert.deepEqual(removed.sort(), ["pgm-v1", "pgm-v2", "pgm-v3"]);
   await dispatch("notificationclick", {notification:{close(){}}}).done;
   assert.equal(focused, scope + "index.html");
   const request = new Request(scope + "?source=share");

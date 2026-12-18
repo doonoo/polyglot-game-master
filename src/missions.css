@@ -1,0 +1,57 @@
+/* Missions and Phrasebook recall use the same practice sheet. */
+#msOpen{grid-column:1/-1;background:var(--violet-soft);border-color:var(--violet)}
+#reviewBtn{display:block;width:100%;margin:12px 0;background:var(--violet-soft)}
+#bookList .bw{overflow-wrap:anywhere;min-width:0}
+body.msActive{overflow:hidden}
+#practiceRoom{
+  position:fixed;inset:0;z-index:100;margin:auto;border:1px solid var(--line);
+  border-radius:22px;background:var(--card);color:var(--ink);box-shadow:var(--shadow);
+  width:min(580px,calc(100% - 24px));max-width:100%;max-height:90vh;max-height:90dvh;
+  overflow:auto;overscroll-behavior:contain;padding:clamp(14px,4vw,24px);overflow-wrap:anywhere;
+  line-height:1.4;text-align:left;
+}
+#practiceRoom::backdrop{background:rgba(13,10,39,.65)}
+#practiceRoom h2{margin:2px 0 0;font-size:1.4rem;line-height:1.18;outline:0}
+#practiceRoom p{margin:14px 0}
+#practiceRoom small{display:block;color:var(--muted);font-size:.89rem;line-height:1.35;font-weight:500}
+#practiceRoom button{min-height:44px;white-space:normal}
+#practiceRoom button:focus-visible,#msCourse:focus-visible{outline:3px solid var(--violet);outline-offset:2px}
+#practiceRoom .primary{background:var(--violet-deep);font-size:1.02rem;box-shadow:none}
+.msTop,.msBar,.msActions,.msBubble,.msOption,.msCard{display:flex;gap:10px;align-items:center}
+.msTop,.msBar,.msBubble{justify-content:space-between}
+.msTop{align-items:flex-start;margin-bottom:16px}
+.msBar,.msActions{flex-wrap:wrap}
+.msBar{margin:8px 0;gap:4px}
+.msBar label{font-weight:700}
+#msCourse{width:auto;max-width:100%;padding:9px 12px;background:var(--field);color:inherit;border:1px solid var(--line);border-radius:12px;font:inherit}
+.msGrid,.msChoices,.msStack{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
+.msGrid{grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr))}
+.msCard,.msOption{font-size:1rem;text-align:left;line-height:1.35;padding:12px;min-width:0}
+.msCard:hover,.msOption:not(:disabled):hover{border-color:var(--violet);background:var(--violet-soft)}
+.msCard b{display:block;padding:3px 0}
+.msIcon{font-size:1.65rem}
+.msCard em{font-style:normal;font-size:.85rem;color:var(--violet)}
+.msTrack{display:flex;gap:6px}
+.msTrack i{flex:1;height:5px;border-radius:8px;background:var(--line)}
+.msTrack i.on{background:var(--violet)}
+.msBubble,.msReview{padding:14px;background:var(--violet-soft);border-radius:16px 16px 16px 3px}
+.msBubble>div,.msOption>span{min-width:0}
+.msText{font-weight:700;font-size:1.06rem;display:block;text-align:start}
+.msText[lang="ar"]{font-size:1.2rem;line-height:1.65}
+#practiceRoom .msText+small,#practiceRoom .msBubble small,#practiceRoom .msFeedback small{margin-top:5px}
+#practiceRoom .msGloss{color:var(--ink)}
+.msLink{background:transparent;font-size:.93rem;color:var(--violet);font-weight:700;padding:6px 2px;border:0}
+.msLink:hover{text-decoration:underline}
+.msNum{flex:none;width:26px;text-align:center;background:var(--violet-soft);color:var(--ink);border-radius:8px;line-height:26px}
+.msOption:disabled{opacity:.65;background:var(--red-soft);cursor:default}
+.msClose,.msAudio{min-width:44px;flex:none;padding:8px}
+.msFeedback{margin:12px 0;padding:14px;border-radius:14px;background:var(--green-soft)}
+.msMiss{background:var(--gold-soft)}
+#practiceRoom .msMiss small{margin-bottom:6px;color:var(--ink)}
+.msActions,.msStack{margin:14px 0}
+.msActions button{flex:1 1 135px}
+.msFoot{margin-top:12px;border-top:1px solid var(--line);text-align:center}
+.msReview{padding:20px 12px;margin:14px 0;border-radius:16px;text-align:center}
+.msReview .msText{text-align:center;margin:15px 0 5px;font-size:1.45rem}
+.msReview .msAudio{margin-top:10px}
+.msAnswer{border-top:1px solid var(--line);margin-top:14px;padding-top:12px;font-size:1.15rem}
