@@ -222,12 +222,10 @@ const EnglishPractice = (() => {
   const codes = Object.keys(copy);
   const entry = () => '<div class="epLaunch">' + codes.map(c =>
     `<button type="button" class="chip" data-english="${c}" lang="${c}" dir="auto">${copy[c].title}</button>`).join("") + '</div>';
-  $("uiStatus").after(document.createRange().createContextualFragment(entry()));
   $("nativeSel").addEventListener("change", e=>{
     const val = e.target.value;
     if(!val.startsWith("english:")) return;
     e.stopImmediatePropagation();
-    e.target.value = setup.native;
     open(val.slice(8));
   }, true);
   const dialog = document.createElement("dialog");
@@ -266,6 +264,8 @@ const EnglishPractice = (() => {
       if(dialog.showModal) dialog.showModal(); else dialog.setAttribute("open","");
       document.body.classList.add("epActive");
     }
+    $("targetSel").value="English";
+    $("nativeSel").value="english:"+c;
     code=c; lang=copy[c]; dialog.lang=c; dialog.dir=c==="ar"?"rtl":"ltr";
     const book = profile.englishPractice ||= {};
     if(!book[c] || typeof book[c].answers !== "object" || !book[c].answers) book[c]={lv:"A1", answers:{}};
@@ -277,9 +277,10 @@ const EnglishPractice = (() => {
     Narrator.stop();
     if(dialog.close) dialog.close(); else dialog.removeAttribute("open");
     document.body.classList.remove("epActive");
+    fillLangSelects();
     renderMenu();
     if(previous && previous.isConnected && previous !== document.body && previous.getClientRects().length) previous.focus();
-    else document.querySelector('#menu [data-english="'+code+'"]').focus();
+    else $("nativeSel").focus();
   }
   const missed = () => units(code,lv).flatMap(l=>l.rows).filter(r=>state.answers[r.key]===false);
   function browse(){
@@ -331,8 +332,10 @@ const EnglishPractice = (() => {
     const fresh=state.answers[r.key]!==true;
     state.answers[r.key]=ok;
     recordAnswer(ok,ok && fresh?5:0,false);
+    const tip = !ok && mode !== "listen" ? tipsFor(r.en, value, "en", [], null, code)[0] : "";
     paint((ok?"✓ "+lang.yes:"↺ "+lang.no),`<div class="epQuestion">${esc(r.local)}<br>${enText(r.en)}</div>
       ${!ok && value?`<p>✗ <bdi>${esc(value)}</bdi></p>`:""}
+      ${tip ? `<p class="epTip">💡 ${esc(tip)}</p>` : ""}
       <div class="epLine">${audio(at)}${btn("next",lang.next,"primary")}</div>`);
   }
   function next(){

@@ -222,17 +222,17 @@ for(const list of [TIP_ES, TIP_EN]) for(const r of list){
 // broad fallbacks go last so specific rules win ties
 for(const list of [TIP_ES, TIP_EN]) list.sort((a, b) => (a.id === "pres") - (b.id === "pres"));
 
-function tipsFor(answer, yours, al, segs, skip){
+function tipsFor(answer, yours, al, segs, skip, practiceLocale){
   // a tip explains the language being learned: none when the answer is in the player's own language
   // (Reverse Mine / Meaning Match, and every English answer in the fr/pt/zh/ar courses)
-  if(typeof S !== "undefined" && S && S.native && S.target && LANG_CODE[S.native] === al && LANG_CODE[S.target] !== al) return [];
+  if(!practiceLocale && typeof S !== "undefined" && S && S.native && S.target && LANG_CODE[S.native] === al && LANG_CODE[S.target] !== al) return [];
   const rules = al === "es" ? TIP_ES : al === "en" ? TIP_EN : null;
   if(!rules || !answer) return [];
   const low = s => String(s || "").toLowerCase().replace(/[“”"]/g, "");
   const A = low(answer), Y = low(yours);
   const wrong = new Set();
   for(const s of segs || []){ for(const w of (s.b || []).concat(s.y || [])) wrong.add(fbKey(w)); if(s.acc) wrong.add(fbKey(s.acc)); }
-  const ui = UI && UI.code === "es" ? "es" : "en";
+  const ui = practiceLocale || UI.code;
   const out = [];
   for(const r of rules){
     if(skip && skip.has(r.id)) continue;
@@ -250,6 +250,6 @@ function tipsFor(answer, yours, al, segs, skip){
   const pickN = best.length ? best.slice(0, 2) : out.slice(0, 1);
   // avoid near-duplicates (e.g. estar + progressive)
   const seen = new Set(), res = [];
-  for(const x of pickN){ if(x.r.id === "estar" && seen.has("prog")) continue; seen.add(x.r.id); res.push(x.r[ui] || x.r.en); }
+  for(const x of pickN){ if(x.r.id === "estar" && seen.has("prog")) continue; seen.add(x.r.id); res.push(x.r[ui] || uiNote(x.r.en, ui)); }
   return res;
 }

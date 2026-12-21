@@ -148,7 +148,7 @@ function checkQ(giveUp){
   if(j.correct){ Sound.correct(); confetti(40); } else Sound.wrong();
   $("quizVerdict").className = "qverdict " + (j.correct ? "ok" : "bad");
   $("quizVerdict").textContent = (j.correct ? "✓ " : "✕ ") + j.headline;
-  $("quizFb").innerHTML = md(j.feedback);
+  $("quizFb").innerHTML = md(uiFeedback(j.feedback));
   if(j.rw){
     const box = document.createElement("div");
     renderCorrection({...j, yours:ans, qal:ch.al || LANG_CODE[it.target], gaveUp:giveUp}, box);

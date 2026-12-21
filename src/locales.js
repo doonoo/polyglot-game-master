@@ -3,6 +3,26 @@
 const uiPack = () => UI_PACKS[UI.code];
 const uiTense = name => uiPack()?.tenses[name] || name;
 const uiSpeech = fallback => uiPack() ? UI.code : fallback;
+// Keep course data and saved games in their original language. Only localize
+// authored rules, never learner input, answer patterns or individual words.
+function uiNote(source, code = UI.code){
+  if(!source || !UI_PACKS[code]) return source;
+  return UI_NOTES[source]?.[code] || source;
+}
+function uiFeedback(text){
+  return text && uiPack() ? text.split("\n").map(line => uiNote(line)).join("\n") : text;
+}
+function uiLesson(body){
+  if(!body) return body;
+  // A resumed conjugation review may have a prefix in a previous UI language.
+  const gm = uiTables[0];
+  for(const prefix of [gm.en.cRev, gm.es.cRev, ...Object.values(UI_PACKS).map(p => p.strings["gm.cRev"])]){
+    if(prefix && body.startsWith(prefix + " ")){
+      return (uiPack() ? GMT.en.cRev : GMT[LANG_CODE[S.native]]?.cRev || prefix) + " " + uiNote(body.slice(prefix.length + 1));
+    }
+  }
+  return uiNote(body);
+}
 function uiLabel(s){
   const map = uiPack()?.labels;
   if(!map || typeof s !== "string") return s;
@@ -57,4 +77,4 @@ function localizeScenes(){
   }
 }
 localizeScenes();
-if(window.__PGM_TEST) window.__uiTest={I18N,UI_PACKS,MODES,GMT,MCT,MG2T,LN,DLG,MISSIONS,uiLabel};
+if(window.__PGM_TEST) window.__uiTest={uiNote,uiFeedback,uiLesson,lessonLines,tipsFor,COURSE,TRICKY,CONJ,NTIP,XNT,TIP_ES,TIP_EN,I18N,UI_PACKS,MODES,GMT,MCT,MG2T,LN,DLG,MISSIONS,uiLabel};

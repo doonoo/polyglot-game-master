@@ -32,6 +32,59 @@ const switchUI = code => {
   assert.equal(d.documentElement.lang,code);
   assert.equal(d.documentElement.dir,code==="ar"?"rtl":"ltr");
 };
+// Verify the built page against every authored rule, including rules supplied
+// by the extra language packs. Check note rendering without altering the pair.
+const notes=JSON.parse(fs.readFileSync(path.join(__dirname,"../src/ui/notes.json"),"utf8"));
+const sources=new Set([...U.TIP_ES,...U.TIP_EN].map(r=>r.en));
+for(const table of [U.COURSE,U.TRICKY,U.CONJ,U.NTIP,U.XNT]){
+  for(const group of Object.values(table)){
+    for(const row of Object.values(group).flat()){
+      const s=typeof row==="string" ? row : row.b;
+      if(typeof s==="string" && s.trim()) sources.add(s);
+    }
+  }
+}
+const pairs={es:"Spanish",en:"English",ar:"Arabic",zh:"Mandarin Chinese",fr:"French",pt:"Portuguese"};
+const hello=U.COURSE.es.A1[0].b;
+const review=U.GMT.en.cRev+" "+U.CONJ.es.A1[0].b;
+for(const c of ["ar","zh","pt","fr"]){
+  switchUI(c);
+  for(const s of sources){
+    const result=U.uiNote(s);
+    assert.ok(notes[s]?.[c],c+" missing teaching note "+s);
+    assert.equal(result,notes[s][c]);
+    assert.doesNotMatch(result,/ZQ\d+Z|\{\w+\}|undefined|\*{3}/);
+  }
+  assert.equal(U.uiNote("Learner input"),"Learner input");
+  assert.equal(U.uiFeedback("answer\n"+hello),"answer\n"+notes[hello][c]);
+  assert.equal(U.uiLesson(review),U.GMT.en.cRev+" "+notes[U.CONJ.es.A1[0].b][c]);
+  assert.ok(U.tipsFor("Estoy comiendo.", "", "es", [], new Set(),c)[0].includes("Estoy comiendo"));
+  for(const [code,target] of Object.entries(pairs)){
+    P.setup.target=target;P.setup.native=code==="en"?"Spanish":"English";
+    w.__study.studyOpen("notes");
+    for(const [level,lessons] of Object.entries(U.COURSE[code])){
+      d.querySelector('[data-gnlv="'+level+'"]').click();
+      const rows=Array.from(d.querySelectorAll("#stBody .gnl p"));
+      const expected=lessons.filter(l=>l.b);
+      assert.equal(rows.length,expected.length);
+      rows.forEach((p,i)=>assert.equal(p.textContent.replace(/\s+/g,""),notes[expected[i].b][c].replace(/[\s*]/g,"")));
+    }
+    w.__study.studyClose();
+  }
+}
+P.setup.target="Spanish";P.setup.native="English";
+switchUI("fr");
+w.__study.studyOpen("notes");
+const query=$("gnSearch");
+query.value="Vous pouvez dire";
+query.dispatchEvent(new w.Event("input",{bubbles:true}));
+assert.ok($("stBody").querySelector(".gnl p")?.textContent.includes("Hola"));
+w.__study.studyClose();
+switchUI("en");
+assert.equal(U.uiNote(hello),hello);
+assert.ok(U.tipsFor("She works.", "", "en", [], null, "zh")[0].includes("he/she/it"));
+console.log("Localized teaching notes OK",sources.size*4);
+
 let count=0;
 for(const c of ["ar","zh","pt","fr"]){
   const dict=U.I18N[c];
