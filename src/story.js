@@ -178,7 +178,7 @@ showOver = wrap("showOver", "story", showOver, orig => function(){
   $("overTitle").textContent = won ? t("sy_winT") : t("sy_loseT");
   $("overTitle").classList.toggle("win", won);
   $("overEmoji").textContent = won ? "🗺️" : "💀";
-  $("overText").innerHTML = `<b>${esc(t("sy_stage", {n:s.n}))}</b> · ${esc(t("sy_over", {t:s.t, r:s.right, a:s.asked}))}` +
+  $("overText").innerHTML = `<b>${esc(t("sy_stage", {n:s.n}))}</b> · ${esc(t("sy_over", {t:uiLabel(s.t), r:s.right, a:s.asked}))}` +
     (won ? `<br><span class="sy-stars" aria-label="${s.stars || 1} / 3">${"⭐".repeat(s.stars || 1)}${"☆".repeat(3 - (s.stars || 1))}</span>` : "");
   $("overIsland").hidden = true;
   $("overRestart").hidden = false;
@@ -186,7 +186,7 @@ showOver = wrap("showOver", "story", showOver, orig => function(){
   if(nx){
     const b = document.createElement("button");
     b.className = "primary"; b.id = "syNextBtn"; b.style.marginTop = "8px"; b.style.width = "100%";
-    b.textContent = nx.newLv ? t("sy_lvDone", {lv:s.lv, n:nx.lv}) : t("sy_nextBtn", {t:nx.sg.t});
+    b.textContent = nx.newLv ? t("sy_lvDone", {lv:s.lv, n:nx.lv}) : t("sy_nextBtn", {t:uiLabel(nx.sg.t)});
     b.addEventListener("click", () => {
       syPick = nx.sg.key; syUnitView = -1;
       // A resumed run can belong to a different course than the currently selected one.
@@ -256,7 +256,7 @@ function syMenu(){
     const sub = s.kind === "u" ? t("sy_reviewSub") : t("pa_strand_" + s.k);
     const st = !s.open ? t("sy_locked") : s.done ? t("sy_done") : s.cur ? t("sy_next") : "";
     html += `<button type="button" class="sy-st ${cls}" data-syk="${esc(s.key)}" aria-pressed="${s === pick}" ${s.open ? "" : "disabled"}>` +
-      `<span class="sy-i" aria-hidden="true">${ico}</span><span class="sy-t"><b>${esc(s.t)}</b><small>${esc(t("sy_stage", {n:s.n}))} · ${esc(sub)}${st ? " · " + esc(st) : ""}</small></span>` +
+      `<span class="sy-i" aria-hidden="true">${ico}</span><span class="sy-t"><b>${esc(uiLabel(s.t))}</b><small>${esc(t("sy_stage", {n:s.n}))} · ${esc(sub)}${st ? " · " + esc(st) : ""}</small></span>` +
       `<span class="sy-s">${syStarTxt(s.stars)}</span></button>`;
   }
   html += `</div>`;

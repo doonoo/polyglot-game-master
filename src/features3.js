@@ -266,7 +266,7 @@ function renderStats(){
   const days = [];
   for(let k = 13; k >= 0; k--){ const d = new Date(); d.setDate(d.getDate() - k); days.push(d); }
   const vals = days.map(d => (profile.days[dayStr(d)] || {c:0}).c), max = Math.max(1, ...vals);
-  const wd = UI.code === "es" ? ["D","L","M","X","J","V","S"] : ["S","M","T","W","T","F","S"];
+  const wd = uiPack() ? Array.from({length:7},(_,i)=>new Date(2026,2,1+i).toLocaleDateString(UI.code,{weekday:"narrow"})) : UI.code === "es" ? ["D","L","M","X","J","V","S"] : ["S","M","T","W","T","F","S"];
   $("stChart").innerHTML = days.map((d, i) => `<div class="stcol" title="${dayStr(d)}: ${vals[i]}"><i style="height:${Math.round(100 * vals[i] / max)}%"></i><small>${wd[d.getDay()]}</small><em>${vals[i] || ""}</em></div>`).join("");
   // by mode
   const rows = MODES.map(m => ({m, s:profile.modes[m.id] || {a:0, c:0}})).filter(x => x.s.a);

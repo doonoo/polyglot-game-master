@@ -44,17 +44,17 @@ function islandsFor(target){ const c = typeof xlCode === "function" ? xlCode(tar
 function renderIslandChips(){
   const nat = LANG_CODE[setup.native] || "en";
   $("islandChips").innerHTML = `<button class="chip ${setup.island === "" ? "on" : ""}" data-isl="">🎲 ${esc(t("surpriseMe"))}</button>` +
-    islandsFor(setup.target).map(i => `<button class="chip ${setup.island === i.id ? "on" : ""}" data-isl="${i.id}">${esc(i[nat])}</button>`).join("");
+    islandsFor(setup.target).map(i => `<button class="chip ${setup.island === i.id ? "on" : ""}" data-isl="${i.id}">${esc(uiLabel(i[nat]))}</button>`).join("");
 }
 function renderNextChips(){
   const nat = LANG_CODE[S.native] || "en";
-  $("nextChips").innerHTML = islandsFor(S.target).filter(i => i.id !== S.islandId).map(i => `<button class="chip" data-isl="${i.id}">${esc(i[nat])}</button>`).join("");
+  $("nextChips").innerHTML = islandsFor(S.target).filter(i => i.id !== S.islandId).map(i => `<button class="chip" data-isl="${i.id}">${esc(uiLabel(i[nat]))}</button>`).join("");
 }
 function initMenu(){
   fillLangSelects();
   $("uiSel").addEventListener("change", () => {
     const l = UI_LANGS.find(x => x.code === $("uiSel").value) || UI_LANGS[0];
-    setup.native = l.name; setup.target = otherLang(l.name);
+    if(!uiPack() && !UI_PACKS[l.code]) uiCourseDefault(l.name);
     setUiLang(l.code, l.name);
   });
   $("modes").addEventListener("click", e => { const b = e.target.closest("[data-mode]"); if(b){ setup.mode = +b.dataset.mode; renderMenu(); }});
@@ -79,7 +79,8 @@ function setUiLang(code, name){
 function applyI18n(){
   const html = document.documentElement;
   html.lang = UI.code;
-  html.dir = "ltr";
+  html.dir = UI.code === "ar" ? "rtl" : "ltr";
+  useUiTables();
   document.querySelectorAll("[data-i18n]").forEach(el => { el.textContent = t(el.dataset.i18n); });
   document.querySelectorAll("[data-i18n-ph]").forEach(el => { el.placeholder = t(el.dataset.i18nPh); });
   document.querySelectorAll("[data-i18n-aria]").forEach(el => { el.setAttribute("aria-label", t(el.dataset.i18nAria)); });

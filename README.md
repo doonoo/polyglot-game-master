@@ -9,7 +9,11 @@ Free, open source, works offline. No account, no ads, no tracking.
 
 ### Learn English in four more languages
 
-Choose **تعلّم الإنجليزية**, **学英语**, **Apprendre l’anglais** or **Aprender inglês** on the welcome screen or main menu. Each route offers 50 lessons across A1–B2 drawn from the corresponding language pack. Preview bilingual sentence pairs, choose English translations, type answers or practise listening when your device has speech support. Review missed sentences at each level. The English practice screen uses your chosen language, while the wider app interface remains available in English and Spanish. Your regular game stays saved separately.
+Choose **تعلّم الإنجليزية**, **学英语**, **Apprendre l’anglais** or **Aprender inglês** on the welcome screen or main menu. Each route offers 50 lessons across A1–B2 drawn from the corresponding language pack. Preview bilingual sentence pairs, choose English translations, type answers or practise listening when your device has speech support. Review missed sentences at each level. Your regular game stays saved separately.
+
+### Interface languages
+
+Choose **App language** on the welcome screen or main menu. English, Spanish, Arabic, Simplified Chinese, French and Portuguese are available offline. The four new translations cover menus, instructions and feedback across all 13 modes. Arabic uses a right-to-left layout. Changing the interface to one of these four languages preserves your study pair. Course examples, answers and some teaching notes still use the original course languages. The new translations are machine-assisted and welcome corrections.
 
 ## Trailer
 

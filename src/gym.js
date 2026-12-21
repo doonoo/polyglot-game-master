@@ -50,7 +50,7 @@ function gymLessons(target, lv){
     const k = c.k || "g";
     if(k !== "g") return;
     if(/greeting|saludo/i.test(c.t)) return;   // greetings are phrases, not a grammar point
-    let label = c.t;
+    let label = uiLabel(c.t);
     if(xl){ const bold = [...(c.b || "").matchAll(/\*\*(.+?)\*\*/g)].map(m => m[1]).slice(0, 2); if(bold.length) label += " · " + bold.join(", "); }
     out.push({lv, idx, t:c.t, label});
   });
@@ -234,7 +234,7 @@ showOver = wrap("showOver", "gym", showOver, orig => function(){
   const rows = S.gym.picks.map(pk => {
     const s = S.gym.per[gymKey(pk.lv, pk.t)] || {r:0, w:0}, tot = s.r + s.w;
     const m = gymMastery(gymRec(S.target, gymKey(pk.lv, pk.t)));
-    return `<li><span class="gmi" aria-hidden="true">${m.ico}</span><span class="gmt"><b>${esc(pk.t)}</b><small>${esc(pk.lv)} · ${esc(t(m.id))}</small></span><span class="gms">${esc(t("gOf", {r:s.r, n:tot}))}</span></li>`;
+    return `<li><span class="gmi" aria-hidden="true">${m.ico}</span><span class="gmt"><b>${esc(uiLabel(pk.t))}</b><small>${esc(pk.lv)} · ${esc(t(m.id))}</small></span><span class="gms">${esc(t("gOf", {r:s.r, n:tot}))}</span></li>`;
   }).join("");
   $("overText").innerHTML = esc(t("gDoneB", {c, n, p})) + (rows ? `<div class="gover"><b>${esc(t("gOverT"))}</b><ul>${rows}</ul></div>` : "");
   $("overIsland").hidden = true;

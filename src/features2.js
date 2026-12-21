@@ -219,7 +219,7 @@ function importCode(code){
   Object.assign(profile, next);
   rollDay(); undo = null;
   S = d.s;
-  if(ui){ setup.native = ui.name; setup.target = otherLang(ui.name); setUiLang(ui.code, ui.name); }
+  if(ui){ uiCourseDefault(ui.name); setUiLang(ui.code, ui.name); }
   else { renderMenu(); refreshContinue(); }
   return true;
 }

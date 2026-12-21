@@ -1,0 +1,12 @@
+#frLanguage{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:0 0 10px}
+#frLocale{width:auto;min-width:0;max-width:100%;margin-inline-start:auto}
+html:is([lang="ar"],[lang="zh"],[lang="fr"],[lang="pt"]) :is(.mode,.frcourse,.chip,.sy-st,.gl,.ghost,.primary,.stitem,.vabtns button){
+  overflow-wrap:anywhere;white-space:normal;min-width:0;height:auto
+}
+html[lang="zh"] :is(button,h1,h2,h3,.display){letter-spacing:normal}
+html[dir=rtl] :is(.mode,.frcourse,.sy-st,.gl,.stitem,.msBubble,.msPick,.card.lesson,#practiceRoom,.vabody,.word,.gnl,.gmt,.lbrow){text-align:start}
+html[dir=rtl] :is(button,input,select,h1,h2,h3,.display,small){letter-spacing:normal;line-height:1.55}
+html[dir=rtl] :is(#answer,#target,.lesson .words,.msText,.epQuestion,.sy-t,.frcourse .tx,.word,.choice,.pairgrid button,.tile,.dlg-bubble){unicode-bidi:plaintext}
+html[dir=rtl] :is(.lesson .strip .listen,.topbar .right){margin-left:0;margin-inline-start:auto}
+html[dir=rtl] :is(.epLaunch,#levels,#uiSel,#frLocale,.bar,.hp,.hearts,.timebar){direction:ltr}
+html[dir=rtl] .epLaunch button{unicode-bidi:isolate}

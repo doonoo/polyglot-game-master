@@ -29,7 +29,7 @@ const CARD_FOES = [
   {ico:"🐲", en:"Word Wyrm", es:"Sierpe verbal", hp:360}
 ];
 const CARD_HEARTS = 5;
-const cardFoeName = f => (LANG_CODE[(S || setup).native] === "es" ? f.es : f.en);
+const cardFoeName = f => uiPack() ? uiLabel(f.en) : (LANG_CODE[(S || setup).native] === "es" ? f.es : f.en);
 const cardScale = lv => 1 + 0.2 * Math.max(0, ["A1", "A2", "B1", "B2"].indexOf(lv));
 /* a sentence's cards: punctuation off, the first word lower-cased (so it isn't a giveaway) */
 const cardClean = w => w.replace(/^[¿¡"“«(]+|[.,!?;:"”»)…]+$/g, "");

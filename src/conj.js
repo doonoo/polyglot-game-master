@@ -366,7 +366,7 @@ function genConj(st, plan, c, review, res){
   if(/Q$/.test(q.ten) && game !== "Verb Forge") game = "Verb Forge";
   let wrong = null;
   if(game === "Slip Fixer"){ const ws = conjWrongs(tgt, q); if(ws.length) wrong = pick(ws); else game = "Time Machine"; }
-  const tName = CT_NAME[tgt][q.ten], form = q.forms[0];
+  const tName = uiTense(CT_NAME[tgt][q.ten]), form = q.forms[0];
   const verbHint = tgt === "en" && /Neg$/.test(q.ten) ? "(not / " + q.inf + ")" : "(" + q.inf + ")";
   const acc = conjAccepted(tgt, q.forms, q.p, q.pron);
   const ch = {game, al:tgt, k:"c", acc, answerKey:form, tests:c.t, speak:"", cw:[],
@@ -399,7 +399,7 @@ function genConj(st, plan, c, review, res){
     return {w: /Q$/.test(tableT) ? f + "?" : pr + " " + f, m: sample + " · " + (tgt === "es" ? ESV[sample].en : ENV[sample].es)};
   });
   res.lesson = review ? {title:c.t, body:L.cRev + " " + c.b, words:[]} : {title:c.t, body:c.b, words:table};
-  res.spotlight = {tense:`${CT_NAME[tgt][tableT]} · ${sample}`, endings:table.map(x => x.w).join(" · "), irregular:""};
+  res.spotlight = {tense:`${uiTense(CT_NAME[tgt][tableT])} · ${sample}`, endings:table.map(x => x.w).join(" · "), irregular:""};
   res.challenge = ch;
   res._k = "c:" + q.key;
   return res;

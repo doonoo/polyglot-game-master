@@ -73,7 +73,7 @@ function dlgSetPick(id){ dlgPick = id || ""; try{ localStorage.setItem("pgm-dlgs
 const dlgYs = sc => sc.lines.map((l, i) => l.w === "y" ? i : -1).filter(i => i >= 0);
 const dlgTx = (l, code) => canon(String(l[code] || ""));
 const dlgRom = (l, code) => (code === "zh" ? l.zr : code === "ar" ? l.an : "") || "";
-const dlgUi = () => (typeof UI !== "undefined" && UI && UI.code === "es") ? "es" : "en";
+const dlgUi = () => UI.code;
 function dlgScenes(lv){
   const s = DLG.filter(d => d.lv === lv); if(s.length) return s;
   const a1 = DLG.filter(d => d.lv === "A1"); return a1.length ? a1 : DLG.slice();
@@ -151,7 +151,7 @@ function dlgRepair(st){
 }
 generate = wrap("generate", "dialog", generate, orig => function(st, plan){
   if(st.mode !== 12 || !plan || plan.kind !== "dlg") return orig(st, plan);
-  const code = LANG_CODE[st.target], nat = LANG_CODE[st.native] || "en", ui = dlgUi();
+  const code = LANG_CODE[st.target], nat = uiPack() && UI.code !== code ? UI.code : LANG_CODE[st.native] || "en", ui = dlgUi();
   const sc = dlgFind(plan.sid) || dlgScenes(st.level)[0], ys = dlgYs(sc), ti = Math.max(0, Math.min(+plan.ti || 0, ys.length - 1)), y = sc.lines[ys[ti]];
   const rom = dlgRom(y, code), ans = dlgTx(y, code);
   const hist = sc.lines.slice(0, ys[ti]).map(l => ({w:l.w, tx:dlgTx(l, code), tr:dlgTx(l, nat), r:dlgRom(l, code)}));

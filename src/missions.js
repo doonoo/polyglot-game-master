@@ -85,7 +85,7 @@ profile.missions = {};
   const courses = ["es","en","fr","pt","zh","ar"];
   let code, scene, run;
   const note = obj => obj[dlgUi()];
-  const meaning = row => row[code === "en" ? "es" : "en"];
+  const meaning = row => row[uiPack() && UI.code !== code ? UI.code : code === "en" ? "es" : "en"];
   const reading = row => code === "zh" ? row.zr : code === "ar" ? row.an : "";
   const text = row => phrase(code, row[code], reading(row));
   const key = m => code + "|" + m.id;

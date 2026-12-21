@@ -222,7 +222,7 @@ applyResult = wrap("applyResult", "practice", applyResult, orig => function(st, 
 // Level map in the side panel
 function sylHtml(){
   if(!S.syllabus) return `<p class="empty">${esc(t("generating"))}</p>`;
-  if(!isCefr(S)) return `<ol class="syl">${S.syllabus.map((s, i) => `<li class="${S.done[i] ? "done" : ""}"><span class="n">${S.done[i] ? "✓" : i + 1}</span><span>${esc(s)}</span></li>`).join("")}</ol>`;
+  if(!isCefr(S)) return `<ol class="syl">${S.syllabus.map((s, i) => `<li class="${S.done[i] ? "done" : ""}"><span class="n">${S.done[i] ? "✓" : i + 1}</span><span>${esc(uiLabel(s))}</span></li>`).join("")}</ol>`;
   const groups = {g:[], t:[], f:[]};
   S.syllabus.forEach((s, i) => {
     const c = conceptAt(S, i), k = STRAND(c || {});
@@ -232,7 +232,7 @@ function sylHtml(){
   });
   const done = S.done.filter(Boolean).length, pct = Math.round(100 * done / S.syllabus.length);
   const dots = n => "●".repeat(n) + "○".repeat(3 - n);
-  const sec = (k, ico) => groups[k].length ? `<h4 class="sylh">${ico} ${esc(t("strand_" + k))} <small>${groups[k].filter(x => x.st === 3).length}/${groups[k].length}</small></h4><ol class="syl">${groups[k].map(x => `<li class="${x.st === 3 ? "done" : ""}"><span class="n">${x.st === 3 ? "✓" : ""}</span><span>${esc(x.s)}</span>${isMastery(S) ? `<em class="dots" title="${esc(t("dotsTip"))}">${dots(x.st)}</em>` : ""}</li>`).join("")}</ol>` : "";
+  const sec = (k, ico) => groups[k].length ? `<h4 class="sylh">${ico} ${esc(t("strand_" + k))} <small>${groups[k].filter(x => x.st === 3).length}/${groups[k].length}</small></h4><ol class="syl">${groups[k].map(x => `<li class="${x.st === 3 ? "done" : ""}"><span class="n">${x.st === 3 ? "✓" : ""}</span><span>${esc(uiLabel(x.s))}</span>${isMastery(S) ? `<em class="dots" title="${esc(t("dotsTip"))}">${dots(x.st)}</em>` : ""}</li>`).join("")}</ol>` : "";
   const mix = mixSources(S).map(m => t("mix_" + m)).join(" · ");
   return `<p class="note"><b>${esc(t(isMastery(S) ? "cefrMastery" : "cefrCleared", {lvl:S.level, p:pct, d:done, n:S.syllabus.length}))}</b><br>${esc(t(isMastery(S) ? "cefrHow" : "cefrSurv"))}</p>` + sec("g", "📐") + sec("t", "🏷️") + sec("f", "💬") + (mix ? `<p class="note">🔀 ${esc(t("mixIn", {x:mix}))}</p>` : "");
 }

@@ -164,7 +164,7 @@ const mg2Form = (tgt, inf, ten, p) => {
 };
 const mg2Persons = tgt => tgt === "es" || tgt === "en" ? 5 : MG2_XL.includes(tgt) ? xlPronList(tgt).length : 0;
 const mg2PLabel = (tgt, p) => tgt === "es" ? ES_PLABEL[p] : tgt === "en" ? EN_PRON[p].join(" / ") : xlPronLabel(tgt, p);
-const mg2TName = (tgt, ten) => tgt === "es" || tgt === "en" ? CT_NAME[tgt][ten] : XCT[tgt][ten];
+const mg2TName = (tgt, ten) => tgt === "es" || tgt === "en" ? uiTense(CT_NAME[tgt][ten]) : XCT[tgt][ten];
 const mg2Show = (tgt, q) => tgt === "ar" && q.forms[1] ? `\u2068${q.forms[0]}\u2069 (${q.forms[1]})` : q.forms[0];
 const mg2Inf = (tgt, inf) => MG2_XL.includes(tgt) ? xlVerbLabel(tgt, inf) : inf;
 // the tenses this course has taught up to this level (the distractors for Tense Detective)

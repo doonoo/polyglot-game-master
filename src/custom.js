@@ -297,7 +297,7 @@ function renderCustom(){
         ${pts.length ? chip(false, `data-ptclr="1"`, "✕ " + esc(t("cPtsClear"))) : ""}</div>
       <div class="ptbar">${chip(false, `data-ptall="1"`, "＋ " + esc(t("cPtsAll", {l:ptLv || ""})))}${chip(false, `data-ptnone="1"`, "－ " + esc(t("cPtsNone", {l:ptLv || ""})))}</div>
       <div class="glist">${ptList.map(x => { const k = ptKey(x.lv, x.t, ptKind), on = ptSet.has(k);
-        return `<button type="button" class="gl ${on ? "on" : ""}" data-ptk="${esc(k)}" aria-pressed="${on}"><span class="gck" aria-hidden="true">${on ? "✓" : "+"}</span><span class="ptn">${x.idx + 1}</span><span class="gtx">${ptKind === "l" ? (PT_ICO[x.k] || "📐") + " " : ""}${esc(x.label)}</span></button>`; }).join("")}</div>
+        return `<button type="button" class="gl ${on ? "on" : ""}" data-ptk="${esc(k)}" aria-pressed="${on}"><span class="gck" aria-hidden="true">${on ? "✓" : "+"}</span><span class="ptn">${x.idx + 1}</span><span class="gtx">${ptKind === "l" ? (PT_ICO[x.k] || "📐") + " " : ""}${esc(uiLabel(x.label))}</span></button>`; }).join("")}</div>
     </details>`;
   const opt = (k, vals, fmt) => `<select data-ck="${k}">${vals.map(v => `<option value="${v}" ${cfg[k] === v ? "selected" : ""}>${esc(fmt(v))}</option>`).join("")}</select>`;
   el.innerHTML = `

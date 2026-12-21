@@ -258,7 +258,7 @@ initMenu();
     const hit = UI_LANGS.find(l => l.code === nav) || UI_LANGS[0];
     pref = {code:hit.code, name:hit.name};
   }
-  setup.native = pref.name; setup.target = otherLang(pref.name);
+  uiCourseDefault(pref.name);
   Narrator.init();
   renderVoices();
   setUiLang(pref.code, pref.name);

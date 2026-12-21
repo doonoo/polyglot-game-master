@@ -41,6 +41,7 @@ html.noanim .mode .frbadge{animation:none}
   const back = document.createElement("div");
   back.className = "vaback"; back.id = "frSheet"; back.hidden = true;
   back.innerHTML = `<div class="vasheet frsheet" role="dialog" aria-modal="true" aria-labelledby="frTitle">
+    <label id="frLanguage"><span data-i18n="appLang"></span><select id="frLocale"></select></label>
     <div class="frhead"><span id="frLeo"></span><h2 class="display" id="frTitle"></h2></div>
     <p class="note" id="frNote"></p>
     <div class="frcourses" id="frCourses"></div>
@@ -59,7 +60,7 @@ const FR_NAME = {en:{French:"French", Portuguese:"Portuguese", "Mandarin Chinese
 function frLabel(v){
   if(v === "Spanish") return t("fr_es");
   if(v === "English") return t("fr_en");
-  return t("fr_xl", {l:(FR_NAME[frUi() === "es" ? "es" : "en"] || {})[v] || v});
+  return t("fr_xl", {l:uiPack() ? langLabel(v) : (FR_NAME[frUi() === "es" ? "es" : "en"] || {})[v] || v});
 }
 function frLevels(v){
   const L = Object.keys(COURSE[LANG_CODE[v]] || {});
@@ -67,7 +68,13 @@ function frLevels(v){
 }
 const frUi = () => (typeof UI !== "undefined" && UI && UI.code) || "en";
 let frPick = null;
+$("frLocale").addEventListener("change", () => {
+  $("uiSel").value = $("frLocale").value;
+  $("uiSel").dispatchEvent(new Event("change", {bubbles:true}));
+});
 function frRender(){
+  $("frLocale").innerHTML = $("uiSel").innerHTML;
+  $("frLocale").value = UI.code;
   try{ $("frLeo").innerHTML = lionSVG(frPick ? "cheer" : "happy", {title:t("leo_name")}); }catch(e){}
   if(!frPick){
     $("frTitle").textContent = t("fr_title"); $("frNote").textContent = t("fr_note");

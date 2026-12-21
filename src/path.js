@@ -128,14 +128,14 @@ function paRender(focusI){
   nodes.forEach((n, i) => {
     if(i % 6 === 0){
       const u = nodes.slice(i, i + 6);
-      html += `<div class="paunit">${esc(t("pa_unit", {n:i / 6 + 1}))}<small>${esc(u.map(x => x.t).slice(0, 3).join(" · "))}${u.length > 3 ? " …" : ""}</small></div>`;
+      html += `<div class="paunit">${esc(t("pa_unit", {n:i / 6 + 1}))}<small>${esc(u.map(x => uiLabel(x.t)).slice(0, 3).join(" · "))}${u.length > 3 ? " …" : ""}</small></div>`;
     }
     const x = 50 + Math.sin(i * 0.95) * 26, cls = n.st === 3 ? "d" : n.cur ? "c" : n.st > 0 ? "l" : "";
     const ico = n.st === 3 ? "✓" : PA_ICO[n.k] || "📐";
     const lbl = n.st === 3 ? t("pa_done") : n.cur ? t("pa_next") : n.st > 0 ? t("pa_learning") : t("pa_later");
-    html += `<div class="parow"><button type="button" class="panode ${cls}" data-pan="${i}" style="left:${x.toFixed(1)}%" aria-label="${esc(n.t)}: ${esc(lbl)}"><span class="ring"></span>${ico}</button>${n.cur ? `<span class="pabub" style="left:${x.toFixed(1)}%">${esc(typeof S !== "undefined" && S && S.status === "playing" && S.level === paLv && S.target === setup.target && (S.mode === 1 || S.mode === 2) ? t("pa_cont") : t("pa_start"))}</span>` : ""}</div>`;
+    html += `<div class="parow"><button type="button" class="panode ${cls}" data-pan="${i}" style="left:${x.toFixed(1)}%" aria-label="${esc(uiLabel(n.t))}: ${esc(lbl)}"><span class="ring"></span>${ico}</button>${n.cur ? `<span class="pabub" style="left:${x.toFixed(1)}%">${esc(typeof S !== "undefined" && S && S.status === "playing" && S.level === paLv && S.target === setup.target && (S.mode === 1 || S.mode === 2) ? t("pa_cont") : t("pa_start"))}</span>` : ""}</div>`;
     if(paSel === i){
-      html += `<div class="papop" id="paPop"><h3>${esc(n.t)}<small>${esc(t("pa_strand_" + n.k))} · ${esc(lbl)}</small></h3>${n.b ? `<p>${paTip(n.b)}</p>` : ""}<button class="primary" data-pago="${esc(paLv)}">▶ ${esc(t("pa_play", {lv:paLv}))}</button></div>`;
+      html += `<div class="papop" id="paPop"><h3>${esc(uiLabel(n.t))}<small>${esc(t("pa_strand_" + n.k))} · ${esc(lbl)}</small></h3>${n.b ? `<p>${paTip(n.b)}</p>` : ""}<button class="primary" data-pago="${esc(paLv)}">▶ ${esc(t("pa_play", {lv:paLv}))}</button></div>`;
     }
   });
   if(nodes.length && done === nodes.length) html += `<div class="paend"><span class="big">🏆</span>${esc(t("pa_end", {lv:paLv}))}<small>${esc(t("pa_endSub"))}</small></div>`;
