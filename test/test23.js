@@ -39,6 +39,22 @@ setTimeout(() => {
     const f = path.join(__dirname, "..", "src", `lang_${c}${sfx}.js`);
     if(fs.existsSync(f)) vm.runInContext(fs.readFileSync(f, "utf8").replace(/^var WL = WL \|\| \{\};/m, "var WL = this.WL || {}; this.WL = WL;").replace(/^const /gm, "var "), ctx);
   }
+  // The additional topics span both reciprocal courses and all four WL packs.
+  // Compare the source with the built game so a missing build include cannot pass.
+  const levels = () => ({A1:[], A2:[], B1:[], B2:[]});
+  const extra = {COURSE:{es:levels(), en:levels()}, WL:{fr:{units:[]},pt:{units:[]},zh:{units:[]},ar:{units:[]}}};
+  vm.runInNewContext(fs.readFileSync(path.join(__dirname, "..", "src", "topic_routes.js"), "utf8"), extra);
+  for(const code of ["es","en","fr","pt","zh","ar"]){
+    const units = extra.WL[code] ? extra.WL[code].units :
+      Object.entries(extra.COURSE[code]).flatMap(([lv, ls]) => ls.map(l => ({...l, lv})));
+    if(units.length < (extra.WL[code] ? 2 : 4)) fail(code, "missing topic lessons");
+    for(const u of units){
+      const lesson = P.COURSE[code][u.lv].find(l => l.t === u.t);
+      if(!lesson || lesson.k !== "t" || lesson.it.length < 10) fail(code, u.t, "missing or incomplete topic");
+      if(!w.__story.syStages(code, u.lv).some(s => s.kind === "l" && s.t === u.t)) fail(code, u.t, "missing stage");
+      if(code === "zh" || code === "ar") ctx.WL[code].units.push(u);
+    }
+  }
   for(const code of ["zh", "ar"]) for(const u of ctx.WL[code].units) for(const s of u.s){
     if(!s[2]) continue;
     const disp = /[|[\]()]/.test(s[1]) ? P.canon(s[1]) : s[1];
