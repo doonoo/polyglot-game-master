@@ -1113,7 +1113,7 @@ function renderGame(fresh){
     jc.hidden = false;
     jc.className = "card judge " + (j.correct ? "ok" : "bad");
     jc.innerHTML = `<div class="stamp" aria-hidden="true">${j.correct ? "✓" : "✕"}</div><p class="verdict">${esc(j.headline)}</p>
-      <div class="fb">${md(j.feedback)}</div>
+      <div class="fb">${md(uiFeedback(j.feedback))}</div>
       <div class="ans">${j.gaveUp ? "" : `<div><b>${esc(t("you"))}</b> ${esc(j.yours)}</div>`}<div><b>${esc(t("best"))}</b> ${esc(j.answer)}</div>${Narrator.available() ? `<button class="listen" data-say="judge">🔊 ${esc(t("listen"))}</button>` : ""}</div>`;
   } else $("judgeCard").hidden = true;
 
@@ -1124,7 +1124,7 @@ function renderGame(fresh){
     const kico = S.mode === 6 ? "🏝️" : S.mode === 5 ? "⚡" : c.plan && c.plan.kind === "srs" ? "🔁" : "🔓";
     $("lessonCard").hidden = false;
     $("lessonCard").className = "card lesson" + (S.mode === 6 ? " isl" : "");
-    $("lessonCard").innerHTML = `<div class="strip"><span aria-hidden="true">${kico}</span>${kind}${Narrator.available() ? `<button class="listen" data-say="lesson">🔊 ${esc(t("listen"))}</button>` : ""}</div><div class="in"><h3>${esc(uiLabel(c.lesson.title))}</h3><div>${md(c.lesson.body)}</div>` +
+    $("lessonCard").innerHTML = `<div class="strip"><span aria-hidden="true">${kico}</span>${kind}${Narrator.available() ? `<button class="listen" data-say="lesson">🔊 ${esc(t("listen"))}</button>` : ""}</div><div class="in"><h3>${esc(uiLabel(c.lesson.title))}</h3><div>${md(uiLesson(c.lesson.body))}</div>` +
       (c.lesson.words.length ? `<div class="words">${c.lesson.words.map((w, i) => Narrator.available() ? `<button class="word" data-say="word:${i}"><span class="say" aria-hidden="true">🔊</span><b>${esc(w.w)}</b><span>${esc(w.m)}</span></button>` : `<div class="word"><b>${esc(w.w)}</b><span>${esc(w.m)}</span></div>`).join("")}</div>` : "") + `</div>`;
   } else $("lessonCard").hidden = true;
 
@@ -1506,14 +1506,14 @@ function codes(){ return {nat: LANG_CODE[S.native], tgt: LANG_CODE[S.target]}; }
 function judgeLines(){
   const j = S.judgement, {nat, tgt} = codes(), L = [];
   if(!j) return L;
-  L.push({text: `${j.headline}. ${j.feedback}`, lang: uiSpeech(nat)});
-  if(j.answer){ L.push({text: t("best"), lang: nat}); L.push({text: j.answer, lang: tgt}); }
+  L.push({text: `${j.headline}. ${uiFeedback(j.feedback)}`, lang: uiSpeech(nat)});
+  if(j.answer){ L.push({text: t("best"), lang: uiSpeech(nat)}); L.push({text: j.answer, lang: tgt}); }
   return L;
 }
 function lessonLines(){
   const c = S.current, {nat, tgt} = codes(), L = [];
   if(!c) return L;
-  if(c.lesson.title || c.lesson.body) L.push({text: `${c.lesson.title}. ${c.lesson.body}`, lang: nat});
+  if(c.lesson.title || c.lesson.body) L.push({text: `${uiLabel(c.lesson.title)}. ${uiLesson(c.lesson.body)}`, lang: uiSpeech(nat)});
   for(const w of c.lesson.words){ L.push({text: w.w, lang: tgt}); if(w.m) L.push({text: w.m, lang: nat}); }
   return L;
 }

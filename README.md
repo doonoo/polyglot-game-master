@@ -13,7 +13,7 @@ Choose **تعلّم الإنجليزية**, **学英语**, **Apprendre l’angla
 
 ### Interface languages
 
-Choose **App language** on the welcome screen or main menu. English, Spanish, Arabic, Simplified Chinese, French and Portuguese are available offline. The four new translations cover menus, instructions and feedback across all 13 modes. Arabic uses a right-to-left layout. Changing the interface to one of these four languages preserves your study pair. Course examples, answers and some teaching notes still use the original course languages. The new translations are machine-assisted and welcome corrections.
+Choose **App language** on the welcome screen or main menu. English, Spanish, Arabic, Simplified Chinese, French and Portuguese are available offline. The four new translations cover menus, instructions and feedback across all 13 modes. Arabic uses a right-to-left layout. Changing the interface to one of these four languages preserves your study pair. Lesson explanations, grammar notes, mistake tips and review notes follow the interface language. Examples and answers keep their course languages. The translations are machine-assisted. Corrections are welcome.
 
 ## Trailer
 

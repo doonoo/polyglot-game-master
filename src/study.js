@@ -65,9 +65,9 @@ Object.assign(I18N.es, {
 #gnSearch{width:100%;margin:0 0 8px}
 .gnl{border-top:1px solid var(--line);padding:10px 0}
 .gnl h3{margin:0 0 4px;font-size:1rem}
-.gnl h3 small{font-weight:600;color:var(--muted);margin-left:6px}
+.gnl h3 small{display:inline-block;max-width:100%;padding-inline-start:6px;box-sizing:border-box;font-weight:600;color:var(--muted)}
 .gnl p{margin:0 0 6px;line-height:1.45}
-.gnl ul{margin:0;padding-left:18px;color:var(--muted)}
+.gnl ul{margin:0;padding-inline-start:18px;color:var(--muted)}
 .gnl li b{color:var(--ink);font-weight:600}
 /* 3.0: daily quests are shown again (2.34 hid them) */
 .streview{display:block;margin:-4px 0 12px;font-weight:700;color:var(--violet,#5B3FD9);background:none;border:0;padding:4px 0;font:inherit;cursor:pointer;text-decoration:underline}
@@ -209,14 +209,14 @@ function gnRender(){
   if(!levels.includes(gnLv)) gnLv = levels.includes(setup.level) ? setup.level : levels[0];
   const q = stKey(gnQ), nat = LANG_CODE[setup.native];
   const lessons = gnQ ? levels.flatMap(lv => (COURSE[code][lv] || []).map(l => ({l, lv}))) : (COURSE[code][gnLv] || []).map(l => ({l, lv:gnLv}));
-  const hits = lessons.filter(({l}) => l && l.b && (!q || stKey(l.t + " " + uiLabel(l.t) + " " + l.b).includes(q)));
+  const hits = lessons.filter(({l}) => l && l.b && (!q || stKey(l.t + " " + uiLabel(l.t) + " " + l.b + " " + uiNote(l.b)).includes(q)));
   const dir = code === "ar" ? ' dir="rtl"' : "";
   const ex = l => (l.it || []).filter(it => Array.isArray(it) && it[0] && it[1]).slice(0, 2)
     .map(it => `<li><b${dir}>${esc(stDisp(canon(String(it[1]))))}</b> · ${esc(canon(String(it[0])))}</li>`).join("");
   const kname = k => k === "g" || k === "f" || k === "t" ? t("gn_k_" + k) : "";
   $("stBody").innerHTML = `<input id="gnSearch" type="search" autocomplete="off" placeholder="${esc(t("gn_search"))}" value="${esc(gnQ)}">` +
     (gnQ ? "" : `<div class="gntabs">${levels.map(lv => `<button data-gnlv="${lv}" aria-pressed="${lv === gnLv}">${lv}</button>`).join("")}</div>`) +
-    (hits.length ? hits.map(({l, lv}) => `<div class="gnl"><h3>${esc(uiLabel(l.t))}<small>${gnQ ? lv + " · " : ""}${esc(kname(l.k))}</small></h3><p>${md(l.b)}</p><ul>${ex(l)}</ul></div>`).join("") : `<p class="note">${esc(t("gn_empty"))}</p>`) +
+    (hits.length ? hits.map(({l, lv}) => `<div class="gnl"><h3>${esc(uiLabel(l.t))}<small>${gnQ ? lv + " · " : ""}${esc(kname(l.k))}</small></h3><p>${md(uiNote(l.b))}</p><ul>${ex(l)}</ul></div>`).join("") : `<p class="note">${esc(t("gn_empty"))}</p>`) +
     `<div class="vabtns">${stBackBtn()}</div>`;
   const s = $("gnSearch");
   s.addEventListener("input", () => { gnQ = s.value; const pos = s.selectionStart; gnRender(); const n = $("gnSearch"); n.focus(); try{ n.setSelectionRange(pos, pos); }catch(e){} });

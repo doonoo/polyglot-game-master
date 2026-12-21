@@ -129,7 +129,7 @@ function renderFeedback(){
   }
   if(!j.correct && j.qgame !== "Match Madness" && !FB_NUMG.has(j.qgame) && j.answer && !(S && S.mode === 9 && S.custom && S.custom.tips === false)){
     // a tip about the grammar this sentence uses, preferring the part you got wrong
-    const already = String(j.feedback || "");
+    const already = String(uiFeedback(j.feedback) || "");
     const tips = tipsFor(j.answer, j.gaveUp ? "" : j.yours, lang, segs, skip).filter(x => !already.includes(x.slice(0, 40)));
     if(tips.length) notes += `<div class="fbnotes fbtips"><b>💡 ${esc(t("fbTip"))}</b><ul>${tips.map(n => `<li>${esc(n)}</li>`).join("")}</ul></div>`;
   }

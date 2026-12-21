@@ -331,8 +331,10 @@ const EnglishPractice = (() => {
     const fresh=state.answers[r.key]!==true;
     state.answers[r.key]=ok;
     recordAnswer(ok,ok && fresh?5:0,false);
+    const tip = !ok && mode !== "listen" ? tipsFor(r.en, value, "en", [], null, code)[0] : "";
     paint((ok?"✓ "+lang.yes:"↺ "+lang.no),`<div class="epQuestion">${esc(r.local)}<br>${enText(r.en)}</div>
       ${!ok && value?`<p>✗ <bdi>${esc(value)}</bdi></p>`:""}
+      ${tip ? `<p class="epTip">💡 ${esc(tip)}</p>` : ""}
       <div class="epLine">${audio(at)}${btn("next",lang.next,"primary")}</div>`);
   }
   function next(){

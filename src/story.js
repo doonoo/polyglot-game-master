@@ -260,7 +260,7 @@ function syMenu(){
       `<span class="sy-s">${syStarTxt(s.stars)}</span></button>`;
   }
   html += `</div>`;
-  if(pick.unit === uv && pick.b) html += `<p class="sy-tip">${esc(String(pick.b).split(/\n/)[0]).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>")}</p>`;
+  if(pick.unit === uv && pick.b) html += `<p class="sy-tip">${md(String(uiNote(pick.b)).split(/\n/)[0])}</p>`;
   box.innerHTML = html;
 }
 renderMenu = wrap("renderMenu", "story", renderMenu, orig => function(){ const r = orig.apply(this, arguments); try{ syMenu(); }catch(e){} return r; });
