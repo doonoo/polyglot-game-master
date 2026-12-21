@@ -7,27 +7,32 @@ const EXPECTED = {
   applyI18n:["chiptune", "voiceprefs", "arcade"],
   applyResult:["island", "practice", "custom", "boss", "gym", "cards", "dialog", "levelup", "story"],
   bossIntro:["boss"],
+  cefrOrder:["ennative"],
   ckPaused:["twoplayer"],
   conceptAt:["practice", "langmodes"],
   conjAccepted:["langmodes"],
+  customCombos:["ennative"],
   conjQuestion:["langmodes", "mc"],
   conjWrongs:["langmodes"],
   findConcept:["langmodes"],
   frRender:["focus", "study"],
+  islandsFor:["ennative"],
   freshState:["custom", "timer", "mc", "gym", "cards", "dialog", "arcade", "story"],
   gamesFor:["langmodes", "mcgames", "mcgames2", "matchall"],
   genConj:["langmodes", "mc", "mcgames", "mcgames2", "matchall"],
   genNumber:["langmodes", "mc", "mcgames2", "matchall"],
   genSentence:["mc", "mcgames", "mcgames2", "matchall"],
   genVocab:["langmodes", "mc", "mcgames", "mcgames2"],
-  generate:["practice", "custom", "boss", "mc", "gym", "cards", "dialog", "story"],
+  ptItems:["ennative"],
+  storiesFor:["ennative"],
+  generate:["practice", "custom", "boss", "mc", "gym", "cards", "dialog", "story", "ennative"],
   gradeLocal:["custom", "boss", "typo", "mcgames", "mcgames2", "alts"],
   grantRewards:["timer", "boss"],
   levelsFor:["langmodes"],
   luBanner:["focus"],
   makePlan:["boss", "focus"],
   makePlanCore:["island", "practice", "custom", "gym", "cards", "dialog", "story"],
-  mixSources:["langs"],
+  mixSources:["langs", "ennative"],
   norm:["langs"],
   numChallenge:["langmodes"],
   playOutcome:["juice", "sfx", "gym"],
@@ -39,14 +44,14 @@ const EXPECTED = {
   renderExtras:["island", "boss", "feedback", "keyboard", "anim", "voice", "juice", "langs", "mc", "mcgames", "mcgames2", "cards", "dialog", "levelup"],
   renderGame:["twoplayer", "leo", "mobile", "focus", "input"],
   renderHud:["custom", "anim", "juice", "gym", "cards", "dialog", "levelup", "story"],
-  renderMenu:["custom", "timer", "langs", "langmodes", "mc", "uisize", "twoplayer", "gym", "cards", "dialog", "menumerge", "leo", "firstrun", "levelup", "focus", "input", "study", "path", "story"],
+  renderMenu:["custom", "timer", "langs", "langmodes", "mc", "uisize", "twoplayer", "gym", "cards", "dialog", "menumerge", "leo", "firstrun", "levelup", "focus", "input", "study", "path", "story", "ennative"],
   runJuice:["gym"],
   runTurn:["twoplayer"],
   save:["twoplayer"],
   showMenu:["twoplayer", "levelup", "arcade"],
   showOnly:["chiptune", "sfx"],
   showOver:["custom", "timer", "anim", "juice", "twoplayer", "gym", "cards", "dialog", "leo", "firstrun", "levelup", "arcade", "story"],
-  startNew:["langs"],
+  startNew:["langs", "ennative"],
   syllabusFor:["practice", "langmodes"],
   syncMood:["langs", "sfx", "twoplayer", "cards"],
   tpResults:["arcade"],
@@ -71,7 +76,7 @@ const mk = (extra) => new JSDOM(html, {runScripts:"dangerously", pretendToBeVisu
   const $ = id => w.document.getElementById(id), F = w.__fr, P = w.__pgm;
   if(!F) fail("first-run hooks missing");
   if($("frSheet").hidden) fail("first-run sheet should open for a brand-new player");
-  const courses = [...w.document.querySelectorAll("#frSheet [data-frcourse]")].map(b => b.dataset.frcourse);
+  const courses = [...w.document.querySelectorAll("#frSheet [data-frcourse]:not([data-frnat])")].map(b => b.dataset.frcourse);
   if(courses.length !== 6 || courses[0] !== "Spanish") fail("course list", courses);
   if(!w.document.querySelector('#modes [data-mode="16"] .frbadge:not([hidden])')) fail("Start here badge missing on Story Mode");
   w.document.querySelector('#frSheet [data-frcourse="Mandarin Chinese"]').click();
@@ -99,7 +104,7 @@ const mk = (extra) => new JSDOM(html, {runScripts:"dangerously", pretendToBeVisu
   await new Promise(r => setTimeout(r, 300));
   const ui = w.document.getElementById("uiSel"); ui.value = "es"; ui.dispatchEvent(new w.Event("change", {bubbles:true}));
   w.__fr.frOpen();
-  const es = [...w.document.querySelectorAll("#frSheet [data-frcourse]")].map(b => b.dataset.frcourse);
+  const es = [...w.document.querySelectorAll("#frSheet [data-frcourse]:not([data-frnat])")].map(b => b.dataset.frcourse);
   if(es[0] !== "English") fail("Spanish app should list English first", es);
   if(!/Aprender francés/.test(w.document.getElementById("frCourses").textContent)) fail("Spanish course names");
   console.log(fails ? `test24: ${fails} failures` : `test24: ${Object.keys(got).length} wrapper chains in order, first run OK`);

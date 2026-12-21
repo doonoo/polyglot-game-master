@@ -80,7 +80,8 @@ function frRender(){
     $("frTitle").textContent = t("fr_title"); $("frNote").textContent = t("fr_note");
     $("frCourses").hidden = false;
     $("frCourses").innerHTML = frCourses().map(v => `<button class="frcourse" data-frcourse="${esc(v)}"><span class="flag">${FR_FLAG[v]}</span><span class="tx">${esc(frLabel(v))}<small>${esc(frLevels(v))}</small></span></button>`).join("");
-    $("frCourses").insertAdjacentHTML("beforeend", EnglishPractice.entry());
+    // 3.6: English for French, Portuguese, Mandarin and Arabic speakers, each in its own language
+    $("frCourses").insertAdjacentHTML("beforeend", ENX.map(c => `<button class="frcourse" data-frcourse="English" data-frnat="${esc(XL_NAME[c])}" lang="${c}" dir="auto"><span class="flag">${FR_FLAG[XL_NAME[c]]}</span><span class="tx">${esc(ENX_LEARN[c])}<small>${esc(frLevels("English"))}</small></span></button>`).join(""));
     $("frBtns").innerHTML = `<button class="ghost" id="frSkip">${esc(t("fr_menu"))}</button>`;
   } else {
     $("frTitle").textContent = t("fr_go_title"); $("frNote").textContent = t("fr_go_note");
@@ -92,8 +93,9 @@ function frOpen(){ frPick = null; frRender(); $("frSheet").hidden = false; setTi
 // 3.2: new players start in Story Mode (where the lessons are taught); Practice is for practising
 const FR_MODE = () => MODES.some(m => m.id === 16) ? 16 : 1;
 function frClose(){ $("frSheet").hidden = true; frSet(FR_KEY); renderMenu(); }
-function frChoose(v){
+function frChoose(v, nat){
   const s = $("targetSel"); s.value = v; s.dispatchEvent(new Event("change", {bubbles:true}));
+  if(nat){ const n = $("nativeSel"); n.value = nat; n.dispatchEvent(new Event("change", {bubbles:true})); }
   setup.mode = FR_MODE(); setup.level = "A1"; renderMenu();
   frPick = v; frRender();
   setTimeout(() => { const g = $("frGo"); if(g) g.focus(); }, 30);
@@ -107,7 +109,7 @@ function frStart(){
 document.addEventListener("click", e => {
   if($("frSheet").hidden) return;
   const c = e.target.closest("[data-frcourse]");
-  if(c) return frChoose(c.dataset.frcourse);
+  if(c) return frChoose(c.dataset.frcourse, c.dataset.frnat);
   if(e.target.closest("#frGo")) return frStart();
   if(e.target.closest("#frBack")){ frPick = null; return frRender(); }
   if(e.target.closest("#frSkip") || e.target.id === "frSheet") return frClose();

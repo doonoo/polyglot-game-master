@@ -2,14 +2,14 @@
 
 <img src="www/icons/icon-192.png" alt="Leo the lion, the PolyMaster mascot" width="110" align="right">
 
-Learn **Spanish** (for English speakers), **English** (for Spanish speakers), or **French**, **Portuguese**, **Mandarin Chinese** and **Arabic** (for English speakers) with mini-games.
+Learn **Spanish** (for English speakers), **English** (for Spanish, French, Portuguese, Chinese and Arabic speakers), or **French**, **Portuguese**, **Mandarin Chinese** and **Arabic** (for English speakers) with mini-games.
 Free, open source, works offline. No account, no ads, no tracking.
 
 **▶ Play now: https://doonoo.github.io/polyglot-game-master/** · **📱 [Android app (APK)](https://github.com/doonoo/polyglot-game-master/releases/download/latest/PolyglotGameMaster.apk)**
 
 ### Learn English in four more languages
 
-Under **Languages → I speak**, choose Arabic, Mandarin Chinese, French or Portuguese to open English practice from any course. Closing practice restores your previous course. The welcome screen also includes shortcuts in each language. Each route offers 50 lessons across A1–B2 drawn from the corresponding language pack. Preview bilingual sentence pairs, choose English translations, type answers or practise listening when your device has speech support. Review missed sentences at each level. Your regular game stays saved separately.
+Pick **English** under **Learning**, then **French**, **Portuguese**, **Chinese** or **Arabic** under **I speak** (the welcome screen has a button for each too). The interface switches to your language and the whole game plays English through it: Practice, Story Mode, Survivor, Vocab, Island Hopper, Sandbox, Card Clash and Dialogues, alone or with two players, A1 to B2 (about 540 sentences per language). Numbers, Conjugation Station, Tricky Pairs and Grammar Gym explain English for Spanish speakers, so they are off for these four for now.
 
 ### Interface languages
 

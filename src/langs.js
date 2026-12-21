@@ -75,22 +75,15 @@ const xlSpace = s => String(s).replace(/([㐀-鿿，。])\s+(?=[㐀-鿿，。])/
 })();
 
 /* ---------- menu: who can learn what ---------- */
-const XL_NATIVES = ["English", "Spanish"];
+// 3.6: French, Portuguese, Mandarin and Arabic speakers learn English in the main game (ennative.js)
+const XL_NATIVES = ["English", "Spanish", "French", "Portuguese", "Mandarin Chinese", "Arabic"];
 fillLangSelects = function(){
   const tgt = setup.target, nat = setup.native;
   $("targetSel").innerHTML = LANGS.map(l => `<option value="${esc(l)}" ${l === tgt ? "selected" : ""}>${esc(langLabel(l))}</option>`).join("");
-  $("nativeSel").innerHTML = XL_NATIVES.map(l => `<option value="${esc(l)}" ${l === nat ? "selected" : ""} ${xlIs(tgt) && l !== "English" ? "disabled" : ""}>${esc(langLabel(l))}</option>`).join("");
+  const name = l => { const c = xlCode(l), lb = langLabel(l), self = c && WL[c] ? WL[c].self : ""; return self && lb.toLowerCase() !== self.toLowerCase() ? lb + " (" + self + ")" : lb; };
+  // the world languages are taught through English, so their only "I speak" is English
+  $("nativeSel").innerHTML = XL_NATIVES.map(l => `<option value="${esc(l)}" ${l === nat ? "selected" : ""} ${xlIs(tgt) && l !== "English" ? "disabled" : ""}>${esc(name(l))}</option>`).join("");
   $("uiSel").innerHTML = UI_LANGS.map(l => `<option value="${l.code}" ${l.code === UI.code ? "selected" : ""}>${l.label}</option>`).join("");
-  // English practice can be launched from any selected course. Keep the
-  // exercise engine's native language unchanged while the dialog is open.
-  const group = document.createElement("optgroup");
-  group.label = t("learning") + " · " + langLabel("English");
-  for(const c of XL){
-    const label = langLabel(XL_NAME[c]), self = WL[c].self;
-    const name = label.toLowerCase() === self.toLowerCase() ? label : label + " (" + self + ")";
-    group.append(new Option(name, "english:" + c));
-  }
-  $("nativeSel").append(group);
   $("nativeSel").title = "";
 };
 renderMenu = wrap("renderMenu", "langs", renderMenu, orig => function(){
