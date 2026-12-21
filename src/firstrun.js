@@ -73,6 +73,7 @@ function frRender(){
     $("frTitle").textContent = t("fr_title"); $("frNote").textContent = t("fr_note");
     $("frCourses").hidden = false;
     $("frCourses").innerHTML = frCourses().map(v => `<button class="frcourse" data-frcourse="${esc(v)}"><span class="flag">${FR_FLAG[v]}</span><span class="tx">${esc(frLabel(v))}<small>${esc(frLevels(v))}</small></span></button>`).join("");
+    $("frCourses").insertAdjacentHTML("beforeend", EnglishPractice.entry());
     $("frBtns").innerHTML = `<button class="ghost" id="frSkip">${esc(t("fr_menu"))}</button>`;
   } else {
     $("frTitle").textContent = t("fr_go_title"); $("frNote").textContent = t("fr_go_note");

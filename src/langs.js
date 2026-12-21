@@ -81,6 +81,9 @@ fillLangSelects = function(){
   $("targetSel").innerHTML = LANGS.map(l => `<option value="${esc(l)}" ${l === tgt ? "selected" : ""}>${esc(langLabel(l))}</option>`).join("");
   $("nativeSel").innerHTML = XL_NATIVES.map(l => `<option value="${esc(l)}" ${l === nat ? "selected" : ""} ${xlIs(tgt) && l !== "English" ? "disabled" : ""}>${esc(langLabel(l))}</option>`).join("");
   $("uiSel").innerHTML = UI_LANGS.map(l => `<option value="${l.code}" ${l.code === UI.code ? "selected" : ""}>${l.label}</option>`).join("");
+  if(tgt === "English"){
+    for(const c of XL) $("nativeSel").add(new Option(WL[c].self + " → English", "english:"+c));
+  }
   $("nativeSel").title = xlIs(tgt) ? t("xl_onlyEn") : "";
 };
 renderMenu = wrap("renderMenu", "langs", renderMenu, orig => function(){

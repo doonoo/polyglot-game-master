@@ -7,6 +7,10 @@ Free, open source, works offline. No account, no ads, no tracking.
 
 **▶ Play now: https://doonoo.github.io/polyglot-game-master/** · **📱 [Android app (APK)](https://github.com/doonoo/polyglot-game-master/releases/download/latest/PolyglotGameMaster.apk)**
 
+### Learn English in four more languages
+
+Choose **تعلّم الإنجليزية**, **学英语**, **Apprendre l’anglais** or **Aprender inglês** on the welcome screen or main menu. Each route offers 50 lessons across A1–B2 drawn from the corresponding language pack. Preview bilingual sentence pairs, choose English translations, type answers or practise listening when your device has speech support. Review missed sentences at each level. The English practice screen uses your chosen language, while the wider app interface remains available in English and Spanish. Your regular game stays saved separately.
+
 ## Trailer
 
 [![Watch the trailer (46 seconds)](docs/trailer-poster.jpg)](https://doonoo.github.io/polyglot-game-master/trailer.mp4)
