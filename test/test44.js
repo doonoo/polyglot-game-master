@@ -27,7 +27,13 @@ function boot(hash = "", profile, spanish = false){
     assert.ok(b, "missing "+name+" in "+room.textContent.slice(0,100));
     b.click();
   };
-  const launch = c => d.querySelector('#menu [data-english="'+c+'"]').click();
+  const launch = c => {
+    $("nativeSel").value="english:"+c;
+    $("nativeSel").dispatchEvent(new w.Event("change",{bubbles:true}));
+    assert.equal($("targetSel").value,"English");
+    assert.equal($("nativeSel").value,"english:"+c);
+    assert.ok(room.hasAttribute("open"));
+  };
   return {w,d,$,room,act,launch,E:w.__english,P:w.__pgm};
 }
 const {w,d,$,room,act,launch,E,P}=boot();
@@ -81,6 +87,22 @@ reload.act("exit");
 $("targetSel").value="English";$("targetSel").dispatchEvent(new w.Event("change",{bubbles:true}));
 $("nativeSel").value="english:fr";$("nativeSel").dispatchEvent(new w.Event("change",{bubbles:true}));
 assert.equal(room.lang,"fr");assert.equal(P.setup.native,"Spanish");act("exit");
+assert.equal(d.querySelector("#menu .epLaunch"),null);
+for(const target of ["French","Spanish","English","Portuguese","Arabic","Mandarin Chinese"]){
+  $("targetSel").value=target;
+  $("targetSel").dispatchEvent(new w.Event("change",{bubbles:true}));
+  const native=P.setup.native;
+  assert.equal($("nativeSel").options.length,6);
+  for(const c of ["ar","fr","zh","pt"]){
+    launch(c);
+    assert.equal(room.lang,c);
+    assert.equal(P.setup.target,target);
+    assert.equal(P.setup.native,native);
+    act("exit");
+    assert.equal($("targetSel").value,target);
+    assert.equal($("nativeSel").value,native);
+  }
+}
 assert.deepEqual(errors,[]);
 console.log("English practice OK",lessons,"lessons",total,"prompts");
 w.close();reload.w.close();

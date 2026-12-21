@@ -81,10 +81,17 @@ fillLangSelects = function(){
   $("targetSel").innerHTML = LANGS.map(l => `<option value="${esc(l)}" ${l === tgt ? "selected" : ""}>${esc(langLabel(l))}</option>`).join("");
   $("nativeSel").innerHTML = XL_NATIVES.map(l => `<option value="${esc(l)}" ${l === nat ? "selected" : ""} ${xlIs(tgt) && l !== "English" ? "disabled" : ""}>${esc(langLabel(l))}</option>`).join("");
   $("uiSel").innerHTML = UI_LANGS.map(l => `<option value="${l.code}" ${l.code === UI.code ? "selected" : ""}>${l.label}</option>`).join("");
-  if(tgt === "English"){
-    for(const c of XL) $("nativeSel").add(new Option(WL[c].self + " → English", "english:"+c));
+  // English practice can be launched from any selected course. Keep the
+  // exercise engine's native language unchanged while the dialog is open.
+  const group = document.createElement("optgroup");
+  group.label = t("learning") + " · " + langLabel("English");
+  for(const c of XL){
+    const label = langLabel(XL_NAME[c]), self = WL[c].self;
+    const name = label.toLowerCase() === self.toLowerCase() ? label : label + " (" + self + ")";
+    group.append(new Option(name, "english:" + c));
   }
-  $("nativeSel").title = xlIs(tgt) ? t("xl_onlyEn") : "";
+  $("nativeSel").append(group);
+  $("nativeSel").title = "";
 };
 renderMenu = wrap("renderMenu", "langs", renderMenu, orig => function(){
   const r = orig.apply(this, arguments);
