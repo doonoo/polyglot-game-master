@@ -9,7 +9,7 @@ Free, open source, works offline. No account, no ads, no tracking.
 
 ### Learn English in four more languages
 
-Pick **English** under **Learning**, then **French**, **Portuguese**, **Chinese** or **Arabic** under **I speak** (the welcome screen has a button for each too). The interface switches to your language and the whole game plays English through it: Practice, Story Mode, Survivor, Vocab, Island Hopper, Sandbox, Card Clash and Dialogues, alone or with two players, A1 to B2 (about 540 sentences per language). Numbers, Conjugation Station, Tricky Pairs and Grammar Gym explain English for Spanish speakers, so they are off for these four for now.
+Pick **English** under **Learning**, then **French**, **Portuguese**, **Chinese** or **Arabic** under **I speak** (the welcome screen has a button for each too). The interface switches to your language and the whole game plays English through it: every mode, Stories included, alone or with two players, A1 to B2 (about 540 sentences per language, most with a typical learner mistake to catch, plus English grammar lessons). Number Cruncher, Conjugation Station and Tricky Pairs explain English in your language too.
 
 ### Interface languages
 

@@ -2,16 +2,16 @@
    Emmanuel: "I want the languages integrated into the game smoothly". 3.5.x opened a separate "Learn English"
    pop-up (english.js) when Français / Português / 中文 / العربية was picked under I speak; that room is gone.
    Now those four are ordinary I speak choices for the English course and the whole game plays English through
-   them: Practice, Story Mode, Survivor, Vocab, Island Hopper, Sandbox, Card Clash and Dialogues, two players
-   included. Numbers, Conjugation Station, Tricky Pairs and Grammar Gym explain English to Spanish speakers, so
-   they are switched off for these pairs (ENX_OFF), and Stories are too.
+   them: every mode and Stories, two players included (3.6.1: Numbers, Conjugation Station, Tricky Pairs, Grammar
+   Gym and Stories joined, with their Spanish explanations in the player's language, plus planted mistakes).
    Content: each world-language course read the other way round (prompt in the player's language, answer in
-   English), with the lesson titles translated (ENX_TITLES) and the lesson tip = its key words.
+   English), with the lesson titles translated (ENX_TITLES) and the lesson tip = its key words; each sentence
+   gets a planted learner mistake by rule (ENX_SLIPS, checked against the grader) and each level gets English
+   grammar lessons gathered from its own sentences (ENX_GRAM, tips in ennative_<code>.js).
    How: COURSE.en, VLIST[level] and VMAP.en are getters. They give this pair's data while the pair is in play
    (S on the game / end screen, else the menu's setup) and the Spanish speakers' English course otherwise, so
    every engine path that reads COURSE[LANG_CODE[target]] works unchanged. */
 const ENX = ["fr", "pt", "zh", "ar"];
-const ENX_OFF = [4, 7, 8, 10];
 const ENX_TITLES = {
   "ar": {
     "Greetings": "التحيات",
@@ -230,30 +230,140 @@ const enxOf = st => st && st.target === "English" && XL_BY_NAME[st.native] || ""
 const enxPlaying = () => { const g = $("game"), o = $("over"); return !!((g && !g.hidden) || (o && !o.hidden)); };
 function enxNow(){ return enxOf(typeof S !== "undefined" && S && enxPlaying() ? S : setup); }
 
+/* ---------- planted mistakes: real learner slips, made by rule and checked against the grader ---------- */
+// Each rule turns a right English sentence into a typical learner error (a dropped -s, a wrong article, a
+// regularised irregular past…). The first rule that applies (starting at a rotating rule, so the lessons get a
+// mix) and gives a sentence the grader rejects, normal and strict, becomes the item's planted mistake.
+const ENX_IRR = {went:"goed", ate:"eated", bought:"buyed", took:"taked", came:"comed", gave:"gived", wrote:"writed", drank:"drinked",
+  spoke:"speaked", made:"maked", saw:"seed", met:"meeted", left:"leaved", felt:"feeled", found:"finded", told:"telled", thought:"thinked",
+  slept:"sleeped", ran:"runned", sat:"sitted", got:"getted", lost:"losed", won:"winned", broke:"breaked", chose:"choosed", knew:"knowed",
+  sang:"singed", swam:"swimmed", flew:"flied", drove:"drived", built:"builded", began:"beginned", taught:"teached", brought:"bringed",
+  said:"sayed", heard:"heared", paid:"payed", sold:"selled", understood:"understanded", wore:"weared", stood:"standed", fell:"falled",
+  became:"becomed", forgot:"forgetted", sent:"sended", spent:"spended", kept:"keeped", read:null};
+const ENX_NOT3 = new Set(["is", "was", "isn't", "wasn't", "has", "does", "doesn't", "always", "sometimes", "perhaps", "this", "his", "us", "yes", "less", "also", "says", "plus", "thus"]);
+const enxCap = (a, b) => /^[A-Z]/.test(a) ? b.charAt(0).toUpperCase() + b.slice(1) : b;
+const enxSing = w => /(ss|x|ch|sh|o)es$/.test(w) ? w.slice(0, -2) : /[^aeiou]ies$/.test(w) ? w.slice(0, -3) + "y" : /s$/.test(w) && !/ss$/.test(w) ? w.slice(0, -1) : null;
+const ENX_SLIPS = [
+  s => s.replace(/\b(he|she|it) is\b/i, (m, p) => p + " are"),
+  s => s.replace(/\b(he|she|it) ([a-z']+)\b/i, (m, p, w) => {
+    const l = w.toLowerCase();
+    if(l === "has") return p + " have"; if(l === "does") return p + " do"; if(l === "doesn't") return p + " don't";
+    if(ENX_NOT3.has(l) || !/s$/.test(l) || l.length < 3) return m;
+    const b = enxSing(l); return b ? p + " " + b : m;
+  }),
+  s => s.replace(/\b(an?) (?!lot\b|few\b|little\b|bit\b|couple\b)([a-z]+)/i, (m, a, w) => enxCap(a, a.toLowerCase() === "a" ? "an" : "a") + " " + w),
+  s => s.replace(/\b(is|am|are|was|were|be) (an?) /i, "$1 "),
+  s => s.replace(/\bI am |\bI'm /, "I ").replace(/\b(you|we|they) are (?!not)/i, "$1 "),
+  s => { const m = s.match(/\b(went|ate|bought|took|came|gave|wrote|drank|spoke|made|saw|met|left|felt|found|told|thought|slept|ran|sat|got|lost|won|broke|chose|knew|sang|swam|flew|drove|built|began|taught|brought|said|heard|paid|sold|understood|wore|stood|fell|became|forgot|sent|spent|kept)\b/i);
+    return m ? s.replace(m[0], enxCap(m[0], ENX_IRR[m[0].toLowerCase()])) : s; },
+  s => s.replace(/\b(did(?:n't| not)?) (I|you|he|she|it|we|they) ([a-z]+)\b/i, (m, d, p, v) => { const V = ENV[v.toLowerCase()]; return V ? `${d} ${p} ${first(V.p)}` : m; }),
+  s => s.replace(/\b(two|three|four|five|six|seven|eight|nine|ten|\d+) ([a-z]+)\b/i, (m, n, w) => { const b = enxSing(w); return b && b.length > 1 ? n + " " + b : m; }),
+  s => s.replace(/\b([a-z]{3,}er) than\b/i, (m, w) => /^(other|rather|whether|never|ever)$/i.test(w) ? m : "more " + w + " than"),
+  s => s.replace(/^(Where|What|Who|How|When) (is|are) ([^?]+)\?$/, (m, q, v, rest) => rest.split(" ").length <= 4 && /^(the|my|your|his|her|our|their|this|that|these|those) /i.test(rest) ? `${q} ${rest} ${v}?` : m),
+  s => s.replace(/\bon (Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday)/, "in $1").replace(/\bat night\b/, "in night").replace(/\bin the (morning|afternoon|evening)\b/, "on the $1"),
+  s => s.replace(/(\b[A-Za-z']+ )(will|can|must|should) (?!not\b|be\b|you\b|i\b|we\b|they\b|he\b|she\b|it\b)([a-z]+)/, "$1$2 to $3"),
+  s => s.replace(/\b(the|a|an|my|your|his|her|our|their|this|that) (big|small|red|blue|new|old|good|nice|beautiful|little|white|black|green|young|long|short|tall|cold|hot|expensive|cheap|delicious|interesting|important|favorite|favourite|best|large|happy|busy|quiet|clean|modern|famous|fresh|free|local|public|traditional) ([a-z]{3,})\b/i,
+    (m, d, a, n) => /^(and|one|ones|for|to|of|in|at|with|enough|than|as)$/.test(n) ? m : `${d} ${n} ${a}`),
+  s => s.replace(/^(Where|What|When|How|Why|Who) (do|does|did) /, "$1 "),
+  s => s.replace(/\b(I|you|we|they) (don't|do not) /i, "$1 no ").replace(/\b(he|she|it) (doesn't|does not) /i, "$1 no "),
+  s => s.replace(/^It is |^It's /, "Is "),
+  s => s.replace(/\bmany ([a-z]+s)\b/i, "much $1"),
+  s => s.replace(/\b(go|goes|going|went|come|comes|coming|came|get|got) home\b/i, "$1 to home"),
+  s => /\b(yesterday|last|ago)\b/i.test(s) ? s.replace(/\b(I|you|he|she|we|they) ([a-z]{2,}?)(ed)\b/i, (m, p, b) => p + " " + (/(at|it|ot|ut)$/.test(b + "e") ? b : b)) : s,
+  s => /\bif\b|\bwish\b/i.test(s) ? s : s.replace(/\b(they|we|you) were\b/i, "$1 was").replace(/\b(I|he|she|it) was\b/i, "$1 were"),
+  s => s.replace(/\b(I|you|we|they) have\b/, "$1 has"),
+  s => s.replace(/^(The|My|Your|His|Her|Our|Their|This|That) ([a-z]+[^s\W]) (is|was)\b/, (m, d, n, v) => `${d} ${n} ${v === "is" ? "are" : "were"}`),
+  s => s.replace(/^(The|My|Your|His|Her|Our|This|That) ([a-z]+[^s\W]) ([a-z]+)\b/, (m, d, n, v) => {
+    if(ENX_NOT3.has(v) || !/[^s]s$/.test(v) || v.length < 4) return m;
+    const b = enxSing(v); return b ? `${d} ${n} ${b}` : m; }),
+  s => s.replace(/^(This|That) is\b/, "$1 are"),
+  s => s.replace(/\b(know|see|saw|call|called|love|like|help|ask|tell|meet|met|visit|miss|thank) (her|him|them|me|us)\b/i, (m, v, o) => `${v} ${{her:"she", him:"he", them:"they", me:"I", us:"we"}[o.toLowerCase()]}`),
+  s => s.replace(/\b(have|has|had)( never| already| just)? (seen|eaten|gone|done|taken|written|spoken|given|known|forgotten|begun|broken|chosen|driven|flown|swum)\b/i,
+    (m, h, a, p) => `${h}${a || ""} ${{seen:"saw", eaten:"ate", gone:"went", done:"did", taken:"took", written:"wrote", spoken:"spoke", given:"gave", known:"knew", forgotten:"forgot", begun:"began", broken:"broke", chosen:"chose", driven:"drove", flown:"flew", swum:"swam"}[p.toLowerCase()]}`),
+  s => s.replace(/^There are (\w+)/, "There is $1"),
+  s => s.replace(/^Don't /, "No "),
+  s => s.replace(/(\w[ ,]+)it(?: is|'s)\b/, "$1is"),
+  s => s.replace(/\bI agree\b/, "I am agree"),
+  s => s.replace(/\b(want|wants|need|needs|wanted) to ([a-z]+)/i, "$1 $2"),
+  s => s.replace(/\blisten to\b/i, "listen"),
+  s => s.replace(/\b(am|is|are) ([a-z]+ing)\b/, "$2")
+];
+const ENX_ST = {mode:1, target:"English", native:"French"}, ENX_STRICT = {mode:3, target:"English", native:"French"};
+function enxSlip(pattern, n){
+  const T = canon(pattern), ch = {game:"Classic Mine", al:"en", k:"s", acc:[pattern], answerKey:T, target:"", cw:[], why:""};
+  for(let i = 0; i < ENX_SLIPS.length; i++){
+    let w; try{ w = ENX_SLIPS[(n + i) % ENX_SLIPS.length](T); }catch(e){ continue; }
+    if(!w || w === T || norm(w, "en") === norm(T, "en")) continue;
+    try{ if(!gradeLocal(ENX_ST, ch, w, false).correct && !gradeLocal(ENX_STRICT, ch, w, false).correct) return w; }catch(e){}
+  }
+  return null;
+}
+
+/* ---------- English grammar points: lessons gathered from each level's own sentences ---------- */
+const ENX_GRAM = [
+  {id:"be", lv:["A1"], re:/\b(am|is|are)\b/},
+  {id:"art", lv:["A1"], re:/\b(a|an)\b/},
+  {id:"s3", lv:["A1", "A2"], re:/\b(he|she|it) (?!is\b|was\b|can\b|will\b)[a-z]+s\b/},
+  {id:"plur", lv:["A1"], re:/\b(two|three|four|five|six|seven|eight|nine|ten|\d+) [a-z]+s\b/},
+  {id:"neg", lv:["A1", "A2"], re:/\b(don't|doesn't|do not|does not)\b/},
+  {id:"q", lv:["A1"], re:/^(do|does|where|what|who|how|when|is|are)\b.*\?$/},
+  {id:"prep", lv:["A1", "A2"], re:/\b(on (monday|tuesday|wednesday|thursday|friday|saturday|sunday)|at (night|noon|\d)|in the (morning|afternoon|evening))/},
+  {id:"past", lv:["A2"], re:/\b(was|were|went|did|ate|bought|saw|took|came|made|[a-z]{3,}ed)\b/},
+  {id:"prog", lv:["A2"], re:/\b(am|is|are) [a-z]+ing\b/},
+  {id:"inf", lv:["A2"], re:/\b(want|wants|need|needs|like|likes|try|tries) to\b/},
+  {id:"fut", lv:["A2", "B1"], re:/\b(will|going to)\b/},
+  {id:"modal", lv:["A2", "B1"], re:/\b(can|must|should|could)\b/},
+  {id:"comp", lv:["A2", "B1"], re:/\b([a-z]+er|more [a-z]+) than\b/},
+  {id:"perf", lv:["B1", "B2"], re:/\b(have|has) (been|[a-z]+ed|seen|done|gone|eaten|taken|written|known|had|made)\b/},
+  {id:"rel", lv:["B1", "B2"], re:/[a-z] (who|which) /},
+  {id:"cond", lv:["B1", "B2"], re:/\bif\b/},
+  {id:"pass", lv:["B2"], re:/\b(is|are|was|were|been|be) [a-z]+(ed|built|made|sold|held|found|known|written|spoken|taken|given)\b/}
+];
+const ENX_GRAM_N = 6;
+
 /* ---------- courses: each world-language course read the other way round ---------- */
 const enxWord = s => String(s || "").replace(/\s*\([^)]*\)/g, "").split(/[|/]/)[0].trim();
 const ENXC = {};
 for(const c of ENX){
   const src = COURSE[c]; if(!src) continue;
-  const course = {}, used = new Set();
-  for(const lv of Object.keys(src)) course[lv] = src[lv].map(L => {
-    let title = (ENX_TITLES[c] || {})[L.t] || L.t;
-    if(used.has(title)) title += " · " + lv;
-    used.add(title);
-    // lesson words: English first (the course's language), the player's word as the meaning
-    const w = (L.w || []).map(([tw, en]) => [enxWord(en), c === "zh" ? xlSpace(tw) : tw]).filter(p => p[0]);
-    const keys = new Set(w.map(p => p[0].toLowerCase()));
-    const it = L.it.map(x => {
-      const en = String(x[0]).trim(), T = canon(en);
-      const words = T.split(" ").map(s => s.replace(/[.,!?;:"]/g, "")).filter(Boolean);
-      let cz = words.find(s => keys.has(s.toLowerCase())) || words.slice().sort((a, b) => b.length - a.length).find(s => s.length >= 3) || "";
-      try{ if(cz && !blank(T, cz)) cz = ""; }catch(e){ cz = ""; }
-      const local = c === "zh" ? xlSpace(x[1]) : x[1];
-      return cz ? [local, en, cz] : [local, en];
+  const D = ENXD[c] || {}, course = {}, used = new Set();
+  let n = 0;
+  for(const lv of Object.keys(src)){
+    course[lv] = src[lv].map(L => {
+      let title = (ENX_TITLES[c] || {})[L.t] || L.t;
+      if(used.has(title)) title += " · " + lv;
+      used.add(title);
+      // lesson words: English first (the course's language), the player's word as the meaning
+      const w = (L.w || []).map(([tw, en]) => [enxWord(en), c === "zh" ? xlSpace(tw) : tw]).filter(p => p[0]);
+      const keys = new Set(w.map(p => p[0].toLowerCase()));
+      const it = L.it.map(x => {
+        const en = String(x[0]).trim(), T = canon(en);
+        const words = T.split(" ").map(s => s.replace(/[.,!?;:"]/g, "")).filter(Boolean);
+        let cz = words.find(s => keys.has(s.toLowerCase())) || words.slice().sort((a, b) => b.length - a.length).find(s => s.length >= 3) || "";
+        try{ if(cz && !blank(T, cz)) cz = ""; }catch(e){ cz = ""; }
+        const local = c === "zh" ? xlSpace(x[1]) : x[1], wrong = enxSlip(en, n++);
+        return wrong ? [local, en, cz || null, wrong] : cz ? [local, en, cz] : [local, en];
+      });
+      const b = w.slice(0, 4).map(([e, l]) => `**${e}** = ${l}`).join(" · ");
+      return {t:title, k:L.k === "f" ? "f" : "t", b, ico:L.ico, w:w.slice(0, 10), it, enx:c};
     });
-    const b = w.slice(0, 4).map(([e, l]) => `**${e}** = ${l}`).join(" · ");
-    return {t:title, k:L.k === "f" ? "f" : "t", b, ico:L.ico, w:w.slice(0, 10), it, enx:c};
-  });
+    // grammar points: sentences of this level that show the point move into a lesson of their own
+    for(const g of ENX_GRAM){
+      if(!g.lv.includes(lv) || !D.gram || !D.gram[g.id]) continue;
+      const take = [];
+      for(const L of course[lv]){
+        if(L.k === "g") continue;
+        for(let i = L.it.length - 1; i >= 0 && take.length < ENX_GRAM_N && L.it.length > 6; i--)
+          if(g.re.test(canon(L.it[i][1]).toLowerCase())) take.push(L.it.splice(i, 1)[0]);
+        if(take.length >= ENX_GRAM_N) break;
+      }
+      if(take.length < 4){ for(const x of take) course[lv].find(L => L.k !== "g").it.push(x); continue; }
+      let title = D.gram[g.id][0];
+      if(used.has(title)) title += " · " + lv;
+      used.add(title);
+      course[lv].push({t:title, k:"g", b:D.gram[g.id][1], ico:"📐", w:[], it:take.reverse(), enx:c, gid:g.id});
+    }
+  }
   ENXC[c] = course;
 }
 const EN_BASE = COURSE.en;
@@ -299,6 +409,60 @@ for(const T of [GMT, MCT, MG2T, ALT_TXT, LN]) for(const c of ENX)
 // islands of the world-language courses are named in English (uiLabel translates them)
 for(const isl of ISLANDS) if(isl.lang) for(const c of ENX) if(isl[c] === undefined) isl[c] = isl.en;
 
+/* ---------- the English drills explained to Spanish speakers, in the player's language ---------- */
+// Titles and tips come from the interface packs (labels / UI_NOTES, keyed by the Spanish text); prompts, verb
+// meanings, story questions and shop words from ENXD (ennative_<code>.js).
+const enxLabel = (c, s) => (UI_PACKS[c] && UI_PACKS[c].labels && UI_PACKS[c].labels[s]) || s;
+const enxNote = (c, s) => s ? String(s).split("\n").map(x => uiNote(x, c)).join("\n") : s;
+const ENX_CACHE = {conj:{}, tricky:{}};
+const CONJ_EN = CONJ.en, TRICKY_EN = TRICKY.en;
+// verb drill titles and tense names: the usual English names of the tenses (how English is taught everywhere),
+// in CONJ.en order, instead of the Spanish ones (the packs' machine translations of them read badly)
+const ENX_CONJ_T = ["To be: present", "To be: negative", "Present simple: I, you, we, they", "Present simple: he / she + -s",
+  "Present simple: -es", "Present simple: -ies", "Have and has", "Negative: don't and doesn't", "Questions: do and does", "Present review",
+  "To be: past (was / were)", "Past simple: regular (-ed)", "Past simple: spelling changes", "Irregular past I", "Irregular past II",
+  "Irregular past III", "Past negative: didn't", "Past questions: did", "Present continuous", "-ing: spelling", "Future with going to",
+  "Future with will", "Past review", "Future review", "Present perfect: regular", "Irregular participles I", "Irregular participles II",
+  "Irregular participles III", "Present perfect negative", "Past continuous", "Would", "Used to", "Past simple or present perfect",
+  "Irregular verbs review", "B1 review", "Past perfect", "Present perfect continuous", "Past perfect continuous", "Future continuous",
+  "Future perfect", "Conditional perfect", "Irregulars: past and participle", "Perfect tenses review", "Continuous tenses review",
+  "Final boss: every tense"];
+const ENX_TENSE = {bePres:"present", beNeg:"negative", bePast:"past", pres:"present simple", presNeg:"present simple negative",
+  presQ:"present simple question", past:"past simple", pastNeg:"past simple negative", pastQ:"past simple question", prog:"present continuous",
+  goingTo:"future with going to", will:"future with will", presPerf:"present perfect", presPerfNeg:"present perfect negative",
+  pastProg:"past continuous", would:"conditional (would)", usedTo:"used to", pastPerf:"past perfect", presPerfProg:"present perfect continuous",
+  futProg:"future continuous", futPerf:"future perfect", condPerf:"conditional perfect", pastPerfProg:"past perfect continuous"};
+function enxConj(c){
+  if(ENX_CACHE.conj[c]) return ENX_CACHE.conj[c];
+  const out = {};
+  let k = 0;
+  for(const lv of Object.keys(CONJ_EN)) out[lv] = CONJ_EN[lv].map(x => Object.assign({}, x, {t:ENX_CONJ_T[k++] || x.t, b:enxNote(c, x.b)}));
+  return ENX_CACHE.conj[c] = out;
+}
+function enxTricky(c){
+  if(ENX_CACHE.tricky[c]) return ENX_CACHE.tricky[c];
+  const D = ENXD[c] || {}, P = D.tricky || [], out = {};
+  let k = 0;
+  for(const lv of Object.keys(TRICKY_EN)) out[lv] = TRICKY_EN[lv].map(x => Object.assign({}, x, {
+    t:x.t.replace(/ o /g, " / ").replace(/; /g, " · "), b:enxNote(c, x.b),
+    w:x.w ? x.w.map((p, i) => [p[0], (D.here || [])[i] || p[1]]) : x.w,
+    it:x.it.map(it => { const y = it.slice(); if(P[k]) y[0] = P[k]; k++; return y; })}));
+  if(k !== P.length) try{ console.warn("ennative: Tricky Pairs prompts for", c, P.length, "≠", k); }catch(e){}
+  return ENX_CACHE.tricky[c] = out;
+}
+Object.defineProperty(CONJ, "en", {configurable:true, enumerable:true, get(){ const c = enxNow(); return c ? enxConj(c) : CONJ_EN; }, set(v){}});
+Object.defineProperty(TRICKY, "en", {configurable:true, enumerable:true, get(){ const c = enxNow(); return c ? enxTricky(c) : TRICKY_EN; }, set(v){}});
+// number skills: titles in every language (Number Cruncher reads concept[native code])
+for(const lv of Object.keys(NUMSYL)) for(const x of NUMSYL[lv]) for(const c of ENX) if(x[c] === undefined) x[c] = enxLabel(c, x.es || x.en) || x.en;
+// story questions in the player's language (the world-language stories, read in English)
+for(const s of STORIES) if(s.lang && ENXD[s.lang] && ENXD[s.lang].stories){
+  const qs = ENXD[s.lang].stories[s.id] || [];
+  let j = 0;
+  for(const p of s.p) if(p.q){ if(qs[j]) p.q[s.lang] = qs[j]; j++; }
+}
+const ENV_KEYS = Object.keys(ENV);
+const ENX_SHOP = {"cuesta":0, "en total":1, "el cambio":2};
+
 /* ---------- engine hooks ---------- */
 // the lesson order is cached per course code and level: keep these courses' orders apart from "en"
 cefrOrder = wrap("cefrOrder", "ennative", cefrOrder, orig => function(tgt, lv){
@@ -314,44 +478,43 @@ islandsFor = wrap("islandsFor", "ennative", islandsFor, orig => function(target)
   return orig.apply(this, arguments);
 });
 storiesFor = wrap("storiesFor", "ennative", storiesFor, orig => function(tgt){
-  return tgt === "en" && enxNow() ? [] : orig.apply(this, arguments);
+  const c = tgt === "en" && enxNow();
+  return c ? STORIES.filter(s => s.lang === c && s.p.every(p => !p.q || p.q[c])) : orig.apply(this, arguments);
 });
-mixSources = wrap("mixSources", "ennative", mixSources, orig => function(st){ return enxOf(st) ? [] : orig.apply(this, arguments); });
-customCombos = wrap("customCombos", "ennative", customCombos, orig => function(cfg, target){
-  const out = orig.apply(this, arguments);
-  return enxNow() ? out.filter(x => !ENX_OFF.includes(x.mode)) : out;
+// verb meanings in the player's language (genConj reads ENV[verb].es)
+genConj = wrap("genConj", "ennative", genConj, orig => function(st){
+  const c = enxOf(st), V = c && ENXD[c] && ENXD[c].verbs;
+  if(!V) return orig.apply(this, arguments);
+  const saved = ENV_KEYS.map(k => ENV[k].es), tn = CT_NAME.en;
+  ENV_KEYS.forEach((k, i) => { if(V[i]) ENV[k].es = V[i]; });
+  CT_NAME.en = ENX_TENSE;
+  try{ return orig.apply(this, arguments); }
+  finally{ ENV_KEYS.forEach((k, i) => { ENV[k].es = saved[i]; }); CT_NAME.en = tn; }
 });
-ptItems = wrap("ptItems", "ennative", ptItems, orig => function(kind, target){
-  return enxNow() && kind !== "l" && kind !== "vocab" ? [] : orig.apply(this, arguments);
-});
-startNew = wrap("startNew", "ennative", startNew, orig => function(){
-  if(enxOf(setup) && ENX_OFF.includes(setup.mode)) setup.mode = 1;
-  return orig.apply(this, arguments);
-});
-// Chinese is stored with spaces between words; on screen it is written without them
 generate = wrap("generate", "ennative", generate, orig => function(st, plan){
-  const res = orig.apply(this, arguments);
-  if(enxOf(st) === "zh" && res){
-    const ch = res.challenge;
-    if(ch){
-      for(const k of ["target", "mean", "hint"]) if(typeof ch[k] === "string") ch[k] = xlSpace(ch[k]);
-      if(ch.dlg && Array.isArray(ch.dlg.hist)) ch.dlg.hist.forEach(h => { if(h.tr) h.tr = xlSpace(h.tr); });
-    }
-    if(res.lesson && Array.isArray(res.lesson.words)) res.lesson.words.forEach(x => { if(typeof x.m === "string") x.m = xlSpace(x.m); });
+  const res = orig.apply(this, arguments), c = enxOf(st);
+  if(!c || !res) return res;
+  const ch = res.challenge;
+  // tips written in Spanish for Spanish speakers (numbers, verbs, tricky pairs): the player's language
+  if(res.lesson && res.lesson.body) res.lesson.body = enxNote(c, res.lesson.body);
+  if(ch && ch.why) ch.why = enxNote(c, ch.why);
+  // a number's meaning was written in Spanish words: show the digits instead (or nothing when the question has none)
+  if(ch && (ch.k === "n" || ch.nn || st.mode === 4 || /^(Digit Dictation|Real-World Numbers|Clock Watcher|Price Check|Number Pick|Number Match)$/.test(ch.game)) && ch.mean && /\p{L}/u.test(ch.mean) && ch.game !== "Linguistic Math") ch.mean = /\d/.test(ch.target || "") ? String(ch.target) : "";
+  if(res.lesson && Array.isArray(res.lesson.words)) res.lesson.words.forEach(x => {
+    if(typeof x.m === "string" && ENX_SHOP[x.m] !== undefined && ENXD[c].shop) x.m = ENXD[c].shop[ENX_SHOP[x.m]];
+    if(c === "zh" && typeof x.m === "string") x.m = xlSpace(x.m);
+  });
+  // Chinese is stored with spaces between words; on screen it is written without them
+  if(c === "zh" && ch){
+    for(const k of ["target", "mean", "hint"]) if(typeof ch[k] === "string") ch[k] = xlSpace(ch[k]);
+    if(ch.dlg && Array.isArray(ch.dlg.hist)) ch.dlg.hist.forEach(h => { if(h.tr) h.tr = xlSpace(h.tr); });
   }
   return res;
 });
 renderMenu = wrap("renderMenu", "ennative", renderMenu, orig => function(){
-  const c = enxOf(setup);
-  if(c && ENX_OFF.includes(setup.mode)){ setup.mode = 1; }
-  const r = orig.apply(this, arguments);
-  document.querySelectorAll("#modes [data-mode]").forEach(b => {
-    const off = !!c && ENX_OFF.includes(+b.dataset.mode);
-    if(off){ b.disabled = true; b.classList.add("xl-off"); b.title = t("xl_soon", {lang:langLabel(setup.native)}); }
-  });
+  const r = orig.apply(this, arguments), c = enxOf(setup);
   const note = $("xlNote");
   if(note && c){ note.hidden = false; note.textContent = "🌍 " + ENX_LEARN[c] + " · " + WL[c].self; }
-  const sb = $("storiesBtn"); if(sb && c){ sb.disabled = true; sb.title = t("xl_storiesNA"); }
   return r;
 });
 
@@ -367,4 +530,4 @@ $("nativeSel").addEventListener("change", () => {
   $("uiSel").value = want;
   $("uiSel").dispatchEvent(new Event("change", {bubbles:true}));
 });
-if(window.__PGM_TEST) window.__enx = {ENXC, ENXV, ENXM, EN_BASE, enxNow, enxOf, ENX_OFF};
+if(window.__PGM_TEST) window.__enx = {ENX_CONJ_T, ENXC, ENXV, ENXM, EN_BASE, enxNow, enxOf, enxSlip, enxConj, enxTricky, ENXD, CONJ_EN, TRICKY_EN};
