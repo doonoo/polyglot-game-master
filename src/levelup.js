@@ -113,7 +113,7 @@ function luCheckLevel(){
   if(now <= p.lvl) return;
   for(let L = p.lvl + 1; L <= now; L++){
     const ti = luTitle(L);
-    luBanner(`<span class="lb-t"><b>${esc(t("luUp"))}</b><small>${esc(t("luLevel", {n:L}))} · ${esc(ti.name)}</small></span>`, "lvl", 1700);
+    luBanner(`<span class="lb-t"><b>${esc(t("luUp"))}</b><small>${esc(t("luLevel", {n:L}))} · ${esc(ti.name)} · +25 🪙</small></span>`, "lvl", 1700);
     setTimeout(() => { try{ Sound.levelUp(); confetti(110); }catch(e){} }, 0);
   }
   p.lvl = now; saveProfile();
@@ -176,7 +176,7 @@ function luChBanner(P, L){
     const ev = L.ev;
     if(seg){ seg.classList.remove("burst"); void seg.offsetWidth; seg.classList.add("burst"); }
     const head = ev.all ? t("luAllClear") : t(P.cs === 1 && S.mode === 11 ? "luFoeClear" : "luChClear", {n:ev.ch});
-    luBanner(`<span class="lb-big">${ev.all ? "🏆" : "✓"}</span><span class="lb-t"><b>${esc(head)}</b><small>+1 ⭐${ev.all || ev.ch >= ev.of ? "" : " · " + esc(t("luChNext", {n:ev.ch + 1}))}</small></span>`, "", 1400);
+    luBanner(`<span class="lb-big">${ev.all ? "🏆" : "✓"}</span><span class="lb-t"><b>${esc(head)}</b><small>+1 ⭐${luTP() ? "" : " +10 🪙"}${ev.all || ev.ch >= ev.of ? "" : " · " + esc(t("luChNext", {n:ev.ch + 1}))}</small></span>`, "", 1400);
     try{ Sound.star(Math.min(2, (ev.ch - 1) % 3)); }catch(e){}
     try{ confetti(ev.all ? 140 : 45); }catch(e){}          // 3.0: a little confetti for every chapter, a lot for a whole level
   }

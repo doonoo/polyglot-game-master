@@ -125,7 +125,7 @@ function start(mode, level){
   $("luCard").click();
   if(!$("stSheet") || $("stSheet").hidden) fail("the level card should open Study tools");
   else w.__study.studyClose();
-  if(P.profile.fun !== undefined && P.profile.fun.coins) fail("coins should be gone", JSON.stringify(P.profile.fun));
+  if(!P.profile.fun || !(P.profile.fun.coins > 0)) fail("coins should be counted (3.7)", JSON.stringify(P.profile.fun));
   const r = LU.luRank(12); if(r.i !== 1 || !r.next || r.next.need !== 13) fail("rank math", JSON.stringify(r));
   /* ---------- phone + any clock: a miss shows the right answer on the next question, no scrolling ---------- */
   {

@@ -240,7 +240,57 @@ const CHIP_MORE = {
        lead:["D5 - - - A5 - - - F5 - - - E5 - D5 -", "F5 - - - D6 - - - Bb5 - - - A5 - F5 -", "G5 - - - E5 - - - C6 - - - G5 - E5 -", "A5 - - - C#6 - - - E6 - - - - - . ."],
        arp:"0 1 2 1 0 1 2 1 0 1 2 1 0 1 2 1", bass:"R R . R R . R . R R . R O . R .", drum:["k . h k s . h . k k h . s . s s"]}}}
 };
-Object.assign(CHIP_TRACKS, CHIP_MORE);
+/* 3.7: songs sold in Leo's Shop (store.js). They join the playlists and the song list once bought. */
+const CHIP_SHOP = {
+  reggae:{bpm:142, leadVol:.07, arpVol:.045, verb:.25, inst:{lead:"organ", arp:"pluck", bass:"sub", drum:"lofi"}, loop:["A","B"], sec:{
+    A:{ch:["C","Am","F","G"],
+       lead:["G5 - - - - - E5 - G5 - - - . . . .", "A5 - - - G5 - E5 - C5 - - - . . . .", "F5 - - - - - A5 - C6 - - - A5 - F5 -", "G5 - - - D5 - - - B4 - - - . . . ."],
+       arp:". . . . 1 . . . . . . . 2 . . .", bass:"R - - . . . R - 3 - - . 5 - - .", drum:["h . . . h . h . ks . . . h . h ."]},
+    B:{ch:["F","C","Dm","G"],
+       lead:["C6 - - - A5 - - - F5 - - - A5 - - -", "G5 - - - E5 - - - . . C5 - E5 - G5 -", "F5 - - - D5 - - - A5 - - - F5 - D5 -", "D5 - - - - - B4 - G4 - - - . . . ."],
+       arp:". . . . 1 . . . . . . . 2 . . .", bass:"R - - . . . R - 3 - - . 5 - - .", drum:["h . . . h . h . ks . . . h . h .", "h . . . h . h . ks . . . s . s s"]}}},
+
+  disco:{bpm:118, pad:true, padVol:.016, leadVol:.055, arpVol:.04, verb:.18, inst:{lead:"saw", arp:"epiano", bass:"pick", drum:"house", pad:"pad"}, loop:["A","B"], sec:{
+    A:{ch:["Dm7","G7","Cmaj7","Am7"],
+       lead:["A5 - - A5 - - F5 - D5 - F5 - A5 - - -", "B5 - - B5 - - G5 - D5 - F5 - G5 - - -", "E5 - - G5 - - B5 - - - G5 - E5 - - -", "C5 - E5 - G5 - A5 - - - - - . . . ."],
+       arp:". . 1 . . 2 . . . . 3 . . 2 . .", bass:"R . O . R . O . R . O . R . O .", drum:["kh . o . kch . o . kh . o . kch . o h"]},
+    B:{ch:["Fmaj7","G","Em7","Am7"],
+       lead:["C6 - - - A5 - C6 - E6 - - - C6 - A5 -", "B5 - - - G5 - B5 - D6 - - - B5 - G5 -", "G5 - - - E5 - G5 - B5 - - - G5 - E5 -", "A5 - - A5 - - G5 - E5 - - - . . . ."],
+       arp:". . 1 . . 2 . . . . 3 . . 2 . .", bass:"R . O . R . O . R . O . 5 . O .", drum:["kh . o . kch . o . kh . o . kch . o h", "kh . o . kch . o . kc . c . kc . c c"]}}},
+
+  hiphop:{bpm:88, swing16:.45, leadVol:.075, arpVol:.035, verb:.16, crackle:.35, inst:{lead:"epiano", arp:"pluck", bass:"sub", drum:"lofi"}, loop:["A","B"], sec:{
+    A:{ch:["Am7","Am7","Fmaj7","E7"],
+       lead:["E5 - . E5 G5 - . . A5 - G5 - E5 - . .", ". . . . C5 - D5 - E5 - . . D5 - C5 -", "A4 - . A4 C5 - . . E5 - - - C5 - . .", "B4 - - - D5 - . . G#4 - - - . . . ."],
+       arp:"0 . . 2 . . 3 . . . 2 . . 1 . .", bass:"R - . . . . . R . . R - . . O .", drum:["k . h . s . h k . k h . s . h h"]},
+    B:{ch:["Dm7","Am7","Fmaj7","E7"],
+       lead:["F5 - . F5 A5 - . . C6 - A5 - F5 - . .", "E5 - - - G5 - . . E5 - C5 - A4 - . .", "C5 - . C5 E5 - . . A5 - - - E5 - . .", "D5 - . D5 B4 - . . E5 - - - . . . ."],
+       arp:"0 . . 2 . . 3 . . . 2 . . 1 . .", bass:"R - . . . . . R . . R - . . O .", drum:["k . h . s . h k . k h . s . h h", "k . h . s . h k . k h . s s h s"]}}},
+
+  afrobeat:{bpm:110, leadVol:.08, arpVol:.045, verb:.16, inst:{lead:"bell", arp:"pluck", bass:"upright", drum:"perc"}, loop:["A","B"], sec:{
+    A:{ch:["F","C","Dm","Bb"],
+       lead:["C5 . F5 . . A5 . . C6 . A5 . F5 . . .", "E5 . G5 . . C6 . . G5 . E5 . C5 . . .", "D5 . F5 . . A5 . . D6 . A5 . F5 . . .", "Bb5 . . F5 . . D5 . F5 - - - . . . ."],
+       arp:"0 . 1 2 . 1 . 2 0 . 1 2 . 4 . 2", bass:"R . . R . . 5 . . . R . 5 . . .", drum:["kp . p t p . kr . p . kp . t p r t"]},
+    B:{ch:["Bb","F","Gm","C"],
+       lead:["D6 - . Bb5 . . F5 . Bb5 - . D6 . . . .", "C6 - . A5 . . F5 . A5 - . C6 . . . .", "Bb5 - . G5 . . D5 . G5 - . Bb5 . . A5 .", "G5 - - E5 - - C5 - E5 - - - . . . ."],
+       arp:"0 . 1 2 . 1 . 2 0 . 1 2 . 4 . 2", bass:"R . . R . . 5 . . . R . 5 . . .", drum:["kp . p t p . kr . p . kp . t p r t"]}}},
+
+  surf:{bpm:164, leadVol:.085, arpVol:.035, verb:.4, inst:{lead:"pluck", arp:"pluck", bass:"pick", drum:"lofi"}, loop:["A","A","B"], sec:{
+    A:{ch:["Em","Em","Am","B7"],
+       lead:["E5 E5 E5 E5 G5 G5 G5 G5 F#5 F#5 F#5 F#5 E5 E5 E5 E5", "B4 B4 B4 B4 E5 E5 E5 E5 G5 G5 G5 G5 B5 B5 B5 B5", "A5 A5 A5 A5 C6 C6 C6 C6 B5 B5 B5 B5 A5 A5 A5 A5", "F#5 F#5 F#5 F#5 D#5 D#5 D#5 D#5 B4 - - - . . . ."],
+       arp:". . . . 1 . . . . . . . 2 . . .", bass:"R . R . 5 . R . R . R . 5 . O .", drum:["k . h . s . h k k . h . s . h ."]},
+    B:{ch:["G","D","Am","B7"],
+       lead:["B5 - - - D6 - - - B5 - - - G5 - - -", "A5 - - - F#5 - - - D5 - - - F#5 - A5 -", "C6 - - - A5 - - - E5 - - - A5 - C6 -", "B5 - - - A5 - F#5 - D#5 - - - . . . ."],
+       arp:". . . . 1 . . . . . . . 2 . . .", bass:"R . R . 5 . R . R . R . 5 . O .", drum:["k . h . s . h k k . h . s . h .", "k . h . s . h k k . s . s s s s"]}}},
+
+  musicbox:{bpm:76, leadVol:.11, arpVol:.06, verb:.4, inst:{lead:"bell", arp:"bell", bass:"sub"}, loop:["A","B"], sec:{
+    A:{ch:["C","G","Am","F"],
+       lead:["E6 - - - G5 - - - C6 - - - E6 - - -", "D6 - - - B5 - - - G5 - - - - - . .", "C6 - - - E6 - - - A5 - - - C6 - - -", "A5 - - - F5 - - - C6 - - - - - . ."],
+       arp:"0 . 2 . 4 . 2 . 1 . 2 . 4 . 2 .", bass:"R - - - - - - . . . . . . . . .", drum:[". . . . . . . . . . . . . . . ."]},
+    B:{ch:["F","C","Dm","G"],
+       lead:["C6 - - - F6 - E6 - C6 - - - A5 - - -", "G5 - - - E6 - D6 - C6 - - - G5 - - -", "F5 - - - A5 - - - D6 - - - C6 - A5 -", "B5 - - - D6 - - - G5 - - - - - . ."],
+       arp:"0 . 2 . 4 . 2 . 1 . 2 . 4 . 2 .", bass:"R - - - - - - . . . . . . . . .", drum:[". . . . . . . . . . . . . . . ."]}}}
+};
+Object.assign(CHIP_TRACKS, CHIP_MORE, CHIP_SHOP);
 /* the world-language tracks and a few others get real instruments instead of the chip */
 Object.assign(CHIP_TRACKS.cafe, {inst:{lead:"organ", arp:"pluck", bass:"upright", drum:"brush"}, verb:.2, leadVol:.06});
 Object.assign(CHIP_TRACKS.samba, {inst:{lead:"bell", arp:"pluck", bass:"upright", drum:"perc"}, verb:.15, leadVol:.08, arpVol:.045});
@@ -256,6 +306,9 @@ const CHIP_POOLS = {
   rush:["rush", "house", "synthpop"], dungeon:["dungeon", "noir"], story:["story", "lofi"], arcade:["arcade", "funk", "synthpop"],
   cafe:["cafe", "jazz"], samba:["samba", "bossa"], lantern:["lantern", "lofi"], oasis:["oasis", "noir"]
 };
+/* shop songs sit at the end of these playlists; poolFor leaves out the ones not bought yet */
+CHIP_POOLS.title.push("musicbox", "reggae"); CHIP_POOLS.quest.push("reggae", "hiphop", "disco", "afrobeat"); CHIP_POOLS.island.push("reggae", "afrobeat");
+CHIP_POOLS.brawl.push("surf"); CHIP_POOLS.rush.push("surf"); CHIP_POOLS.arcade.push("disco", "hiphop"); CHIP_POOLS.story.push("musicbox");
 const CHIP_JUKEBOX = ["lofi", "jazz", "bossa", "noir", "funk", "synthpop", "synthwave", "house", "heroes", "latin",
   "cafe", "samba", "lantern", "oasis", "island", "story", "title", "quest", "brawl", "boss", "rush", "dungeon", "arcade"];
 Object.assign(I18N.en, {trkAuto:"Auto (a mix that fits each mode)", trk_lofi:"Rainy Window (lo-fi)", trk_jazz:"Corner Café (jazz)",
@@ -335,6 +388,7 @@ const Chip = (() => {
 
   let ctx = null, master = null, duckG = null, bus = null, verbG = null, crackG = null, waves = {}, noiseBuf = null, built = {};
   let on = true, vol = 0.3, timer = null, cur = null, pos = 0, next = 0, wanted = "title", fixed = "auto", moodPend = false, loops = 0;
+  let picker = null, pv = null;   // 3.7: jukebox.js narrows every playlist to the player's songs; pv = song being previewed
   const rot = {};
   try{
     on = localStorage.getItem("pgm-music") !== "off";       // 3.0: music is on by default again, at a soft volume
@@ -574,6 +628,7 @@ const Chip = (() => {
   function poolFor(m){
     let p = (CHIP_POOLS[m] || [m]).filter(id => CHIP_TRACKS[id]);
     try{ if(m === "quest" && typeof setup !== "undefined" && setup.target === "es") p = p.concat("latin"); }catch(e){}
+    if(picker && CHIP_POOLS[m]) try{ p = picker(m, p); }catch(e){}
     return p.length ? p : [m];
   }
   function trackFor(m){
@@ -585,6 +640,7 @@ const Chip = (() => {
     if(!cur) return;
     while(next < ctx.currentTime + 0.12){
       if(pos >= cur.L){
+        if(pv){ pos = 0; continue; }
         if(cur.tr.once){ play(fixed !== "auto" ? fixed : trackFor(cur.tr.next), true); continue; }
         pos = 0; loops++;
         // in Auto, move on to the next track of the playlist after a few loops
@@ -634,6 +690,27 @@ const Chip = (() => {
     claim();
     announce(cur.id);
   }
+  /* 3.7: hear a song from the song list or the shop without changing any setting (works with the music off) */
+  function preview(id){
+    if(!CHIP_TRACKS[id] || !ensure()) return false;
+    if(ctx.state === "suspended") ctx.resume();
+    pv = id; cur = build(id); pos = 0; loops = 0;
+    next = Math.max(next, ctx.currentTime + 0.06);
+    setFx(cur.tr);
+    if(!timer){ timer = setInterval(schedule, 25); claim(); }
+    return true;
+  }
+  function previewEnd(){
+    if(!pv) return;
+    pv = null;
+    const id = fixed !== "auto" ? fixed : trackFor(wanted);
+    if(!on){ stop(); cur = {id}; return; }
+    if(cur.id !== id) play(id, true);
+  }
+  function refresh(){
+    if(pv || fixed !== "auto") return;
+    const id = trackFor(wanted); if(!cur || cur.id !== id) play(id);
+  }
   function stop(){ if(timer){ clearInterval(timer); timer = null; } if(crackG && ctx) crackG.gain.setTargetAtTime(0, ctx.currentTime, 0.05); }
   /* Only one copy of the game may play music. On Android an old WebView can stay alive after the app
      is reopened (2.33.1: Emmanuel heard the soundtrack twice, like an echo), and a browser can have two
@@ -648,23 +725,24 @@ const Chip = (() => {
   try{ bc = new BroadcastChannel("pgm-music"); bc.onmessage = e => { if(e.data && e.data.own && e.data.own !== ME) quiet(); }; }catch(e){}
   window.addEventListener("storage", e => { if(e.key === "pgm-music-owner" && e.newValue && e.newValue.split(":")[0] !== ME) quiet(); });
   window.addEventListener("pagehide", quiet);
-  document.addEventListener("visibilitychange", () => { if(!ctx) return; if(document.hidden) ctx.suspend(); else if(on && timer){ ctx.resume(); next = Math.max(next, ctx.currentTime + 0.05); claim(); } });
+  document.addEventListener("visibilitychange", () => { if(!ctx) return; if(document.hidden) ctx.suspend(); else if((on || pv) && timer){ ctx.resume(); next = Math.max(next, ctx.currentTime + 0.05); claim(); } });
 
   return {
     start, stop, compile, isOn: () => on, getVol: () => vol, current: () => cur && cur.id, fixed: () => fixed, poolFor,
-    toggle(){ on = !on; try{ localStorage.setItem("pgm-music", on ? "on" : "off"); }catch(e){} if(on) start(); else stop(); return on; },
+    preview, previewEnd, refresh, previewing: () => pv, setPicker(f){ picker = f; },
+    toggle(){ on = !on; pv = null; try{ localStorage.setItem("pgm-music", on ? "on" : "off"); }catch(e){} if(on) start(); else stop(); return on; },
     setVol(v){ vol = v; try{ localStorage.setItem("pgm-music-vol", String(v)); }catch(e){} if(master) master.gain.setTargetAtTime(v * 0.32, ctx.currentTime, 0.05); },
     /* syncMood's wrappers can set two moods in one go (the generic one, then the language's own tune),
        so settle on the last one and only switch when the playlist changes */
     setMood(m){
       if(!CHIP_POOLS[m] && !CHIP_TRACKS[m]) return;
       wanted = m;
-      if(fixed !== "auto" || moodPend) return;
+      if(pv || fixed !== "auto" || moodPend) return;
       moodPend = true;
-      Promise.resolve().then(() => { moodPend = false; if(fixed === "auto"){ const id = trackFor(wanted); if(!cur || cur.id !== id) play(id); } });
+      Promise.resolve().then(() => { moodPend = false; if(!pv && fixed === "auto"){ const id = trackFor(wanted); if(!cur || cur.id !== id) play(id); } });
     },
     setFixed(id){
-      fixed = CHIP_TRACKS[id] ? id : "auto";
+      fixed = CHIP_TRACKS[id] ? id : "auto"; pv = null;
       try{ localStorage.setItem("pgm-track", fixed); }catch(e){}
       play(fixed !== "auto" ? fixed : trackFor(wanted));
     },
@@ -706,7 +784,8 @@ showOnly = wrap("showOnly", "chiptune", showOnly, orig => function(id){ const r 
     $("trackSel").value = Chip.fixed();
   };
   fill();
+  window.addEventListener("pgm-songs", fill);   // jukebox.js / store.js: the list or the choice changed
   $("trackSel").addEventListener("change", () => { Chip.setFixed($("trackSel").value); if(Music.isOn()) Music.start(); });
   applyI18n = wrap("applyI18n", "chiptune", applyI18n, orig => function(){ const r = orig.apply(this, arguments); fill(); return r; });
 })();
-if(window.__PGM_TEST) window.__chip = {Chip, CHIP_TRACKS, CHIP_POOLS, CHIP_JUKEBOX};
+if(window.__PGM_TEST) window.__chip = {Chip, CHIP_TRACKS, CHIP_SHOP, CHIP_POOLS, CHIP_JUKEBOX};

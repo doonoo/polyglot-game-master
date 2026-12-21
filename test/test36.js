@@ -15,8 +15,8 @@ const key = s => String(s || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]
   if(!ST){ console.log("FAIL study hooks missing"); process.exit(1); }
   if(errs.length) fail("load errors", errs.splice(0).join(" // "));
 
-  /* ---------- the arcade layer is gone ---------- */
-  for(const id of ["fnChest", "fnShop", "fnBg", "luBook"]) if($(id)) fail("still in the page:", id);
+  /* ---------- 2.21's chest, stickers and Den stay gone (the shop came back in 3.7, test46) ---------- */
+  for(const id of ["fnChest", "fnShop", "luBook"]) if($(id)) fail("still in the page:", id);
   for(const g of ["funAdd", "funShop", "fnMenu", "luGive"]) if(ST.ev(`typeof ${g}`) !== "undefined") fail("still defined:", g);
   if(w.localStorage.getItem("pgm-music") === null && !ST.ev("Music.isOn()")) fail("music should be on by default (2.35)");
   if(!d.querySelector("#luCard") || /sticker|🪙|Den/i.test($("luCard").textContent)) fail("level card still mentions stickers or coins", $("luCard") && $("luCard").textContent);

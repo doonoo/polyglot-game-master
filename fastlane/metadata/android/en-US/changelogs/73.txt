@@ -1,0 +1,3 @@
+3.7.0
+- Choose your songs: preview every song, switch off the ones you don't like, shuffle your favourites or repeat one (🎧 Songs).
+- Leo's Shop: earn coins by learning and spend them on hats, glasses, animated worlds, confetti, streak freezes and six new songs. Try things on before you buy. Play coins only, no real money.

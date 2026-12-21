@@ -16,7 +16,7 @@ confetti = function(n){
   const w = window.innerWidth, h = window.innerHeight, cols = ["#F2B01E","#5B4BD6","#2BB7D4","#E5384F","#4FD195","#FFD45C"];
   const now = performance.now();
   for(let i = 0; i < n; i++) fxParts.push({x: Math.random() * w, y: -10 - Math.random() * h * 0.25, vx: (Math.random() - 0.5) * 180, vy: 120 + Math.random() * 240,
-    r: Math.random() * 6, s: 5 + Math.random() * 6, c: cols[i % cols.length], born: now});
+    r: Math.random() * 6, s: 5 + Math.random() * 6, c: cols[i % cols.length], born: now, e: typeof stoPiece === "function" ? stoPiece() : ""});
   if(fxParts.length > 400) fxParts.splice(0, fxParts.length - 400);
   clearTimeout(fxWatch); fxWatch = setTimeout(fxStop, 4500);          // hard stop no matter what
   // a loop that hasn't drawn for a while is dead (paused WebView): start a fresh one
@@ -33,7 +33,10 @@ confetti = function(n){
     for(const p of fxParts){
       p.vy = Math.min(p.vy + 650 * dt, 540); p.vx = p.vx * (1 - 0.6 * dt) + Math.sin((t - p.born) / 150 + p.r) * 9 * dt * 60 * 0.15;
       p.x += p.vx * dt; p.y += p.vy * dt; p.r += 9 * dt;
-      g.save(); g.translate(p.x, p.y); g.rotate(p.r); g.fillStyle = p.c; g.fillRect(-p.s / 2, -p.s / 4, p.s, p.s / 2); g.restore();
+      g.save(); g.translate(p.x, p.y); g.rotate(p.r); g.fillStyle = p.c;
+      if(p.e){ g.rotate(-p.r * .8); g.font = (p.s * 2).toFixed(0) + "px sans-serif"; g.fillText(p.e, -p.s, p.s); }   // shop confetti (store.js)
+      else g.fillRect(-p.s / 2, -p.s / 4, p.s, p.s / 2);
+      g.restore();
     }
     fxParts = fxParts.filter(p => p.y < vh + 40 && t - p.born < 3800);
     if(fxParts.length) fxLoop = requestAnimationFrame(frame); else fxStop();

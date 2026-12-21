@@ -126,7 +126,7 @@ recordAnswer = wrap("recordAnswer", "league", recordAnswer, orig => function(cor
       p.dxp += xp; p.wxp += xp; p.hist[p.day] = (p.hist[p.day] || 0) + xp;
       if(before < p.goal && p.dxp >= p.goal && p.hit !== p.day){
         p.hit = p.day;
-        setTimeout(() => { try{ Sound.levelUp(); confetti(130); toast(t("lg_goalHit"), "badge"); }catch(e){} }, 1200);
+        setTimeout(() => { try{ Sound.levelUp(); confetti(130); toast(t("lg_goalHit") + " +20 🪙", "badge"); }catch(e){} }, 1200);
       }
     }
     if(profile.streak > 0 && profile.streak % 7 === 0 && p.ms !== profile.streak && profile.last === profile.today){
