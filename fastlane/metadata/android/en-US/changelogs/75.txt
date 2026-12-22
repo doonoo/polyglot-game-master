@@ -1,0 +1,5 @@
+3.7.2
+- Gap rounds: after a miss, the answer card puts your word in the sentence and shows just what was wrong. It used to compare one word with the whole sentence.
+- Learning English from French, Portuguese, Chinese or Arabic: the answer card no longer skips the explanation when your word looks like the right one.
+- "Missing" and "Not needed" notes no longer end with two full stops.
+- The "Review mistakes" link is easy to read in Leo's worlds.

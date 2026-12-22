@@ -1,0 +1,5 @@
+3.7.2
+- Rondas de huecos: tras un fallo, la tarjeta pone tu palabra en la frase y muestra solo lo que estaba mal. Antes comparaba una palabra con la frase entera.
+- Al aprender inglés desde francés, portugués, chino o árabe, la tarjeta ya no omite la explicación si tu palabra se parece a la correcta.
+- Las notas "Falta" y "Sobra" ya no terminan con dos puntos finales seguidos.
+- El enlace para repasar errores se lee bien en los mundos de Leo.

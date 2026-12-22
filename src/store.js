@@ -231,7 +231,7 @@ body.th-arcade{background:linear-gradient(180deg,#14002B,#3A0A5E 55%,#7A1260) fi
 @keyframes fnFall{from{transform:translate(0,0) rotate(0)}to{transform:translate(8vw,115vh) rotate(360deg)}}
 body.fnworld #menu .group,body.fnworld #menu .topbar,body.fnworld .over,body.fnworld #game .note{background:color-mix(in srgb,var(--card) 90%,transparent);border-radius:18px;padding:10px 12px}
 body.fnworld #menu .group{padding:12px 14px}
-body.fnworld #goChange{background:var(--card);color:var(--ink);border-radius:999px;padding:6px 14px}
+body.fnworld #goChange,body.fnworld #stReview{background:var(--card);color:var(--ink);border-radius:999px;padding:6px 14px}
 body.noanim .fnbg *,body.noanim .fnbg::after{animation:none!important}
 @media (prefers-reduced-motion:reduce){.fnbg *,.fnbg::after,.stostage .pic{animation:none!important}}`;
   document.head.appendChild(css);

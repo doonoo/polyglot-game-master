@@ -13826,7 +13826,8 @@ function fbMeaning(w, lang){
   const m = VMAP[lang] || {}, k = w.toLowerCase().replace(/[^\p{L}' ]/gu, "");
   const e = m[k] || m["el " + k] || m["la " + k] || m["to " + k] || m[k.replace(/a$/, "o")];
   if(!e) return "";
-  return first(lang === "en" ? e.es : e.en);   // the new languages keep their meaning in e.en
+  const n = lang === "en" ? LANG_CODE[S && S.native] : "en";   // English is learned from five languages (3.7.2: it always read e.es and crashed)
+  return first(e[n] || e.es || e.en || "");   // the new languages keep their meaning in e.en
 }
 
 /* Align your words with the best answer (longest common subsequence on letters only) */
@@ -13849,8 +13850,19 @@ function fbAlign(you, best){
   flush();
   return {ya, ba, segs, sameBag: a.slice().sort().join(" ") === b.slice().sort().join(" ") && a.join(" ") !== b.join(" ")};
 }
+/* A gap round is answered with one word, but the card shows the whole sentence: put the word in its gap before comparing
+   (3.7.2; it used to say "You wrote “nuevo” where the answer has “Una”"). A typed whole sentence is compared as it is. */
+const fbOff = al => al.ya.concat(al.ba).filter(x => x.c !== "ok").length;
+function fbFill(j){
+  const p = String(j.question || "").split(/_{2,}/);
+  if(p.length !== 2) return j.yours;
+  const full = (p[0] + String(j.yours).trim() + p[1]).trim();
+  if(fbToks(j.yours).length < 2) return full;   // one word is always the gap's, even if the sentence has it somewhere else
+  return fbOff(fbAlign(full, j.answer)) < fbOff(fbAlign(j.yours, j.answer)) ? full : j.yours;
+}
 const fbHtml = list => list.map(x => x.c === "ok" ? esc(x.w) : `<span class="dx dx-${x.c}">${esc(x.w)}</span>`).join(" ");
 
+const fbList = a => a.join(" ").replace(/[.,!?;:…。，！？،؟]+$/u, "");   // the note ends with its own full stop
 function fbNotes(al, segs, sameBag){
   const notes = [], acc = [];
   if(sameBag) return [t("fbOrder")];
@@ -13870,8 +13882,8 @@ function fbNotes(al, segs, sameBag){
         notes.push(ym && bm && ym !== bm ? t("fbLookM", {y, b, ym, bm}) : t("fbLook", {y, b}));
       } else notes.push(t("fbSwap", {y, b}));
     }
-    if(s.b.length > k) notes.push(t("fbMissing", {w:s.b.slice(k).join(" ")}));
-    if(s.y.length > k) notes.push(t("fbExtra", {w:s.y.slice(k).join(" ")}));
+    if(s.b.length > k) notes.push(t("fbMissing", {w:fbList(s.b.slice(k))}));
+    if(s.y.length > k) notes.push(t("fbExtra", {w:fbList(s.y.slice(k))}));
   }
   if(acc.length) notes.push(t("fbAcc", {w:acc.join(", ")}));
   if(serEstar && al === "es") notes.unshift(t("fbSerEstar"));
@@ -13906,9 +13918,10 @@ function renderFeedback(){
   const q = j.question && j.qgame !== "Match Madness" ? `<div class="fbq"><b>${esc(t("fbQ"))}</b> ${esc(j.question)}</div>` : "";
   let you = j.gaveUp ? "" : `<div><b>${esc(t("you"))}</b> ${esc(j.yours)}</div>`, best = `<div><b>${esc(t("best"))}</b> ${esc(j.answer)}</div>`, notes = "";
   const lang = j.qal || (S.target === "English" ? "en" : "es");
-  let segs = [], skip = new Set();
+  let segs = [], skip = new Set(), yours = j.yours;
   if(!j.correct && !j.gaveUp && j.qgame !== "Match Madness" && j.yours){
-    const al = fbAlign(j.yours, j.answer);
+    yours = fbFill(j);
+    const al = fbAlign(yours, j.answer);
     segs = al.segs;
     you = `<div><b>${esc(t("you"))}</b> ${fbHtml(al.ya)}</div>`;
     best = `<div><b>${esc(t("best"))}</b> ${fbHtml(al.ba)}</div>`;
@@ -13919,7 +13932,7 @@ function renderFeedback(){
   if(!j.correct && j.qgame !== "Match Madness" && !FB_NUMG.has(j.qgame) && j.answer && !(S && S.mode === 9 && S.custom && S.custom.tips === false)){
     // a tip about the grammar this sentence uses, preferring the part you got wrong
     const already = String(uiFeedback(j.feedback) || "");
-    const tips = tipsFor(j.answer, j.gaveUp ? "" : j.yours, lang, segs, skip).filter(x => !already.includes(x.slice(0, 40)));
+    const tips = tipsFor(j.answer, j.gaveUp ? "" : yours, lang, segs, skip).filter(x => !already.includes(x.slice(0, 40)));
     if(tips.length) notes += `<div class="fbnotes fbtips"><b>💡 ${esc(t("fbTip"))}</b><ul>${tips.map(n => `<li>${esc(n)}</li>`).join("")}</ul></div>`;
   }
   const btns = [...box.querySelectorAll("button")];
@@ -26394,7 +26407,7 @@ body.th-arcade{background:linear-gradient(180deg,#14002B,#3A0A5E 55%,#7A1260) fi
 @keyframes fnFall{from{transform:translate(0,0) rotate(0)}to{transform:translate(8vw,115vh) rotate(360deg)}}
 body.fnworld #menu .group,body.fnworld #menu .topbar,body.fnworld .over,body.fnworld #game .note{background:color-mix(in srgb,var(--card) 90%,transparent);border-radius:18px;padding:10px 12px}
 body.fnworld #menu .group{padding:12px 14px}
-body.fnworld #goChange{background:var(--card);color:var(--ink);border-radius:999px;padding:6px 14px}
+body.fnworld #goChange,body.fnworld #stReview{background:var(--card);color:var(--ink);border-radius:999px;padding:6px 14px}
 body.noanim .fnbg *,body.noanim .fnbg::after{animation:none!important}
 @media (prefers-reduced-motion:reduce){.fnbg *,.fnbg::after,.stostage .pic{animation:none!important}}`;
   document.head.appendChild(css);
