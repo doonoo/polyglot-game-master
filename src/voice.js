@@ -29,7 +29,8 @@ const VOICE = (() => {
   if(plug) Promise.resolve().then(() => plug.available()).then(r => { ok = !!(r && r.available); voiceRefresh(); }).catch(() => { ok = false; voiceRefresh(); });
   function locale(code){
     const mine = (navigator.languages || [navigator.language || ""]).find(l => l && l.toLowerCase().startsWith(code + "-"));
-    return mine || (code === "es" ? "es-MX" : "en-US");
+    const def = {es:"es-MX", en:"en-US", fr:"fr-FR", pt:"pt-BR", zh:"zh-CN", ar:"ar-SA"};
+    return mine || def[code] || "en-US";
   }
   async function listenNative(code){
     let p = await plug.checkPermissions().catch(() => ({}));

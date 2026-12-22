@@ -1,0 +1,46 @@
+/* Pattern drills share #practiceRoom with missions and Phrasebook review. */
+#pdOpen{grid-column:1/-1;background:var(--gold-soft);border-color:var(--gold)}
+.pdSlot{background:var(--gold-soft);color:var(--ink);padding:1px 5px;border-radius:6px;border-bottom:2px solid var(--gold);font-weight:800}
+.pdSpeedWrap{margin:10px 0 12px}
+.pdSpeedLabel{display:block;font-size:.86rem;font-weight:700;color:var(--muted);margin-bottom:6px}
+.pdSpeedRow{display:flex;flex-wrap:wrap;gap:6px}
+.pdSpeed{background:var(--field);color:var(--ink);border:2px solid var(--line);border-radius:999px;padding:7px 12px;font:inherit;font-size:.88rem;font-weight:700;min-height:44px;cursor:pointer;white-space:normal;overflow-wrap:anywhere}
+.pdSpeed.on{background:var(--violet);color:#fff;border-color:var(--violet)}
+.pdCard{padding:18px 14px;margin:14px 0;background:var(--violet-soft);border-radius:16px;text-align:center;overflow-wrap:anywhere}
+.pdCard .msText{text-align:center;font-size:1.35rem;line-height:1.45;margin:10px 0 4px}
+.pdCard .msText[lang="ar"]{font-size:1.45rem;line-height:1.7}
+.pdCard .msAudio{margin-top:10px}
+.pdPrompt{font-size:1.3rem;font-weight:800;line-height:1.4;margin:12px 0 6px;overflow-wrap:anywhere}
+.pdMeta{display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:center;margin:0 0 8px}
+.pdSlotTag{display:inline-block;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:3px 10px;font-size:.82rem;font-weight:700;color:var(--ink)}
+.pdRetryTag{display:inline-block;background:var(--gold-soft);border:1px solid var(--gold);border-radius:999px;padding:3px 10px;font-size:.82rem;font-weight:700;color:var(--ink)}
+.pdTimeTag{display:inline-block;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:3px 10px;font-size:.82rem;font-weight:700;font-variant-numeric:tabular-nums}
+.pdTimerWrap{display:flex;align-items:center;gap:8px;margin:10px 0 4px}
+.pdTimerBar{flex:1;height:8px;border-radius:999px;background:var(--line);overflow:hidden}
+.pdTimerBar i{display:block;height:100%;width:100%;border-radius:999px;background:var(--green);transition:width .1s linear,background .2s}
+.pdTimerBar.warn i{background:var(--gold)}
+.pdTimerBar.low i{background:var(--red)}
+.pdTimerSec{font-weight:800;font-variant-numeric:tabular-nums;min-width:2.8em;text-align:end}
+.pdControls{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;margin:12px 0}
+.pdControls button{width:100%;min-height:44px;white-space:normal;overflow-wrap:anywhere}
+.pdMic.on{background:#FF3B5C;color:#fff;border-color:#FF3B5C;animation:micPulse 1.1s ease-in-out infinite}
+body.noanim .pdMic.on{animation:none}
+.pdTypeRow{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+#pdTypeInput{flex:1 1 200px;min-width:0;min-height:44px;font:inherit;padding:8px 12px;border:2px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink)}
+#pdTypeCheck{flex:0 0 auto;min-height:44px}
+.pdStats{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,110px),1fr));gap:8px;margin:12px 0}
+.pdStat{background:var(--field);border:1px solid var(--line);border-radius:14px;padding:10px 8px;text-align:center}
+.pdStat b{display:block;font-size:1.35rem;font-family:"Bricolage Grotesque",sans-serif;font-variant-numeric:tabular-nums}
+.pdStat small{display:block;color:var(--muted);font-size:.8rem}
+.pdPrev{background:var(--field);border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin:10px 0;font-size:.9rem}
+.pdSumRow{display:flex;gap:8px;align-items:center;justify-content:space-between;background:var(--violet-soft);border-radius:14px;padding:10px 12px}
+.pdSumRow>div{min-width:0;flex:1}
+.pdCheckFb{margin-top:10px;padding:8px 12px;border-radius:12px;background:var(--card);border:1px solid var(--line);font-size:.92rem;font-weight:700}
+.pdCheckFb.ok{background:var(--green-soft);border-color:var(--green);color:var(--green)}
+.pdCheckFb.miss{background:var(--gold-soft);border-color:var(--gold);color:var(--ink)}
+.pdHeard{margin-top:4px;font-size:.88rem;color:var(--muted);font-weight:500}
+.pdCard .msText.pdSumLine{text-align:start;font-size:1.05rem;margin:0}
+html[dir=rtl] .pdCard,html[dir=rtl] .pdSumRow,html[dir=rtl] .pdPrev{text-align:start}
+html[dir=rtl] .pdCard .msText{text-align:center}
+html[dir=rtl] .pdCard .msText.pdSumLine{text-align:start}
+#practiceRoom button.pdSpeed:focus-visible,#pdTypeInput:focus-visible{outline:3px solid var(--violet);outline-offset:2px}

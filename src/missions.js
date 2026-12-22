@@ -24,10 +24,14 @@ const PracticeRoom = (() => {
   el.id = "practiceRoom";
   el.setAttribute("aria-labelledby", "msHeading");
   document.body.appendChild(el);
-  let returnTo;
+  let returnTo, cleanup = null;
+  function runCleanup(){
+    if(cleanup){ const fn = cleanup; cleanup = null; try{ fn(); }catch(e){} }
+  }
   const btn = (act, label, style = "ghost") =>
     `<button type="button" data-ms="${act}" class="${style}">${esc(t(label))}</button>`;
   function close(){
+    runCleanup();
     Narrator.stop();
     if(el.close) el.close(); else el.removeAttribute("open");
     el.onclick = null;
@@ -38,6 +42,7 @@ const PracticeRoom = (() => {
     if(returnTo && returnTo.isConnected) returnTo.focus({preventScroll:true});
   }
   function show(title, context, content, actions, back){
+    runCleanup();
     Narrator.stop();
     const fresh = !el.hasAttribute("open");
     if(fresh) returnTo = document.activeElement;
@@ -66,6 +71,8 @@ const PracticeRoom = (() => {
     e.stopPropagation();
     if(e.isComposing || e.altKey || e.ctrlKey || e.metaKey) return;
     if(e.key === "Escape"){ e.preventDefault(); close(); return; }
+    const tag = e.target && e.target.tagName;
+    if(tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
     const b = /^[1-3]$/.test(e.key) ? el.querySelector('[data-number="' + e.key + '"]') :
       e.key === "Enter" && e.target.id === "msHeading" ? el.querySelector(".primary") : null;
     if(b){ e.preventDefault(); if(!e.repeat) b.click(); }
@@ -76,7 +83,7 @@ const PracticeRoom = (() => {
     `<span class="msText" dir="auto" lang="${esc(lang)}">${esc(text)}</span>` +
     (reading ? `<small dir="ltr">${esc(reading)}</small>` : "");
   const language = code => langLabel(Object.keys(LANG_CODE).find(l => LANG_CODE[l] === code));
-  return {el, btn, show, close, audio, phrase, language};
+  return {el, btn, show, close, audio, phrase, language, onCleanup(fn){ cleanup = typeof fn === "function" ? fn : null; }};
 })();
 
 profile.missions = {};
