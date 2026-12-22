@@ -2,13 +2,13 @@ PolyMaster teaches languages through short games. Everything is built in: no acc
 
 <b>Six languages</b>
 <ul>
-<li><b>Spanish</b> for English speakers and <b>English</b> for Spanish speakers, levels A1 to B2.</li>
+<li><b>Spanish</b> for English speakers and <b>English</b> for Spanish, French, Portuguese, Chinese and Arabic speakers, levels A1 to B2.</li>
 <li><b>French</b>, <b>Portuguese</b> (Brazil), <b>Mandarin Chinese</b> and <b>Arabic</b>, taught through English, levels A1 to B2. Mandarin shows pinyin and Arabic shows transliteration, and you can type either in plain letters.</li>
 </ul>
 
 <b>Learn step by step</b>
 <ul>
-<li>Every lesson starts with a short explanation of the rule and its key words, then drills it until it sticks.</li>
+<li>Story Mode teaches the course stage by stage: a short reading, the rule and its key words, then practice. Every unit ends with a review.</li>
 <li>Each level covers grammar, everyday topics and real communication, the way the CEFR describes it.</li>
 <li>Mistakes come with a word-by-word comparison and a grammar tip. Other right answers count too, and small typos are forgiven.</li>
 <li>Bilingual stories with comprehension questions. Tap 🔊 to hear any sentence.</li>
@@ -16,21 +16,23 @@ PolyMaster teaches languages through short games. Everything is built in: no acc
 
 <b>Game modes</b>
 <ul>
-<li>Practice: translate, unscramble, fill the gap, spot the mistake, and more than 20 other mini-games. Move up level by level, or stay on the one you pick.</li>
+<li>Practice: no lessons, just practice in a different order every run. Translate, unscramble, fill the gap, spot the mistake, and more than 20 other mini-games. Move up level by level, or stay on the one you pick.</li>
 <li>Dialogues: real-life conversations (a café, a hotel, the doctor, a job interview…). Answer each line to keep the talk going.</li>
 <li>Survivor: strict grading, one life. Boss battles every few rounds.</li>
 <li>Grammar Gym: a workout picked for you (weak spots first, then the next grammar points and a review), with mastery marks.</li>
 <li>Card Clash: build sentences from a hand of word cards to beat three foes.</li>
-<li>Number Cruncher, Lexicon Onslaught (vocabulary), Island Hopper, Conjugation Station (Measure Words in Mandarin), Tricky Pairs and a Custom Game you set up yourself.</li>
+<li>Number Cruncher, Lexicon Onslaught (vocabulary), Island Hopper, Conjugation Station (Measure Words in Mandarin), Tricky Pairs, and Sandbox, where you set every rule yourself.</li>
 <li>Type your answers or switch to multiple choice. Add a clock or Time Attack.</li>
 <li>Two players on one phone, in every mode.</li>
 </ul>
 
 <b>Stay motivated</b>
 <ul>
-<li>Daily quests, a daily challenge, streaks, XP, trophies and practice reminders.</li>
+<li>A daily XP goal, streaks with freezes, a weekly league against offline rivals, daily quests, trophies and practice reminders.</li>
+<li>Leo's Shop: right answers earn coins for outfits, animated worlds and songs. Play coins only, no real money.</li>
 <li>Fix my mistakes: review exactly what you got wrong.</li>
-<li>An original 8-bit soundtrack and sound effects, and Leo the lion cheering you on.</li>
+<li>An original soundtrack from lo-fi and jazz to salsa and 8-bit. Choose which songs play. Leo the lion cheers you on.</li>
+<li>Focus mode turns off music, motion and reward pop-ups.</li>
 </ul>
 
 Progress is stored only on your device. A backup code lets you move it to another phone or to the web version. Display size can be set from 70% to 150%.

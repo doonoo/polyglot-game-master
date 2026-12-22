@@ -2,13 +2,13 @@ PolyMaster enseña idiomas con juegos cortos. Todo viene incluido: sin cuenta, s
 
 <b>Seis idiomas</b>
 <ul>
-<li><b>Inglés</b> para hispanohablantes y <b>español</b> para angloparlantes, niveles A1 a B2.</li>
+<li><b>Inglés</b> para quienes hablan español, francés, portugués, chino o árabe, y <b>español</b> para angloparlantes, niveles A1 a B2.</li>
 <li><b>Francés</b>, <b>portugués</b> (Brasil), <b>chino mandarín</b> y <b>árabe</b>, enseñados en inglés, niveles A1 a B2. El chino muestra pinyin y el árabe transliteración, y puedes escribir cualquiera de los dos con letras normales.</li>
 </ul>
 
 <b>Aprende paso a paso</b>
 <ul>
-<li>Cada lección empieza con una explicación corta de la regla y sus palabras clave, y luego la practicas hasta que se te queda.</li>
+<li>El Modo historia enseña el curso etapa por etapa: una lectura corta, la regla y sus palabras clave, y luego práctica. Cada unidad termina con un repaso.</li>
 <li>Cada nivel cubre gramática, temas cotidianos y comunicación real, como lo describe el MCER.</li>
 <li>Los errores vienen con una comparación palabra por palabra y un consejo de gramática. Otras respuestas correctas también cuentan, y se perdonan los errores de tecleo pequeños.</li>
 <li>Historias bilingües con preguntas de comprensión. Toca 🔊 para oír cualquier frase.</li>
@@ -16,21 +16,23 @@ PolyMaster enseña idiomas con juegos cortos. Todo viene incluido: sin cuenta, s
 
 <b>Modos de juego</b>
 <ul>
-<li>Práctica: traduce, ordena, completa el hueco, encuentra el error y más de 20 minijuegos. Sube de nivel en nivel o quédate en el que elijas.</li>
+<li>Práctica: sin lecciones, solo práctica en un orden distinto cada vez. Traduce, ordena, completa el hueco, encuentra el error y más de 20 minijuegos. Sube de nivel en nivel o quédate en el que elijas.</li>
 <li>Diálogos: conversaciones de la vida real (una cafetería, un hotel, el médico, una entrevista de trabajo…). Responde cada frase para seguir la charla.</li>
 <li>Supervivencia: corrección estricta, una sola vida. Batallas contra jefes cada pocas rondas.</li>
 <li>Gimnasio de gramática: un entrenamiento elegido para ti (primero tus puntos débiles, luego los siguientes y un repaso), con marcas de dominio.</li>
 <li>Duelo de cartas: arma frases con una mano de cartas de palabras para vencer a tres rivales.</li>
-<li>Números, Avalancha de vocabulario, Salto de islas, Estación de verbos (clasificadores en chino), Palabras trampa y un Juego personalizado.</li>
+<li>Números, Avalancha de vocabulario, Salto de islas, Estación de verbos (clasificadores en chino), Palabras trampa y Sandbox, donde tú pones todas las reglas.</li>
 <li>Escribe tus respuestas o cambia a opción múltiple. Añade un reloj o Contrarreloj.</li>
 <li>Dos jugadores en un mismo teléfono, en todos los modos.</li>
 </ul>
 
 <b>Mantén la motivación</b>
 <ul>
-<li>Misiones diarias, reto diario, rachas, XP, trofeos y recordatorios para practicar.</li>
+<li>Meta diaria de XP, rachas con protectores, una liga semanal contra rivales simulados, misiones diarias, trofeos y recordatorios para practicar.</li>
+<li>La tienda de Leo: tus aciertos dan monedas para ropa, mundos animados y canciones. Solo monedas del juego, sin dinero real.</li>
 <li>Corrige mis errores: repasa exactamente lo que fallaste.</li>
-<li>Banda sonora original de 8 bits, efectos de sonido y Leo el león animándote.</li>
+<li>Banda sonora original, de lo-fi y jazz a salsa y 8 bits. Elige qué canciones suenan. Leo el león te anima.</li>
+<li>El modo Concentración apaga la música, el movimiento y los avisos de premios.</li>
 </ul>
 
 Tu progreso se guarda solo en tu dispositivo. Un código de copia de seguridad te permite pasarlo a otro teléfono o a la versión web. El tamaño de pantalla se puede ajustar del 70 % al 150 %.

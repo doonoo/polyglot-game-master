@@ -17,23 +17,29 @@ Choose **App language** on the welcome screen or main menu. English, Spanish, Ar
 
 ## Trailer
 
-[![Watch the trailer (46 seconds)](docs/trailer-poster.jpg)](https://doonoo.github.io/polyglot-game-master/trailer.mp4)
+[![Watch the trailer (1 minute)](docs/trailer-poster.jpg)](https://doonoo.github.io/polyglot-game-master/trailer.mp4)
 
-A 46-second look at PolyMaster 3.1, filmed from the real app: tap mini-games, feedback on every miss, Story Mode, Mandarin with pinyin and the game modes, with music from the app's own soundtrack.
+A one-minute look at PolyMaster 3.7, filmed from the real app: tap mini-games, feedback on every miss, Story Mode, Leo's Shop, choosing your songs, Mandarin with pinyin and the game modes, with music from the app's own soundtrack.
 
 ## Screenshots
 
-On a phone, getting started: the menu with the Continue button and your level, the daily XP goal, streak and league card with daily quests, Story Mode's stage list, and Find my level.
+All taken from version 3.7.1.
 
-<img src="docs/screenshots/phones-start.png" alt="Four phone screenshots: the PolyMaster menu with Leo the lion, a Continue button and the Level 6 card; the daily XP goal ring, day streak, Bronze League rank, total XP and daily quests; Story Mode's Unit 1 with three cleared stages, the next stage and locked ones; and the Find my level quiz asking what a Spanish sentence means">
+On a phone, getting started: the menu with the Continue button and your level, the daily XP goal, streak and league card with Leo's Shop, Real-life missions and daily quests, Story Mode's stage list, and Find my level.
 
-On a phone, playing: Spot the Mistake in Spanish, the answer card after a miss (meaning, what went wrong and a grammar tip), a Mandarin gap fill with pinyin tiles, and a French café dialogue built from word tiles.
+<img src="docs/screenshots/phones-start.png" alt="Four phone screenshots: the PolyMaster menu with Leo the lion, a Continue button and the Level 11 card; the daily XP goal ring, day streak, Bronze League rank, total XP, the Leo's Shop card with 570 coins and daily quests; Story Mode's Unit 1 with six cleared stages and the unit review up next; and the Find my level quiz asking what a Spanish sentence means">
 
-<img src="docs/screenshots/phones-play.png" alt="Four phone screenshots: a Spanish Spot the Mistake round with four sentences and their meanings; a red answer card showing the right answer, its meaning, what went wrong and an estar grammar tip; a Mandarin Cloze Combat round with pinyin under each word tile; and a French Dialogues Build It round at a café">
+On a phone, playing: Spot the Mistake in Spanish, the answer card after a miss (meaning, what went wrong and a grammar tip), a Mandarin gap fill with pinyin tiles, and a French dialogue about your family built from word tiles.
+
+<img src="docs/screenshots/phones-play.png" alt="Four phone screenshots: a Spanish Spot the Mistake round with four sentences and their meanings; a red answer card showing the right answer, its meaning, what went wrong and a ser grammar tip; a Mandarin Cloze Combat round with pinyin under each word tile; and a French Dialogues Build It round about brothers and sisters">
+
+New in 3.7: outfits and animated worlds in Leo's Shop (bought with coins you earn by learning), a round played in the Space world, and the song picker.
+
+<img src="docs/screenshots/phones-new.png" alt="Four phone screenshots: Leo's Shop with Leo trying on a red cap at 30% off; the Worlds tab with Space in use; a Quick Pick round over a starry Space background; and the Choose your songs list with two songs switched off">
 
 On desktop: the game modes, and a Card Clash battle with the answer card above it.
 
-<img src="docs/screenshots/overview-desktop.png" alt="Two desktop screenshots: the list of game modes from Practice and Story Mode to Dialogues, and a Card Clash round against the Typo Imp with a Chain x3 bonus">
+<img src="docs/screenshots/overview-desktop.png" alt="Two desktop screenshots: the list of game modes from Practice and Story Mode to Dialogues, and a Card Clash round against the Grammar Troll with a Chain x3 bonus">
 
 ## Get it
 
