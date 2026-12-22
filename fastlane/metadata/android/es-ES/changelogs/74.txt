@@ -1,0 +1,4 @@
+3.7.1
+- Duelo de palabras ya no ofrece la misma palabra dos veces ("Here" y "here").
+- Islas: con dos jugadores que aprenden desde idiomas distintos, cada uno recibe frases en su propio idioma.
+- Las rondas que pasan de tocar a escribir muestran el nombre correcto del juego.

@@ -1,0 +1,4 @@
+3.7.1
+- Word Duel no longer offers the same word twice ("Here" and "here").
+- Island Hopper: with two players learning from different languages, each one gets phrases in their own language.
+- Rounds that switch from tapping to typing show the right game name.

@@ -80,6 +80,8 @@ function mcgWrap(orig){
     args[1] = Object.assign({}, plan, {game:base, mcg:true});
     const res = orig.apply(this, args), ch = res && res.challenge;
     if(!ch) return res;
+    // no honest options: the round goes back to exactly what it was (it used to be named after the game asked for, 3.7.1)
+    const was = {game:ch.game, task:ch.task, target:ch.target};
     try{
       const mcx = ch.mcx;
       let ok = false;
@@ -92,7 +94,7 @@ function mcgWrap(orig){
       else if(ch.game === "Classic Mine" || ch.game === "Verb Forge" || (name === "Quick Pick" && ch.k === "c")) ok = mcgPick(st, ch, "Quick Pick");
       else if(ch.game === "Reverse Mine") ok = mcgPick(st, ch, "Meaning Match");
       if(ok){ delete ch.mcx; if(res._k) res._k = res._k.replace(/^[^|]*/, ch.game); }
-      else { ch.game = ch.game === "Quick Pick" || ch.game === "Meaning Match" ? base : ch.game; delete ch.opts; }
+      else { Object.assign(ch, was); delete ch.opts; }
     }catch(e){}
     return res;
   };

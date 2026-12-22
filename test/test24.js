@@ -16,7 +16,7 @@ const EXPECTED = {
   findConcept:["langmodes"],
   frRender:["focus", "study"],
   islandsFor:["ennative"],
-  freshState:["custom", "timer", "mc", "gym", "cards", "dialog", "arcade", "story"],
+  freshState:["custom", "timer", "mc", "gym", "cards", "dialog", "arcade", "story", "ennative"],
   gamesFor:["langmodes", "mcgames", "mcgames2", "matchall"],
   genConj:["langmodes", "mc", "mcgames", "mcgames2", "matchall", "ennative"],
   genNumber:["langmodes", "mc", "mcgames2", "matchall"],

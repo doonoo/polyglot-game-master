@@ -544,6 +544,15 @@ function itMark(k){
   try{ localStorage.setItem(IT_KEY, JSON.stringify(IT_SEEN)); }catch(e){}
 }
 
+/* Word Duel's choices. A gap that opens the sentence is written "Here": capitalise the others too, instead of offering
+   "Here" next to "here" (3.7.1). A gap that isn't one of the lesson's pair ("Lay the ___") makes no duel: null. */
+function duelOpts(c, it){
+  if(it[4]) return [...new Set(it[4].concat([it[2]]))];
+  if(!c.o) return null;
+  if(c.o.includes(it[2])) return [...new Set(c.o)];
+  if(!c.o.some(x => x.toLowerCase() === it[2].toLowerCase())) return null;
+  return [...new Set(c.o.map(x => x.charAt(0).toUpperCase() + x.slice(1)))];
+}
 function genSentence(st, plan, c, review, res){
   const nat = LANG_CODE[st.native], tgt = LANG_CODE[st.target], L = GMT[nat], surv = st.mode === 3;
   const recent = new Set(st.recentK || []);
@@ -558,7 +567,7 @@ function genSentence(st, plan, c, review, res){
   }
   if(st.mode === 8){
     combos = combos.filter(x => x.g === "Classic Mine" || x.g === "Error Hunter" || x.g === "Cloze Combat");
-    for(const it of c.it) if((it[4] || c.o) && it[2] && blank(canon(it[1]), it[2])) combos.push({g:"Word Duel", it});
+    for(const it of c.it) if(it[2] && duelOpts(c, it) && blank(canon(it[1]), it[2])) combos.push({g:"Word Duel", it});
   }
   let pool = combos.filter(x => !recent.has(x.g + "|" + x.it[1]));
   if(!pool.length) pool = combos;
@@ -586,7 +595,7 @@ function genSentence(st, plan, c, review, res){
   else if(sel.g === "Cloze Combat"){ task = L.tCloze(N); ch.target = blank(T, it[2]); ch.acc = [it[2], it[1]]; ch.hint = L.hLetter(it[2].charAt(0), it[2].length); }
   else if(sel.g === "Word Duel"){
     task = L.tDuel; ch.target = blank(T, it[2]); ch.acc = [it[2], it[1]];
-    ch.opts = shuffle([...new Set((it[4] || c.o).concat([it[2]]))]);
+    ch.opts = shuffle(duelOpts(c, it));
     ch.hint = L.hMeans(N);
   }
   else { task = surv ? L.tErrS : L.tErr(N); ch.target = it[3].replace(/^~/, ""); ch.hint = L.hTopic(c.t); }

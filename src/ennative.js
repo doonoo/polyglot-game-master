@@ -228,7 +228,9 @@ const ENX_LEARN = {fr:"Apprendre l’anglais", pt:"Aprender inglês", zh:"学英
 /* ---------- which pair is in play ---------- */
 const enxOf = st => st && st.target === "English" && XL_BY_NAME[st.native] || "";
 const enxPlaying = () => { const g = $("game"), o = $("over"); return !!((g && !g.hidden) || (o && !o.hidden)); };
-function enxNow(){ return enxOf(typeof S !== "undefined" && S && enxPlaying() ? S : setup); }
+// 3.7.1: while a game is being built its own languages count, not those of the game still on screen (or player 1's)
+let enxNew = null;
+function enxNow(){ return enxOf(enxNew || (typeof S !== "undefined" && S && enxPlaying() ? S : setup)); }
 
 /* ---------- planted mistakes: real learner slips, made by rule and checked against the grader ---------- */
 // Each rule turns a right English sentence into a typical learner error (a dropped -s, a wrong article, a
@@ -473,8 +475,12 @@ cefrOrder = wrap("cefrOrder", "ennative", cefrOrder, orig => function(tgt, lv){
   try{ return CEFR_ORDER[own] = orig(tgt, lv); }
   finally{ if(keep) CEFR_ORDER[k] = keep; else delete CEFR_ORDER[k]; }
 });
+freshState = wrap("freshState", "ennative", freshState, orig => function(o){
+  const keep = enxNew; enxNew = o;
+  try{ return orig.apply(this, arguments); } finally{ enxNew = keep; }
+});
 islandsFor = wrap("islandsFor", "ennative", islandsFor, orig => function(target){
-  if(target === "English"){ const c = enxOf(enxPlaying() && S ? S : setup); if(c) return ISLANDS.filter(i => i.lang === c); }
+  if(target === "English"){ const c = enxNow(); if(c) return ISLANDS.filter(i => i.lang === c); }
   return orig.apply(this, arguments);
 });
 storiesFor = wrap("storiesFor", "ennative", storiesFor, orig => function(tgt){
