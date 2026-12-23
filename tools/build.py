@@ -426,7 +426,6 @@ body.micok .answrap #answer{padding-right:54px}
 body.noanim .answrap .mic.on{animation:none}
 </style>""")
 A = rep(A, "</style>", rd("missions.css") + "\n" + rd("drills.css") + "\n" + rd("locales.css") + "\n</style>")
-A = rep(A, '<p class="note" id="levelNote"></p>', '<p class="note" id="levelNote"></p><button class="ghost" id="msDialogues" aria-haspopup="dialog" hidden>🗺️ <span data-i18n="msTitle">Real-life missions</span></button>')
 
 # Keep offline language packs in the page, including Android's bundled copy.
 packs = {c:json.loads(rd("ui/" + c + ".json")) for c in ("ar","zh","fr","pt")}

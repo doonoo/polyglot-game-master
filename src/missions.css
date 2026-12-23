@@ -14,7 +14,7 @@ body.msActive{overflow:hidden}
 #practiceRoom p{margin:14px 0}
 #practiceRoom small{display:block;color:var(--muted);font-size:.89rem;line-height:1.35;font-weight:500}
 #practiceRoom button{min-height:44px;white-space:normal}
-#practiceRoom button:focus-visible,#msCourse:focus-visible{outline:3px solid var(--violet);outline-offset:2px}
+#practiceRoom button:focus-visible{outline:3px solid var(--violet);outline-offset:2px}
 #practiceRoom .primary{background:var(--violet-deep);font-size:1.02rem;box-shadow:none}
 .msTop,.msBar,.msActions,.msBubble,.msOption,.msCard{display:flex;gap:10px;align-items:center}
 .msTop,.msBar,.msBubble{justify-content:space-between}
@@ -22,7 +22,6 @@ body.msActive{overflow:hidden}
 .msBar,.msActions{flex-wrap:wrap}
 .msBar{margin:8px 0;gap:4px}
 .msBar label{font-weight:700}
-#msCourse{width:auto;max-width:100%;padding:9px 12px;background:var(--field);color:inherit;border:1px solid var(--line);border-radius:12px;font:inherit}
 .msGrid,.msChoices,.msStack{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
 .msGrid{grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr))}
 .msCard,.msOption{font-size:1rem;text-align:left;line-height:1.35;padding:12px;min-width:0}

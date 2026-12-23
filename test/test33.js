@@ -90,7 +90,8 @@ const click = sel => { const b = d.querySelector(sel); if(!b) return false; b.cl
   w.__pickMode(12); P.setup.level = "A2"; w.__pickMode(12);
   const chips = [...d.querySelectorAll("#dlgPickRow [data-dsc]")];
   const A2 = w.__dlg.DLG.filter(s => s.lv === "A2");
-  if(chips.length !== A2.length + 1) fail("dialogue scene chips", chips.length, A2.length);
+  // "Mixed scenes", the ordinary scenes, then the level's two branching ones (missions.js)
+  if(chips.length !== A2.length + 3 || chips.slice(-2).some(b => !b.dataset.dsc.startsWith("ms:"))) fail("dialogue scene chips", chips.length, A2.length);
   const two = chips[2]; two.click();
   if(!d.querySelector(`#dlgPickRow [data-dsc="${two.dataset.dsc}"]`).classList.contains("on")) fail("scene chip not selected");
   $("startBtn").click();

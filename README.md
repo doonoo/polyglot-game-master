@@ -25,7 +25,7 @@ A one-minute look at PolyMaster 3.7, filmed from the real app: tap mini-games, f
 
 All taken from version 3.7.1.
 
-On a phone, getting started: the menu with the Continue button and your level, the daily XP goal, streak and league card with Leo's Shop, Real-life missions and daily quests, Story Mode's stage list, and Find my level.
+On a phone, getting started: the menu with the Continue button and your level, the daily XP goal, streak and league card with Leo's Shop and daily quests, Story Mode's stage list, and Find my level.
 
 <img src="docs/screenshots/phones-start.png" alt="Four phone screenshots: the PolyMaster menu with Leo the lion, a Continue button and the Level 11 card; the daily XP goal ring, day streak, Bronze League rank, total XP, the Leo's Shop card with 570 coins and daily quests; Story Mode's Unit 1 with six cleared stages and the unit review up next; and the Find my level quiz asking what a Spanish sentence means">
 
@@ -51,8 +51,8 @@ On desktop: the game modes, and a Card Clash battle with the answer card above i
 
 ## What's inside
 
-- **[🗺️ Real-life missions](https://doonoo.github.io/polyglot-game-master/#missions)** give you eight everyday conversations in each of the six courses, with two per level from A1 to B2. Pick either opening reply, then listen or read to work out what to say next. Try [finding a lost item](https://doonoo.github.io/polyglot-game-master/#missions/es/lost) or [sorting out a restaurant bill](https://doonoo.github.io/polyglot-game-master/#missions/es/bill) in Spanish. You can resume a conversation later or play both endings.
-- **Phrasebook review** saves your three replies when you finish a mission. Review them right away, or open the Phrasebook to practice up to five cards at a time. Search or choose Tricky to narrow the set. A missed card comes back once that round. Cards you remember return after 1, 3, 7, 14, 30 and then 60 days. Extra practice before a card is due won't delay its next review. Progress stays on your device and travels with your backup code.
+- **[🔀 Branching scenes in Dialogues](https://doonoo.github.io/polyglot-game-master/#missions)** give you eight everyday conversations in each of the six courses, with two per level from A1 to B2. Pick either opening reply, then listen or read to work out what to say next. Try [finding a lost item](https://doonoo.github.io/polyglot-game-master/#missions/es/lost) or [sorting out a restaurant bill](https://doonoo.github.io/polyglot-game-master/#missions/es/bill) in Spanish. You can resume a conversation later or play both endings.
+- **Phrasebook review** saves your three replies when you finish a branching scene. Review them right away, or open the Phrasebook to practice up to five cards at a time. Search or choose Tricky to narrow the set. A missed card comes back once that round. Cards you remember return after 1, 3, 7, 14, 30 and then 60 days. Extra practice before a card is due won't delay its next review. Progress stays on your device and travels with your backup code.
 
 - **📖 Read & listen first:** each Story Mode lesson stage starts with a short reading of the lesson's easiest sentences (the one your question uses is left out). Meanings start hidden: try to understand each line, tap it to hear it and see what it means, answer a one-tap meaning check, then go on to the rule and the practice. Input you understand comes first, drills second.
 - **👂 Listen & Pick:** in review, some Meaning Match rounds hide the sentence and play it aloud; pick what it means (👁 Show the text is always there). Both can be switched off in the 🎛️ panel or under More options.
