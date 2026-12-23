@@ -1,6 +1,6 @@
 /* Short, independent conversations. Keep the solo game and its save slot untouched. */
 Object.assign(I18N.en, {
-  msTitle:"Real-life missions", msCourse:"Course", msBrowse:"All missions", msInvite:"Pick a situation. Your first reply changes the conversation.",
+  msTitle:"Real-life missions", msDesc:"Short everyday situations. Your first reply changes how the conversation goes.", msCourse:"Course", msBrowse:"All missions", msInvite:"Pick a situation. Your first reply changes the conversation.",
   msRoutes:"{n} of {d} endings", msResume:"Resume", msDone:"Completed", msChoose:"Choose either reply. Both work.",
   msListen:"Listen", msShow:"Show meaning", msHide:"Hide meaning", msChange:"Change path", msStep:"Reply {n} of 3",
   msRight:"That fits!", msRetry:"Try another reply", msNext:"Continue", msEnd:"See how it ends",
@@ -9,7 +9,7 @@ Object.assign(I18N.en, {
   msFocus:"Pick a reply", msClose:"Close"
 });
 Object.assign(I18N.es, {
-  msTitle:"Misiones de la vida diaria", msCourse:"Curso", msBrowse:"Todas las misiones", msInvite:"Elige una situación. Tu primera respuesta cambia la conversación.",
+  msTitle:"Misiones de la vida diaria", msDesc:"Situaciones cortas del día a día. Tu primera respuesta cambia la conversación.", msCourse:"Curso", msBrowse:"Todas las misiones", msInvite:"Elige una situación. Tu primera respuesta cambia la conversación.",
   msRoutes:"{n} de {d} finales", msResume:"Continuar", msDone:"Completada", msChoose:"Elige una respuesta. Las dos son válidas.",
   msListen:"Escuchar", msShow:"Ver significado", msHide:"Ocultar significado", msChange:"Cambiar de camino", msStep:"Respuesta {n} de 3",
   msRight:"¡Eso encaja!", msRetry:"Prueba con otra respuesta", msNext:"Continuar", msEnd:"Ver el final",

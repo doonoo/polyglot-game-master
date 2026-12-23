@@ -53,10 +53,17 @@ function routes(){
       }
     }
   }
+  // a card at the end of the Mode grid that opens a sheet without changing the picked mode
+  const picked = () => d.querySelector('#modes [aria-checked="true"]').dataset.mode, was = picked();
+  assert.deepEqual([...d.querySelectorAll("#modes > .mode")].slice(-2).map(b => b.id),["msOpen","pdOpen"]);
+  assert.equal(d.querySelector(".menu-row #msOpen, .menu-row #pdOpen"),null);
+  $("msOpen").focus();
   $("msOpen").click();
   assert.equal(d.querySelectorAll(".msCard").length,8);
   assert.equal($("msCourse").value,"es");
   act("close");
+  assert.equal(picked(),was);
+  assert.equal(d.activeElement.id,"msOpen");
   w.__pickMode(12);
   assert.equal($("msDialogues").hidden,false);
   $("msDialogues").click();

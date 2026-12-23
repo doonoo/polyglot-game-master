@@ -2,7 +2,9 @@
    - Practice and Level Select were the same lessons; Level Select only stopped you from moving up.
      Now there is one Practice card with a "Stay on this level" switch: on = mode 2, off = mode 1.
      Mode 2 still exists inside (old saves, stats, and Grammar Gym / Card Clash / Custom build rounds as mode 2).
-   - Custom Game (mode 9) moves to a "More modes" section under the list, open when you ask or when it's picked. */
+   - Custom Game (mode 9) moves to a "More modes" section under the list, open when you ask or when it's picked.
+   - Real-life missions and Pattern drills are cards at the end of the grid. They aren't modes (no data-mode,
+     never selected): a tap opens their own sheet, wired up in missions.js and drills.js. */
 Object.assign(I18N.en, {
   stayLv:"📌 Stay on this level", stayLvSub:"Keep practising the level you pick instead of moving up when you finish it.",
   m2n:"Practice · this level", moreModes:"More modes ▾", lessModes:"Fewer modes ▴"
@@ -12,6 +14,14 @@ Object.assign(I18N.es, {
   m2n:"Práctica · este nivel", moreModes:"Más modos ▾", lessModes:"Menos modos ▴"
 });
 const MORE_MODES = [9];
+// The same two nodes go back into the grid on every render, so their listeners and the focus on closing a sheet survive.
+const SHEET_CARDS = [["msOpen", "🗺️", "#8FD8C4", "ms"], ["pdOpen", "🔁", "#FFCF70", "pd"]].map(([id, ico, color, key]) => {
+  const b = document.createElement("button");
+  b.id = id; b.type = "button"; b.className = "mode"; b.setAttribute("aria-haspopup", "dialog"); b.style.setProperty("--c", color);
+  b.innerHTML = `<span class="ico" aria-hidden="true">${ico}</span><span><b></b><small></small></span>`;
+  $("modes").appendChild(b);
+  return {b, key};
+});
 let moreOpen = (() => { try{ return localStorage.getItem("pgm-more") === "on"; }catch(e){ return false; } })();
 (() => {
   const css = document.createElement("style");
@@ -41,6 +51,10 @@ renderMenu = wrap("renderMenu", "menumerge", renderMenu, orig => function(){
   }
   more.innerHTML = "";
   for(const id of MORE_MODES){ const c = grid.querySelector(`[data-mode="${id}"]`); if(c) more.appendChild(c); }
+  for(const {b, key} of SHEET_CARDS){
+    b.querySelector("b").textContent = t(key + "Title"); b.querySelector("small").textContent = t(key + "Desc");
+    grid.appendChild(b);
+  }
   const open = moreOpen || MORE_MODES.includes(m);
   more.hidden = !open || !more.children.length;
   btn.hidden = !more.children.length;
