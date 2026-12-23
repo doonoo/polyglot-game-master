@@ -1278,7 +1278,13 @@
     "pdMicNet": "O reconhecimento de voz precisa de internet agora. Digite ou revele.",
     "pdMicErr": "O reconhecimento de voz falhou. Digite ou revele a resposta.",
     "pdEmptySpeed": "—",
-    "pdProgressSummary": "{n} de {d} padrões treinados"
+    "pdProgressSummary": "{n} de {d} padrões treinados",
+    "pdWhyNew": "Padrão novo",
+    "pdWhyDue": "Hora de revisar",
+    "pdWhyWeak": "Vamos reforçar este",
+    "pdWhyMore": "Prática extra",
+    "pdSand": "Escolher um exercício de padrões",
+    "pdSandN": "Escolha você mesmo o padrão, a etapa e a velocidade."
   },
   "labels": {
     "Lost and found": "Perdido e encontrado",

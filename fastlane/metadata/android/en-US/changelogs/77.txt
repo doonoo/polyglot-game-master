@@ -1,0 +1,5 @@
+Pattern drills now start right away: the game picks the pattern, the stage and the speed for you.
+
+- Weak and due patterns come first, then the next new one from your level.
+- The clock gets faster as you clear speed rounds, and slower if a round goes badly.
+- Want to choose yourself? Open Sandbox and tap Choose a pattern drill.

@@ -128,7 +128,9 @@ function testGalleryAndRepeatRecall(){
   // Start a solo game to verify isolation
   $("startBtn").click();
   const soloBefore = JSON.stringify(P.S), saveBefore = w.localStorage.getItem(saveKey);
-  $("pdOpen").click();
+  // Choosing by hand lives in Sandbox
+  P.setup.target = "Spanish"; w.__pickMode(9);
+  d.querySelector("#customBody [data-pdsand]").click();
   assert.ok($("practiceRoom").hasAttribute("open"));
   assert.equal(qa(".msCard").length, 10);
   // Switch speed and persist
@@ -395,7 +397,8 @@ async function testDeepLinkAndAllUiLanguages(){
   await new Promise(r => w.addEventListener("load", r, {once:true}));
   assert.ok($("practiceRoom").hasAttribute("open"), "deep link should open practiceRoom");
   assert.match(q(".msTop small").textContent, /French|Français/i);
-  assert.match($("msHeading").textContent, /Hier et les lieux|Yesterday/i);
+  assert.match(q(".pdPrev").textContent, /Hier et les lieux|Yesterday/i);
+  assert.ok(!q(".msCard") && !q("[data-spd]"), "the link starts the drill itself");
   assert.equal(w.localStorage.getItem(saveKey), null, "deep link must not touch solo save");
   act("close");
   w.close();
@@ -403,6 +406,9 @@ async function testDeepLinkAndAllUiLanguages(){
   for(const ui of ["en","es","fr","pt","zh","ar"]){
     const ctx = boot({uiCode:ui});
     ctx.$("pdOpen").click();
+    assert.ok(ctx.q(".pdPrev") && ctx.q(".pdRep"), ui + " card starts a drill");
+    assert.ok(!/undefined|\{\w+\}|pdWhy/.test(ctx.$("practiceRoom").textContent), ui + " auto drill unresolved token");
+    ctx.D.open("es");
     const txt = ctx.$("practiceRoom").textContent;
     assert.ok(!/undefined|\{\w+\}/.test(txt), ui + " gallery unresolved token");
     assert.equal(ctx.qa(".msCard").length, 10, ui + " gallery card count");
@@ -417,14 +423,71 @@ async function testDeepLinkAndAllUiLanguages(){
   }
 }
 
+/* The card starts a drill the game has chosen: no pattern list, stage buttons or speed row. */
+function testGamePicks(){
+  const {w, $, q, act, D, p, P} = boot();
+  const day = n => { const x = new Date(); x.setDate(x.getDate() - n); return x.getFullYear() + "-" + String(x.getMonth() + 1).padStart(2, "0") + "-" + String(x.getDate()).padStart(2, "0"); };
+  const set = o => { p.drills = Object.fromEntries(Object.entries(o).map(([k, v]) => ["es|" + k, Object.assign({done:1, bestMs:0, fast:false, last:day(0), miss:0, pace:0}, v)])); };
+  const pick = () => { const x = D.pickNext("es"); return [x.d.id, x.why, x.stage, x.ms]; };
+  const noChoice = () => assert.ok(!q(".msCard") && !q("[data-spd]") && !q('[data-ms="back"]') && !q('[data-ms="faster"]'), "nothing to pick outside Sandbox");
+  P.setup.target = "Spanish"; P.setup.level = "A1";
+  p.drills = {};
+  assert.deepEqual(pick(), ["day1", "pdWhyNew", "repeat", 8000]);
+  P.setup.level = "B1"; assert.equal(pick()[0], "reasons", "starts at the menu's level");
+  set({reasons:{}, past:{}, hypo:{}}); assert.equal(pick()[0], "day1", "then the levels below");
+  P.setup.level = "A1";
+  set({day1:{}}); assert.equal(pick()[0], "yesterday", "drilled today: not due");
+  set({day1:{last:day(1), pace:1}}); assert.deepEqual(pick(), ["day1", "pdWhyDue", "recall", 5000]);
+  set({day1:{done:2, last:day(2)}}); assert.equal(pick()[0], "yesterday", "the second review waits 3 days");
+  set({day1:{done:2, last:day(3), pace:3}}); assert.deepEqual(pick(), ["day1", "pdWhyDue", "recall", 3500]);
+  set({day1:{last:day(9)}, wants:{done:4, last:day(1), miss:5}}); assert.deepEqual(pick().slice(0, 3), ["wants", "pdWhyWeak", "repeat"], "weak ones first");
+  set(Object.fromEntries(D.DRILLS.map((x, i) => [x.id, {done:3, last:day(i === 4 ? 5 : 1)}])));
+  assert.deepEqual(pick().slice(0, 2), [D.DRILLS[4].id, "pdWhyMore"], "nothing new or due: the oldest");
+  p.drills = {"es|day1":{done:1, bestMs:2000, fast:true, last:day(1)}};   // saved by 3.7.3
+  assert.deepEqual(pick(), ["day1", "pdWhyDue", "recall", 3500]);
+  p.drills = {"es|day1":"x", "es|yesterday":{done:1, last:"never", pace:9, miss:-2}};
+  assert.deepEqual(pick().slice(0, 1), ["yesterday"], "damaged records don't break it");
+
+  // A whole drill from the card: three stages, then the next pattern
+  p.drills = {};
+  $("pdOpen").click(); noChoice();
+  assert.match(q(".pdPrev").textContent, /New pattern/);
+  for(let i = 0; i < 24; i++){ act("next"); noChoice(); }
+  assert.ok(!$("pdTimerBar"), "recall has no clock");
+  let k = 0;
+  while(!$("pdTimerBar") && k++ < 30){ act("reveal"); noChoice(); if(k <= 3){ act("miss"); act("next"); } else act("clean"); }
+  assert.ok($("pdTimerBar"), "the speed round follows by itself");
+  while(q('[data-ms="reveal"]') && k++ < 60){ act("reveal"); act("clean"); }
+  assert.ok(q(".pdStats")); noChoice();
+  assert.equal(p.drills["es|day1"].miss, 3, "misses of the recall round, not of the speed round");
+  assert.equal(p.drills["es|day1"].pace, 1, "Steady cleared");
+  assert.equal(p.drills["es|day1"].fast, false);
+  act("nextPattern"); noChoice();
+  assert.ok(q(".pdRep"), "the next pattern starts by itself");
+  assert.match(q(".pdPrev").textContent, new RegExp(D.DRILLS[1].title.en.split(" ")[0]));
+  act("close");
+  // Missing half a speed round slows the next one down
+  set({day1:{done:2, last:day(5), pace:2}});
+  D.auto("fr"); D.auto("es");
+  assert.match(q(".pdPrev").textContent, /review/i);
+  for(k = 0; k < 8; k++){ act("reveal"); act("clean"); }
+  k = 0; let missed = 0;
+  while(q('[data-ms="reveal"]') && k++ < 40){ const again = !!q(".pdRetryTag"); act("reveal"); if(!again && missed < 4){ missed++; act("miss"); act("next"); } else act("clean"); }
+  assert.equal(p.drills["es|day1"].pace, 1);
+  // From Sandbox everything can be chosen again
+  D.open("es"); assert.ok(q("[data-spd]") && q(".msCard"));
+  w.close();
+}
+
 (async () => {
   testDataIntegrity();
+  testGamePicks();
   testGalleryAndRepeatRecall();
   testTypedVerificationAndCaps();
   await testVoiceMockAndLocales();
   await testSpeedTimerAndCleanup();
   await testDeepLinkAndAllUiLanguages();
   assert.deepEqual(errors, [], "runtime errors: " + errors.join("; "));
-  console.log("test49: Pattern Drills OK (data, repeat/recall, one change per step, misses return until right, speed last, type/mic grading, speed timer, phrasebook, backup, deep link, 6 UI locales)");
+  console.log("test49: Pattern Drills OK (data, the game picks the drill, choosing only in Sandbox, repeat/recall, one change per step, misses return until right, speed last, type/mic grading, speed timer, phrasebook, backup, deep link, 6 UI locales)");
   process.exit(0);
 })();

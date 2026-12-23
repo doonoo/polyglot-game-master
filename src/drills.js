@@ -2,6 +2,8 @@
    1 repeat each sentence aloud several times, one part changing at a time; 2 hide it and say it from its
    meaning, and every miss is repeated aloud and comes back until it is right; 3 only then, the same
    sentences against the clock. The mic is never required: self-check and typing always work.
+   The game picks the pattern, the stage to start at and the speed (pickNext). Choosing by hand (the gallery
+   and the overview) is only reachable from Sandbox.
    Uses the shared #practiceRoom dialog without touching solo game state S or saves. */
 Object.assign(I18N.en, {
   pdTitle:"Pattern drills", pdDesc:"Repeat a sentence pattern, swap one part at a time, then say it from memory and against the clock.",
@@ -80,7 +82,8 @@ Object.assign(I18N.en, {
   pdMicNet:"Speech recognition needs internet right now. Use type or self-check.",
   pdMicErr:"Speech recognition didn't work. Use type or self-check.",
   pdEmptySpeed:"—",
-  pdProgressSummary:"{n} of {d} patterns drilled"
+  pdProgressSummary:"{n} of {d} patterns drilled",
+  pdWhyNew:"New pattern", pdWhyDue:"Time to review", pdWhyWeak:"Let's fix this one", pdWhyMore:"Extra practice", pdSand:"Choose a pattern drill", pdSandN:"Pick the pattern, the stage and the speed yourself."
 });
 Object.assign(I18N.es, {
   pdTitle:"Práctica de patrones", pdDesc:"Repite una estructura, cambia una parte cada vez y luego dila de memoria y contrarreloj.",
@@ -159,7 +162,8 @@ Object.assign(I18N.es, {
   pdMicNet:"El reconocimiento de voz necesita internet ahora. Usa escribir o mostrar.",
   pdMicErr:"El reconocimiento de voz falló. Puedes escribir o autocomprobar.",
   pdEmptySpeed:"—",
-  pdProgressSummary:"{n} de {d} patrones practicados"
+  pdProgressSummary:"{n} de {d} patrones practicados",
+  pdWhyNew:"Patrón nuevo", pdWhyDue:"Toca repasar", pdWhyWeak:"Vamos a reforzar este", pdWhyMore:"Práctica extra", pdSand:"Elegir una práctica de patrones", pdSandN:"Elige tú el patrón, la fase y la velocidad."
 });
 
 profile.drills = {};
@@ -192,6 +196,7 @@ profile.drills = {};
   let code = "es", drill = null, stage = "repeat", repIdx = 0, repN = 0, pickedMs = 0;
   let queue = [], qPos = 0, totalReps = 0, cleanMs = new Map();
   let activeSpeedMs = 0, cardStart = 0, timerIv = null, timerPaused = false, remainingMs = 0;
+  let manual = false, why = "", lastId = "", recallMiss = 0;   // manual: opened from Sandbox
   let typeOpen = false, micListening = false, micRunId = 0;
 
   const uiCode = () => COURSES.includes(UI.code) ? UI.code : "en";
@@ -238,16 +243,19 @@ profile.drills = {};
   function progress(d, c = code){
     ensureStore();
     const raw = profile.drills[c + "|" + d.id];
-    if(!raw || typeof raw !== "object") return {done:0, bestMs:0, fast:false, last:""};
+    if(!raw || typeof raw !== "object") return {done:0, bestMs:0, fast:false, last:"", miss:0, pace:0};
     return {
       done:Number.isInteger(raw.done) && raw.done >= 0 ? raw.done : 0,
       bestMs:Number.isFinite(raw.bestMs) && raw.bestMs > 0 ? raw.bestMs : 0,
       fast:!!raw.fast,
-      last:typeof raw.last === "string" ? raw.last : ""
+      last:typeof raw.last === "string" ? raw.last : "",
+      miss:Number.isInteger(raw.miss) && raw.miss > 0 ? raw.miss : 0,                              // sentences missed in the last recall round
+      pace:[1, 2, 3].includes(raw.pace) ? raw.pace : raw.pace === undefined && raw.fast ? 2 : 0    // fastest speed cleared (index in SPEEDS)
     };
   }
   const fmtSec = ms => (Math.max(0, ms) / 1000).toFixed(1).replace(/\.0$/, "");
-  const backGallery = {label:"pdBrowse", go:gallery};
+  const BROWSE = {label:"pdBrowse", go:gallery};
+  const backGallery = () => manual ? BROWSE : null;
   const subtitle = (d, part) => [language(code), d.lv, part].filter(Boolean).join(" · ");
   const hasVoice = () => typeof canSpeak === "function" && canSpeak();
   const speechLang = () => typeof Narrator !== "undefined" && Narrator.available() ? code : "";
@@ -289,8 +297,38 @@ profile.drills = {};
     return t("pdMicErr");
   }
 
+  /* What to drill now: weak or due patterns first, then the next new one from the menu's level up (then the
+     lower levels), then whatever was drilled longest ago. Never the pattern just finished. */
+  const GAPS = [1, 3, 7, 14, 30], WEAK = 3;
+  const today = () => typeof lgDay === "function" ? lgDay() : dayStr(new Date());
+  const daysSince = day => { const n = (Date.parse(today()) - Date.parse(day)) / 864e5; return Number.isFinite(n) ? Math.round(n) : 999; };
+  function pickNext(c = code){
+    const all = DRILLS.filter(d => d.id !== lastId).map(d => {
+      const p = progress(d, c), weak = p.miss >= WEAK, ago = daysSince(p.last);
+      return {d, p, weak, ago, over:ago - (weak ? 1 : GAPS[Math.min(p.done, GAPS.length) - 1])};
+    });
+    const seen = all.filter(x => x.p.done > 0), fresh = all.filter(x => !x.p.done);
+    const due = seen.filter(x => x.over >= 0).sort((a, b) => b.weak - a.weak || b.over - a.over)[0];
+    const from = LEVELS.indexOf(setup.level);
+    const next = due || fresh.find(x => LEVELS.indexOf(x.d.lv) >= from) || fresh[0] || seen.sort((a, b) => b.ago - a.ago || a.p.done - b.p.done)[0];
+    const {d, p, weak} = next;
+    return {d, why:!p.done ? "pdWhyNew" : weak ? "pdWhyWeak" : due ? "pdWhyDue" : "pdWhyMore",
+      stage:!p.done || weak ? "repeat" : "recall", ms:SPEEDS[Math.min(SPEEDS.length - 1, p.pace + 1)].ms};
+  }
+  function auto(course){
+    ensureStore();
+    manual = false;
+    if(COURSES.includes(course) && course !== code){ code = course; lastId = ""; }
+    const x = pickNext();
+    why = x.why;
+    startDrill(x.d, x.stage, x.ms);
+  }
+  // The first card of a drill the game picked says which pattern it is and why.
+  const whyHtml = () => manual ? "" : `<div class="pdPrev"><b>${drill.icon} ${esc(drill.title[uiCode()] || drill.title.en)}</b>${why ? " · " + esc(t(why)) : ""}</div>`;
+
   function open(course, id){
     ensureStore();
+    manual = true;
     code = COURSES.includes(course) ? course : "es";
     const found = DRILLS.find(d => d.id === id);
     if(found) overview(found); else gallery();
@@ -348,7 +386,7 @@ profile.drills = {};
         full:() => startDrill(d, "repeat", speedObj(speedId).ms),
         recall:() => startDrill(d, "recall", speedObj(speedId).ms),
         speed:() => startDrill(d, "speed", fastMs)
-      }, backGallery);
+      }, backGallery());
   }
 
   /* startStage: "repeat" (all three stages), "recall" (from memory, then the speed round) or "speed".
@@ -360,6 +398,7 @@ profile.drills = {};
     repN = 0;
     pickedMs = spdMs || 0;
     totalReps = 0;
+    recallMiss = progress(d).miss;
     if(stage === "repeat") showRepeat();
     else startRound(stage);
   }
@@ -385,7 +424,7 @@ profile.drills = {};
       else { repIdx++; showRepeat(); }
     };
     show(t("pdStageRepeat"), subtitle(drill, t("pdStepCount",{n:repIdx+1, d:drill.steps.length})),
-      `<div class="msTrack" aria-hidden="true">${track}</div>
+      `${repIdx + repN ? "" : whyHtml()}<div class="msTrack" aria-hidden="true">${track}</div>
       <p>${esc(t("pdRepeatTip"))}</p>
       <div class="pdCard">
         <div class="pdMeta"><span class="pdSlotTag">🔄 ${esc(t(st.slot))}</span></div>
@@ -409,7 +448,7 @@ profile.drills = {};
         },
         easy:() => { totalReps++; nextSentence(); },
         skip:() => startRound("recall")
-      }, backGallery);
+      }, backGallery());
     onCleanup(clearActive);
     autoSay(st);
   }
@@ -486,8 +525,9 @@ profile.drills = {};
   function advanceRecall(){
     qPos++;
     typeOpen = false;
-    if(qPos < queue.length) showRecall();
-    else if(stage === "recall" && pickedMs > 0) startRound("speed");
+    if(qPos < queue.length) return showRecall();
+    if(stage === "recall") recallMiss = drill.steps.length - cleanMs.size;
+    if(stage === "recall" && pickedMs > 0) startRound("speed");
     else showSummary();
   }
 
@@ -501,7 +541,7 @@ profile.drills = {};
     const micBtn = hasVoice() ? `<button type="button" class="primary pdMic" id="pdSpeakBtn" data-ms="speak">🎤 ${esc(t("pdSpeak"))}</button>` : "";
     const revealCls = hasVoice() ? "ghost" : "primary";
     show(title, subtitle(drill, t("pdStepCount",{n:now, d:total})),
-      `<div class="msTrack" aria-hidden="true">${track}</div>
+      `${totalReps ? "" : whyHtml()}<div class="msTrack" aria-hidden="true">${track}</div>
       ${timerHtml}
       <p>${esc(t("pdRecallTip",{lang:language(code)}))}</p>
       <div class="pdCard">
@@ -534,7 +574,7 @@ profile.drills = {};
           if(typeOpen){ const inp = $("pdTypeInput"); if(inp) inp.focus({preventScroll:true}); }
         },
         checkType:() => submitTyped(item)
-      }, backGallery);
+      }, backGallery());
     const inp = $("pdTypeInput");
     if(inp){
       inp.addEventListener("keydown", e => {
@@ -657,7 +697,7 @@ profile.drills = {};
         hesitate:() => { if(!wasRetry) cleanMs.delete(item.idx); requeueItem(item); advanceRecall(); },
         miss:() => { requeueItem(item); showRecallResult(item, "fix", "", elapsedMs); },
         clean:() => { markClean(); advanceRecall(); }
-      }, backGallery);
+      }, backGallery());
     onCleanup(clearActive);
     if(isMiss || outcome === "fix") autoSay(st);
   }
@@ -687,19 +727,24 @@ profile.drills = {};
     const prev = progress(drill, code);
     const key = code + "|" + drill.id;
     // A best time and the speed badge need every sentence right on the first try.
+    const spd = SPEEDS.findIndex(x => x.ms === activeSpeedMs);
     const bestMs = !cleared ? prev.bestMs : prev.bestMs > 0 ? Math.min(prev.bestMs, avgMs) : avgMs;
     profile.drills[key] = {
       done:prev.done + 1,
       bestMs,
       fast:prev.fast || (cleared && activeSpeedMs > 0 && activeSpeedMs <= 5000),
-      last:typeof lgDay === "function" ? lgDay() : dayStr(new Date())
+      last:today(),
+      miss:recallMiss,
+      // clear a speed round and the next one is faster; miss half of it and the next one is slower
+      pace:cleared ? Math.max(prev.pace, spd) : spd > 0 && firstClean <= drill.steps.length / 2 ? Math.max(0, prev.pace - 1) : prev.pace
     };
     saveProfile();
+    lastId = drill.id;
     try{ if(typeof Sound !== "undefined" && Sound.stageClear) Sound.stageClear(); }catch(e){}
 
     const curIdx = DRILLS.findIndex(x => x.id === drill.id);
     const nextDrill = DRILLS[(curIdx + 1) % DRILLS.length];
-    const faster = activeSpeedMs === 0 ? SPEEDS[2] : activeSpeedMs > 3500 ? SPEEDS[3] : null;
+    const faster = !manual ? null : activeSpeedMs === 0 ? SPEEDS[2] : activeSpeedMs > 3500 ? SPEEDS[3] : null;
     const rows = drill.steps.map(st => {
       const rom = reading(st, code);
       return `<div class="pdSumRow"><div><span class="msText pdSumLine" dir="auto" lang="${esc(code)}">${highlightHtml(st[code])}</span>${rom ? `<small dir="ltr">${esc(rom)}</small>` : ""}<small dir="auto" lang="${esc(nat)}">${esc(plain(st[nat]))}</small></div>${speechLang() ? audio(code, plain(st[code])) : ""}</div>`;
@@ -720,17 +765,23 @@ profile.drills = {};
       </div>`,
       {
         faster:() => startDrill(drill, "speed", faster.ms),
-        nextPattern:() => overview(nextDrill),
-        again:() => startDrill(drill, "repeat", speedObj(speedId).ms)
-      }, backGallery);
+        nextPattern:() => manual ? overview(nextDrill) : auto(code),
+        again:() => { why = "pdWhyMore"; startDrill(drill, "repeat", manual ? speedObj(speedId).ms : pickedMs); }
+      }, backGallery());
   }
 
   const openBtn = $("pdOpen");
-  if(openBtn) openBtn.addEventListener("click", () => open(stCode()));
+  if(openBtn) openBtn.addEventListener("click", () => auto(stCode()));
+  $("customBody").addEventListener("click", e => { if(e.target.closest("[data-pdsand]")) open(stCode()); });
   document.addEventListener("DOMContentLoaded", () => {
     const match = location.hash.match(/^#drills(?:\/(es|en|fr|pt|zh|ar)(?:\/([a-z0-9-]+))?)?$/);
-    if(match && !$("menu").hidden) open(match[1] || stCode(), match[2]);
+    if(match && !$("menu").hidden){
+      const d = DRILLS.find(x => x.id === match[2]);   // a link to one pattern starts that pattern
+      if(!d) return auto(match[1] || stCode());
+      code = match[1]; manual = false; why = "";
+      startDrill(d, "repeat", SPEEDS[Math.min(SPEEDS.length - 1, progress(d).pace + 1)].ms);
+    }
   });
 
-  if(window.__PGM_TEST) window.__drills = {DRILLS, open, progress, matchesAnswer, acceptedReadings, plain, highlightHtml, SPEEDS};
+  if(window.__PGM_TEST) window.__drills = {DRILLS, open, auto, pickNext, progress, matchesAnswer, acceptedReadings, plain, highlightHtml, SPEEDS};
 })();

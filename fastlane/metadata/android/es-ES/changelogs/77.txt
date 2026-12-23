@@ -1,0 +1,5 @@
+La práctica de patrones empieza al momento: el juego elige el patrón, la fase y la velocidad por ti.
+
+- Primero los patrones flojos y los que toca repasar; luego el siguiente nuevo de tu nivel.
+- El reloj se acelera cuando superas rondas rápidas y afloja si una sale mal.
+- ¿Quieres elegir tú? Abre Sandbox y toca Elegir una práctica de patrones.

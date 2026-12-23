@@ -1278,7 +1278,13 @@
     "pdMicNet": "语音识别需要联网，请改用打字或自查。",
     "pdMicErr": "语音识别出错，请改用打字或自查。",
     "pdEmptySpeed": "—",
-    "pdProgressSummary": "已操练 {n} / {d} 个句型"
+    "pdProgressSummary": "已操练 {n} / {d} 个句型",
+    "pdWhyNew": "新句型",
+    "pdWhyDue": "该复习了",
+    "pdWhyWeak": "加强这个句型",
+    "pdWhyMore": "额外练习",
+    "pdSand": "自己选择句型练习",
+    "pdSandN": "自己选择句型、阶段和速度。"
   },
   "labels": {
     "Lost and found": "失而复得",

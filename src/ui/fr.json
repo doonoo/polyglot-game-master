@@ -1278,7 +1278,13 @@
     "pdMicNet": "La reconnaissance vocale nécessite internet. Écris ou affiche la réponse.",
     "pdMicErr": "La reconnaissance vocale n'a pas fonctionné. Écris ou affiche la réponse.",
     "pdEmptySpeed": "—",
-    "pdProgressSummary": "{n} modèles pratiqués sur {d}"
+    "pdProgressSummary": "{n} modèles pratiqués sur {d}",
+    "pdWhyNew": "Nouvelle structure",
+    "pdWhyDue": "À réviser",
+    "pdWhyWeak": "À renforcer",
+    "pdWhyMore": "Entraînement en plus",
+    "pdSand": "Choisir un exercice de structures",
+    "pdSandN": "Choisis toi-même la structure, l'étape et la vitesse."
   },
   "labels": {
     "Lost and found": "Perdu et trouvé",

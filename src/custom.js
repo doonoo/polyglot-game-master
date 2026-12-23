@@ -310,6 +310,8 @@ function renderCustom(){
     <h3>${esc(t("cLevels"))}</h3>
     <div class="chips">${LEVELS.map(l => chip(cfg.levels.includes(l) && !pts.length, `data-clv="${l}"`, l, pts.length)).join("")}</div>
     ${ptHtml}
+    <div class="chips">${chip(false, `data-pdsand="1"`, "🔁 " + esc(t("pdSand")))}</div>
+    <p class="note">${esc(t("pdSandN"))}</p>
     <h3>${esc(t("cGames"))} <small><button type="button" class="linkbtn" data-call="1">${esc(t("cAll"))}</button> · <button type="button" class="linkbtn" data-call="0">${esc(t("cNone"))}</button></small></h3>
     <div class="chips">${ALL_CGAMES().map(g => chip(cfg.games[g] && usable.has(g), `data-cg="${esc(g)}"`, (GAME_ICO[g] || "🎮") + " " + esc(gameLabel(g)), !usable.has(g))).join("")}</div>
     <h3>${esc(t("cRules"))}</h3>
