@@ -6,8 +6,8 @@
    and the overview) is only reachable from Sandbox.
    Plays on the full-screen #practiceRoom page (missions.js) without touching solo game state S or saves. */
 Object.assign(I18N.en, {
-  pdTitle:"Pattern drills", pdDesc:"Type or say a sentence until it sticks, change one part at a time, then do it from memory and against the clock.",
-  pdInvite:"Type or say a sentence until it sticks, change one part at a time, then do it from memory and against the clock.",
+  pdTitle:"Pattern drills", pdDesc:"Learn one sentence at a time: type or say it until it sticks, then give it from memory. Then practise them all mixed up and against the clock.",
+  pdInvite:"Learn one sentence at a time: type or say it until it sticks, then give it from memory. Then practise them all mixed up and against the clock.",
   pdBrowse:"All patterns",
   pdCourse:"Course",
   pdSpeed:"Speed pressure",
@@ -33,7 +33,7 @@ Object.assign(I18N.en, {
   pdStartRecall:"Active recall only",
   pdStartSpeed:"Speed drill ({s}s)",
   pdStageRepeat:"Stage 1 · Listen & repeat",
-  pdStageRecall:"Stage 2 · Active recall",
+  pdStageRecall:"Stage 2 · Your queue",
   pdStageSpeed:"Stage 3 · Speed round",
   pdRepeatTip:"Listen, notice the highlighted slot, and repeat out loud until it feels automatic.",
   pdRecallTip:"Target hidden. Say the sentence from memory in {lang}, then check.",
@@ -43,8 +43,8 @@ Object.assign(I18N.en, {
   pdPracticeAloud:"Practice aloud",
   pdListening:"Listening… tap to stop",
   pdSaidIt:"I said it aloud →",
-  pdHideStart:"Hide & start Active Recall →",
-  pdSkipRecall:"Skip to Active Recall",
+  pdHideStart:"Hide it & try from memory →",
+  pdSkipRecall:"I know these, go to the queue",
   pdSpeak:"Speak",
   pdReveal:"Reveal & check",
   pdType:"Type",
@@ -62,7 +62,7 @@ Object.assign(I18N.en, {
   pdMissed:"Missed / hesitated",
   pdClean:"Said it cleanly",
   pdRep:"Say it aloud · {n} of {d}",
-  pdEasy:"Easy already, next sentence",
+  pdEasy:"Easy already, hide it",
   pdSpeedFirst:"Finish this pattern once to unlock the speed round. Speed is for sentences you already know.",
   pdSlow:"Right, but slow. It will come back.",
   pdFixTip:"Say the right sentence aloud. It will come back until you get it.",
@@ -84,11 +84,12 @@ Object.assign(I18N.en, {
   pdEmptySpeed:"—",
   pdProgressSummary:"{n} of {d} patterns drilled",
   pdWhyNew:"New pattern", pdWhyDue:"Time to review", pdWhyWeak:"Let's fix this one", pdWhyMore:"Extra practice", pdSand:"Choose a pattern drill", pdSandN:"Pick the pattern, the stage and the speed yourself.",
-  pdHow:"How to answer", pdStageType:"Stage 1 · Type & repeat", pdTypeTip:"Look at the highlighted part and type the whole sentence, again and again, until it feels automatic.", pdTypeRep:"Type it · {n} of {d}", pdTypeHere:"Type the sentence…", pdTypeAgain:"Not quite. Look closely and type it again.", pdRecallType:"Target hidden. Type the sentence from memory in {lang}.", pdFixType:"Type the right sentence once. It will come back until you get it.", pdMissType:"Not quite. Type the right sentence once. It will come back later.", pdTimeType:"Time's up! Type the right sentence once. It will come back later."
+  pdHow:"How to answer", pdStageType:"Stage 1 · Type & repeat", pdTypeTip:"Look at the highlighted part and type the whole sentence, again and again, until it feels automatic.", pdTypeRep:"Type it · {n} of {d}", pdTypeHere:"Type the sentence…", pdTypeAgain:"Not quite. Look closely and type it again.", pdRecallType:"Target hidden. Type the sentence from memory in {lang}.", pdFixType:"Type the right sentence once. It will come back until you get it.", pdMissType:"Not quite. Type the right sentence once. It will come back later.", pdTimeType:"Time's up! Type the right sentence once. It will come back later.",
+  pdStageOne:"Stage 1 · From memory", pdQueueTip:"All the sentences of this pattern, mixed up. Give each one from memory in {lang}.", pdQueued:"Right! It's in your queue now: {n} of {d}", pdQueueN:"In your queue: {n} of {d}", pdMissNow:"Not quite. Type it once, then try it from memory again."
 });
 Object.assign(I18N.es, {
-  pdTitle:"Práctica de patrones", pdDesc:"Escribe o di una frase hasta que se te quede, cambia una parte cada vez y luego hazlo de memoria y contra el reloj.",
-  pdInvite:"Escribe o di una frase hasta que se te quede, cambia una parte cada vez y luego hazlo de memoria y contra el reloj.",
+  pdTitle:"Práctica de patrones", pdDesc:"Aprende una frase cada vez: escríbela o dila hasta que se te quede y luego hazla de memoria. Después practícalas todas mezcladas y contra el reloj.",
+  pdInvite:"Aprende una frase cada vez: escríbela o dila hasta que se te quede y luego hazla de memoria. Después practícalas todas mezcladas y contra el reloj.",
   pdBrowse:"Todos los patrones",
   pdCourse:"Curso",
   pdSpeed:"Presión de tiempo",
@@ -114,7 +115,7 @@ Object.assign(I18N.es, {
   pdStartRecall:"Solo recuerdo activo",
   pdStartSpeed:"Práctica rápida ({s} s)",
   pdStageRepeat:"Fase 1 · Escucha y repite",
-  pdStageRecall:"Fase 2 · Recuerdo activo",
+  pdStageRecall:"Fase 2 · Tu cola",
   pdStageSpeed:"Fase 3 · Ronda rápida",
   pdRepeatTip:"Escucha, fíjate en la parte resaltada y repítelo en voz alta hasta que salga solo.",
   pdRecallTip:"Frase oculta. Di la oración de memoria en {lang} y luego comprueba.",
@@ -124,8 +125,8 @@ Object.assign(I18N.es, {
   pdPracticeAloud:"Practicar en voz alta",
   pdListening:"Escuchando… toca para parar",
   pdSaidIt:"Lo dije en voz alta →",
-  pdHideStart:"Ocultar y empezar recuerdo →",
-  pdSkipRecall:"Saltar al recuerdo activo",
+  pdHideStart:"Ocultarla y probar de memoria →",
+  pdSkipRecall:"Ya me las sé, ir a la cola",
   pdSpeak:"Hablar",
   pdReveal:"Mostrar y comprobar",
   pdType:"Escribir",
@@ -143,7 +144,7 @@ Object.assign(I18N.es, {
   pdMissed:"Fallé / dudé",
   pdClean:"La dije sin dudar",
   pdRep:"Dila en voz alta · {n} de {d}",
-  pdEasy:"Ya me sale, siguiente frase",
+  pdEasy:"Ya me sale, ocúltala",
   pdSpeedFirst:"Termina este patrón una vez para abrir la ronda rápida. La velocidad es para frases que ya sabes.",
   pdSlow:"Bien, pero lento. Volverá a salir.",
   pdFixTip:"Di la frase correcta en voz alta. Volverá hasta que te salga.",
@@ -165,7 +166,8 @@ Object.assign(I18N.es, {
   pdEmptySpeed:"—",
   pdProgressSummary:"{n} de {d} patrones practicados",
   pdWhyNew:"Patrón nuevo", pdWhyDue:"Toca repasar", pdWhyWeak:"Vamos a reforzar este", pdWhyMore:"Práctica extra", pdSand:"Elegir una práctica de patrones", pdSandN:"Elige tú el patrón, la fase y la velocidad.",
-  pdHow:"Cómo responder", pdStageType:"Fase 1 · Escribe y repite", pdTypeTip:"Fíjate en la parte resaltada y escribe la frase completa, una y otra vez, hasta que salga sola.", pdTypeRep:"Escríbela · {n} de {d}", pdTypeHere:"Escribe la frase…", pdTypeAgain:"No exactamente. Fíjate bien y escríbela otra vez.", pdRecallType:"Frase oculta. Escribe la frase de memoria en {lang}.", pdFixType:"Escribe la frase correcta una vez. Volverá hasta que te salga.", pdMissType:"No exactamente. Escribe la frase correcta una vez. Volverá más tarde.", pdTimeType:"¡Se acabó el tiempo! Escribe la frase correcta una vez. Volverá más tarde."
+  pdHow:"Cómo responder", pdStageType:"Fase 1 · Escribe y repite", pdTypeTip:"Fíjate en la parte resaltada y escribe la frase completa, una y otra vez, hasta que salga sola.", pdTypeRep:"Escríbela · {n} de {d}", pdTypeHere:"Escribe la frase…", pdTypeAgain:"No exactamente. Fíjate bien y escríbela otra vez.", pdRecallType:"Frase oculta. Escribe la frase de memoria en {lang}.", pdFixType:"Escribe la frase correcta una vez. Volverá hasta que te salga.", pdMissType:"No exactamente. Escribe la frase correcta una vez. Volverá más tarde.", pdTimeType:"¡Se acabó el tiempo! Escribe la frase correcta una vez. Volverá más tarde.",
+  pdStageOne:"Fase 1 · De memoria", pdQueueTip:"Todas las frases de este patrón, mezcladas. Haz cada una de memoria en {lang}.", pdQueued:"¡Bien! Ya está en tu cola: {n} de {d}", pdQueueN:"En tu cola: {n} de {d}", pdMissNow:"No exactamente. Escríbela una vez y prueba de nuevo de memoria."
 });
 
 profile.drills = {};
@@ -445,7 +447,10 @@ profile.drills = {};
       }, backGallery());
   }
 
-  /* startStage: "repeat" (all three stages), "recall" (from memory, then the speed round) or "speed".
+  /* Stages. "repeat": one sentence at a time (Emmanuel: not everything at once): repeat it, then give that same
+     sentence from memory (stage "one", again and again until it is right), and only then it joins the queue and the
+     next sentence comes. "recall": the whole queue, mixed up. "speed": the queue against the clock.
+     startStage: "repeat" (everything), "recall" (the queue, then the speed round) or "speed".
      spdMs is the clock of the speed round; 0 = no speed round. */
   function startDrill(d, startStage, spdMs){
     drill = d;
@@ -459,10 +464,21 @@ profile.drills = {};
     else startRound(stage);
   }
 
+  // The sentence just repeated, hidden, on its own: a queue of one, so a miss comes straight back.
+  function recallOne(){
+    stage = "one";
+    activeSpeedMs = 0;
+    queue = [{st:drill.steps[repIdx], idx:repIdx, retry:false, xpGiven:false}];
+    qPos = 0;
+    cleanMs = new Map();
+    showRecall();
+  }
   function startRound(name){
+    const justSeen = stage === "one" ? repIdx : -1;
     stage = name;
     activeSpeedMs = name === "speed" ? pickedMs : 0;
     queue = stShuffle(drill.steps.map((st, idx) => ({st, idx, retry:false, xpGiven:false})));
+    if(queue[0].idx === justSeen) queue.push(queue.shift());
     qPos = 0;
     cleanMs = new Map();
     showRecall();
@@ -470,18 +486,13 @@ profile.drills = {};
 
   function showRepeat(){
     clearActive();
-    const st = drill.steps[repIdx], lastRep = repN >= REPS - 1, isLast = lastRep && repIdx === drill.steps.length - 1;
+    const st = drill.steps[repIdx], lastRep = repN >= REPS - 1;
     const micBtn = hasVoice() ? `<button type="button" class="ghost pdMic" id="pdRepMic" data-ms="mic">🎤 ${esc(t("pdPracticeAloud"))}</button>` : "";
-    const nextSentence = () => {
-      repN = 0;
-      if(repIdx === drill.steps.length - 1) startRound("recall");
-      else { repIdx++; showRepeat(); }
-    };
     const typing = how === "type", repText = () => t(typing ? "pdTypeRep" : "pdRep",{n:repN+1, d:REPS});
     // Typed repetitions stay on the same card, so the phone's keyboard doesn't close between them.
     const copy = () => copyTyped(st, () => {
       totalReps++;
-      if(++repN >= REPS) return nextSentence();
+      if(++repN >= REPS) return recallOne();
       PracticeRoom.el.querySelector(".pdRep").textContent = "✓ " + repText();
       $("pdRepFb").innerHTML = "";
       $("pdTypeInput").value = "";
@@ -501,9 +512,10 @@ profile.drills = {};
       ${typing ? typeHtml("pdTypeHere") : ""}
       <div class="pdControls">
         ${typing ? `<button type="button" class="primary" data-ms="copy">${esc(t("pdCheck"))}</button>` : `${micBtn}
-        <button type="button" class="primary" data-ms="next">${esc(t(isLast ? "pdHideStart" : "pdSaidIt"))}</button>`}
+        <button type="button" class="primary" data-ms="next">${esc(t(lastRep ? "pdHideStart" : "pdSaidIt"))}</button>`}
         ${lastRep && !typing ? "" : `<button type="button" class="ghost" data-ms="easy">${esc(t("pdEasy"))}</button>`}
         <button type="button" class="msLink" data-ms="skip">${esc(t("pdSkipRecall"))}</button>
+        ${repIdx ? `<small class="pdNote">📚 ${esc(t("pdQueueN",{n:repIdx, d:drill.steps.length}))}</small>` : ""}
       </div>`,
       {
         how:b => setHow(b.dataset.how, showRepeat),
@@ -512,10 +524,10 @@ profile.drills = {};
         mic:() => runRepeatMic(st),
         next:() => {
           totalReps++;
-          if(lastRep) nextSentence();
+          if(lastRep) recallOne();
           else { repN++; showRepeat(); }
         },
-        easy:() => { totalReps++; nextSentence(); },
+        easy:() => { totalReps++; recallOne(); },
         skip:() => startRound("recall")
       }, backGallery(), repIdx + 1);
     onCleanup(clearActive);
@@ -592,9 +604,20 @@ profile.drills = {};
   }
   const leftFrom = pos => new Set(queue.slice(pos)).size;
 
+  // The step for the top bar: the sentence being learned, or how much of the queue is done.
+  const stepNow = () => stage === "one" ? repIdx + 1 : drill.steps.length - leftFrom(qPos) + 1;
+  const stageTitle = () => t(activeSpeedMs > 0 ? "pdStageSpeed" : stage === "one" ? "pdStageOne" : "pdStageRecall");
+
   function advanceRecall(){
     qPos++;
     if(qPos < queue.length) return showRecall();
+    if(stage === "one"){
+      if(repIdx === drill.steps.length - 1) return startRound("recall");
+      repIdx++;
+      repN = 0;
+      stage = "repeat";
+      return showRepeat();
+    }
     if(stage === "recall") recallMiss = drill.steps.length - cleanMs.size;
     if(stage === "recall" && pickedMs > 0) startRound("speed");
     else showSummary();
@@ -603,8 +626,7 @@ profile.drills = {};
   function showRecall(){
     clearActive();
     const item = queue[qPos], st = item.st, nat = nativeCode(code);
-    const title = activeSpeedMs > 0 ? t("pdStageSpeed") : t("pdStageRecall");
-    const total = drill.steps.length, now = total - leftFrom(qPos) + 1;
+    const title = stageTitle(), total = drill.steps.length, now = stepNow();
     const typing = how === "type";
     cardMs = activeSpeedMs > 0 && typing ? activeSpeedMs + TYPE_MS * (reading(st, code) || plain(st[code])).length : activeSpeedMs;
     const timerHtml = activeSpeedMs > 0 ? `<div class="pdTimerWrap"><div class="pdTimerBar" id="pdTimerBar"><i style="width:100%"></i></div><span class="pdTimerSec" id="pdTimerSec">${esc(fmtSec(cardMs))}s</span></div>` : "";
@@ -613,7 +635,7 @@ profile.drills = {};
       `${totalReps ? "" : whyHtml()}
       ${timerHtml}
       ${howHtml()}
-      ${qPos ? "" : `<p>${esc(t(typing ? "pdRecallType" : "pdRecallTip",{lang:language(code)}))}</p>`}
+      ${qPos || (stage === "one" && repIdx) ? "" : `<p>${esc(t(stage !== "one" ? "pdQueueTip" : typing ? "pdRecallType" : "pdRecallTip",{lang:language(code)}))}</p>`}
       <div class="pdCard">
         <div class="pdMeta">
           <span class="pdSlotTag">🔄 ${esc(t(st.slot))}</span>
@@ -699,32 +721,32 @@ profile.drills = {};
 
     const wasRetry = item.retry, isMiss = isTimeout || verifiedMiss || outcome === "gaveup";
     const slow = outcome === "mic-ok" && activeSpeedMs > 0 && elapsedMs > activeSpeedMs + SPEAK_MS;
-    const now = drill.steps.length - leftFrom(qPos) + 1;
+    const now = stepNow(), learning = stage === "one";   // learning: no XP and no mistakes, the queue is what counts
     if(verifiedOk && !slow) markClean();
-    if(verifiedOk && !item.xpGiven){
+    if(verifiedOk && !learning && !item.xpGiven){
       item.xpGiven = true;
       if(typeof recordAnswer === "function") recordAnswer(true, 5, false);
     }
-    if(verifiedMiss && !wasRetry && typeof recordAnswer === "function") recordAnswer(false, 0, false);
+    if(verifiedMiss && !learning && !wasRetry && typeof recordAnswer === "function") recordAnswer(false, 0, false);
     if(isMiss || slow) requeueItem(item);
 
     const said = text ? `<div class="pdHeard">${esc(t(outcome.startsWith("mic") ? "pdHeard" : "pdTyped",{text}))}</div>` : "";
     let banner = "";
     if(isTimeout) banner = `<div class="msFeedback msMiss"><b>${esc(t(typing ? "pdTimeType" : "pdTimeOut"))}</b></div>`;
     else if(slow) banner = `<div class="msFeedback"><b>✓ ${esc(t("pdSlow"))}</b>${said}</div>`;
-    else if(verifiedOk) banner = `<div class="msFeedback"><b>✓ ${esc(t("pdMatchOk"))}</b>${said}</div>`;
-    else if(verifiedMiss) banner = `<div class="msFeedback msMiss"><b>${esc(t(typing ? "pdMissType" : "pdMatchMiss"))}</b>${said}</div>`;
+    else if(verifiedOk) banner = `<div class="msFeedback"><b>✓ ${esc(learning ? t("pdQueued",{n:repIdx + 1, d:drill.steps.length}) : t("pdMatchOk"))}</b>${said}</div>`;
+    else if(verifiedMiss) banner = `<div class="msFeedback msMiss"><b>${esc(t(typing ? learning ? "pdMissNow" : "pdMissType" : "pdMatchMiss"))}</b>${said}</div>`;
     else if(outcome === "fix" || outcome === "gaveup") banner = `<div class="msFeedback msMiss"><b>${esc(t(typing ? "pdFixType" : "pdFixTip"))}</b></div>`;
 
     const lastCard = qPos >= queue.length - 1;
-    const nextLbl = !lastCard || (stage === "recall" && pickedMs > 0) ? "pdNext" : "pdSeeSummary";
+    const nextLbl = !lastCard || learning || (stage === "recall" && pickedMs > 0) ? "pdNext" : "pdSeeSummary";
     let actionsHtml = "";
     if(outcome === "self"){
       actionsHtml = `<div class="msActions">${btn("miss","pdMissed")}${btn("clean","pdClean","primary")}</div>`;
     } else if(verifiedOk){
       actionsHtml = `<div class="pdControls">
         <button type="button" class="primary" data-ms="next">${esc(t(nextLbl))}</button>
-        ${slow ? "" : `<button type="button" class="ghost" data-ms="hesitate">${esc(t("pdHesitated"))}</button>`}
+        ${slow || learning ? "" : `<button type="button" class="ghost" data-ms="hesitate">${esc(t("pdHesitated"))}</button>`}
       </div>`;
     } else {
       actionsHtml = `${typing ? typeHtml("pdTypeHere") : ""}<div class="pdControls">
@@ -735,7 +757,7 @@ profile.drills = {};
       </div>`;
     }
 
-    const title = activeSpeedMs > 0 ? t("pdStageSpeed") : t("pdStageRecall");
+    const title = stageTitle();
     const copy = () => copyTyped(st, advanceRecall);
     show(title, subtitle(drill, t("pdStepCount",{n:now, d:drill.steps.length})),
       `${banner}

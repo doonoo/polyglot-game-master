@@ -159,6 +159,15 @@ function testGalleryAndRepeatRecall(){
       assert.ok(spoken.some(u => u.lang === "fr" && u.text === D.plain(frDrill.steps[0].fr)));
     }
     act("next");
+    if(rep === 2){   // the same sentence, hidden, before the next one; a miss comes straight back
+      assert.equal(q(".pdPrompt").textContent, D.plain(frDrill.steps[i].en));
+      assert.ok(!q(".msText"));
+      if(i === 1){
+        act("reveal"); act("miss"); act("next");
+        assert.equal(q(".pdPrompt").textContent, D.plain(frDrill.steps[i].en), "missed: the same sentence again");
+      }
+      act("reveal"); act("clean");
+    }
   }
   // Stage 2: Active recall (target hidden, self-check miss re-queues once with max 2 tries cap)
   let steps = 0, sawRetry = false, missedOnce = false;
@@ -341,8 +350,25 @@ async function testTypingByDefault(){
       enter(D.plain(st.es));
       if(r < 3) assert.ok($("pdTypeInput") === box && box.value === "", "the box stays put between repetitions");
     }
+    // that one sentence from memory; it has to be right before the next one comes
+    const xp = p.xp;
+    assert.equal(q(".pdPrompt").textContent, D.plain(st.en));
+    assert.ok(!q(".msText"));
+    if(i === 2){
+      enter("nada"); assert.ok(q(".msMiss"));
+      enter(D.plain(st.es));
+      assert.equal(q(".pdPrompt").textContent, D.plain(st.en), "typed right, then from memory again");
+    }
+    enter(D.plain(st.es));
+    assert.match(q(".msFeedback").textContent, new RegExp("queue.*" + (i + 1) + ".*8"));
+    assert.ok(!q('[data-ms="hesitate"]'));
+    assert.equal(p.xp, xp, "XP comes from the queue, not from copying");
+    act("next");
     assert.equal(qa(".msTrack i.on").length, i < 7 ? i + 2 : 1);
+    if(i < 7) assert.match(q(".pdNote").textContent, new RegExp((i + 1) + " of 8"));
   });
+  assert.match($("msHeading").textContent, /queue/i);
+  assert.notEqual(q(".pdPrompt").textContent, D.plain(drill.steps[7].en), "the queue doesn't open with the sentence just done");
   // from memory; giving up shows it, asks for it typed once, and brings it back
   assert.ok(q(".pdPrompt") && !q(".msText"));
   const by = new Map(drill.steps.map(s => [D.plain(s.en), s])), cur = () => by.get(q(".pdPrompt").textContent.trim());
@@ -514,7 +540,7 @@ function testGamePicks(){
   p.drills = {};
   $("pdOpen").click(); noChoice();
   assert.match(q(".pdPrev").textContent, /New pattern/);
-  for(let i = 0; i < 24; i++){ act("next"); noChoice(); }
+  for(let i = 0; i < 24; i++){ act("next"); noChoice(); if(i % 3 === 2){ act("reveal"); noChoice(); act("clean"); } }
   assert.ok(!$("pdTimerBar"), "recall has no clock");
   let k = 0;
   while(!$("pdTimerBar") && k++ < 30){ act("reveal"); noChoice(); if(k <= 3){ act("miss"); act("next"); } else act("clean"); }

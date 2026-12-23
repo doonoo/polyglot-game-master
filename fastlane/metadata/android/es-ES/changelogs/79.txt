@@ -1,0 +1,5 @@
+La práctica de patrones ahora enseña una frase cada vez.
+
+- Escribe una frase tres veces y hazla enseguida de memoria.
+- Cuando te sale, entra en tu cola y llega la siguiente.
+- Con las ocho dentro, practicas toda la cola mezclada y luego contra el reloj.

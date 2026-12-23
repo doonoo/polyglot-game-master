@@ -45,8 +45,8 @@ for(const lang of ["en", "es"]){
           }
         }
         const good = P.variantsOf(ch)[0];
-        // strict accents: the accent-less answer must fail
-        if(!stat.strictTested && ch.k === "s" && deacc(good) !== good){
+        // strict accents: the accent-less answer must fail (unless it is a listed spelling: café / cafe)
+        if(!stat.strictTested && ch.k === "s" && deacc(good) !== good && !P.variantsOf(ch).includes(deacc(good))){
           const j = P.gradeLocal(S, ch, deacc(good), false);
           if(j.correct) fail(lang, mode, "boss accepted missing accents", good);
           stat.strictTested = true;

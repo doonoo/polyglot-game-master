@@ -1,0 +1,5 @@
+Pattern drills now teach one sentence at a time.
+
+- Type a sentence three times, then give that same sentence from memory right away.
+- Once you get it right, it joins your queue and the next sentence comes.
+- When all eight are in, you practise the whole queue mixed up, then against the clock.
