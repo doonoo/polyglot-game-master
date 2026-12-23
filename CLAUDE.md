@@ -230,7 +230,7 @@ Read this first in any new chat about this project. It is the short version of e
 | 2.15.0 | 152 more sentences per extra language (lang_<code>4.js, ~360 each), with planted mistakes; listening/speaking round code removed; test23; `npm run test:quick` |
 | 2.16.0 | B2 for fr/pt/zh/ar (lang_<code>5.js, 11 units each); answer card reading line fixed (showed the next question's); no grammar tips on answers in your own language; new store text and screenshots |
 | 2.17.0 | First-run sheet + Start here badge (firstrun.js); Conjugation Gym → Conjugation Station; every wrapper goes through `wrap()` with named, test-locked chains (wrap.js, test24) |
-| 3.7.3 | Pattern drills (drills.js, a card in the Mode grid) rebuilt on the method in its source video; Real-life missions moved into Dialogues as 🔀 branching scenes; tests 17 and 47 keep drawing when chance skips the round they need |
+| 3.7.3 | Pattern drills (drills.js, a card in the Mode grid) rebuilt on the method in its source video; Real-life missions moved into Dialogues as 🔀 branching scenes; tests 17 and 47 no longer fail by chance |
 | 3.7.2 | Gap rounds: the answer card compares your word inside the sentence, not one word with the whole sentence; no double full stop in the Missing / Not needed notes; the Review mistakes link is readable in Leo's worlds; test48 |
 | 3.7.1 | Word Duel no longer offers "Here" and "here"; island phrases follow the language of the game being built (two players); tap rounds that fall back to typing keep the right name; test47 (test44's random failures came from these) |
 | 3.7.0 | Choose your songs (jukebox.js), Leo's Shop with coins (store.js), six shop songs; test46 |
