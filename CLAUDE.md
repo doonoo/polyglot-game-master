@@ -10,7 +10,7 @@ Read this first in any new chat about this project. It is the short version of e
 - Shipped three ways:
   1. **PWA on GitHub Pages**, from `.github/workflows/pages.yml`.
   2. **Android APK**: Capacitor 8, built by `.github/workflows/android.yml` on `v*` tags and attached to the GitHub release. Emmanuel installs and updates it with Obtainium.
-  3. **Claude artifact**: https://claude.ai/artifact/NVeWJ17k12j2Wc9X7SQigo (on 3.7.2; the old link https://claude.ai/artifact/Nrdr6CqmdSXVKztmUvtqhw stays on 3.2.0).
+  3. **Claude artifact**: https://claude.ai/artifact/NVeWJ17k12j2Wc9X7SQigo (on 3.7.3; the old link https://claude.ai/artifact/Nrdr6CqmdSXVKztmUvtqhw stays on 3.2.0).
 - A Spanish-speaking friend uses it to practice English, so both directions matter.
 
 ## Never do
@@ -189,7 +189,7 @@ Read this first in any new chat about this project. It is the short version of e
 7. Wait for the "Android APK" run on the tag:
    - `gh api repos/doonoo/polyglot-game-master/actions/runs/<id>`. The `gh` GraphQL commands are blocked, so use `gh api` (REST).
    - Re-run on a transient Maven failure: `gh api -X POST .../actions/runs/<id>/rerun`.
-8. Check the APK is signed with the release key. Download it with `gh api -H "Accept: application/octet-stream" repos/doonoo/polyglot-game-master/releases/assets/<asset id>` (`gh release download` uses GraphQL and fails). The v2 signing block's certificate SHA-256 must be `32:17:36:43:A8:8A:0A:FD:9F:6C:13:8E:91:B2:BB:70:29:A8:59:C1:EB:09:CB:8B:79:24:8A:B2:A6:B0:49:C0`.
+8. Check the APK is signed with the release key. (Its versionCode / versionName are the workflow's run number, e.g. 201 / `1.0.201-ci`, not the build.gradle values: that is normal.) Download it with `gh api -H "Accept: application/octet-stream" repos/doonoo/polyglot-game-master/releases/assets/<asset id>` (`gh release download` uses GraphQL and fails). The v2 signing block's certificate SHA-256 must be `32:17:36:43:A8:8A:0A:FD:9F:6C:13:8E:91:B2:BB:70:29:A8:59:C1:EB:09:CB:8B:79:24:8A:B2:A6:B0:49:C0`.
 9. Update the artifact: `python3 tools/webcopy.py www/index.html /home/claude/artifact/index.html` (drops the manifest link, theme and app-capable metas, icon links, `native-tts.js` and the service-worker script; swaps `fonts/fonts.css` for the Google Fonts links), then the artifacts server's `publish_files` with `slug` = `ae0fd9c9-7ae1-4dfd-9f74-480c71c36e30`, `base_version` = the version `get_artifact` gives, and that file as `index.html`. It keeps the same link (worked for 3.7.2; before that the artifact was stuck on 3.3.0).
    - First check that nobody has changed the live page: compare it with the `webcopy.py` output of the version last published there (`git show vX.Y.Z:www/index.html`). `read_artifact` gives `total_lines`; the host's wrapper adds about 3.
 
