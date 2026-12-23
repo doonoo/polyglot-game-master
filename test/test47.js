@@ -21,7 +21,7 @@ setTimeout(() => {
   // the same through the real generator, graded normally and strictly
   P.setup.target = "English"; P.setup.native = "Arabic"; P.setup.mode = 8; P.setup.level = "A1"; P.startNew();
   let n = 0;
-  for(let i = 0; i < 400; i++){
+  for(let i = 0; i < 400 || (!n && i < 5000); i++){   // the sentence is drawn at random
     const ch = ev(`(() => { const c = TRICKY.en.A1.find(c => c.it.some(i => /^Here you/.test(i[1]))); return genSentence(S, {kind:"syllabus", idx:0, game:"Word Duel"}, c, false, {}); })()`).challenge;
     if(ch.game !== "Word Duel" || !/^Here/.test(ch.answerKey)) continue;
     n++;

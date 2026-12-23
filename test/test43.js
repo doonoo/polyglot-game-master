@@ -1,4 +1,4 @@
-/* Real-life missions, resumable routes, and spaced Phrasebook recall on the shipped bundle. */
+/* Dialogues' branching scenes (once Real-life missions), resumable routes, and spaced Phrasebook recall on the shipped bundle. */
 const assert = require("node:assert/strict");
 const fs = require("node:fs"), path = require("node:path");
 const {JSDOM} = require("jsdom");
@@ -53,26 +53,47 @@ function routes(){
       }
     }
   }
-  $("msOpen").click();
-  assert.equal(d.querySelectorAll(".msCard").length,8);
-  assert.equal($("msCourse").value,"es");
-  act("close");
-  w.__pickMode(12);
-  assert.equal($("msDialogues").hidden,false);
-  $("msDialogues").click();
-  act("close");
+  // They are scenes of Dialogues, not a mode or a menu button of their own: chips next to the level's other scenes
+  assert.equal($("msOpen"),null);
+  assert.equal($("msDialogues"),null);
+  assert.equal([...d.querySelectorAll("#modes > .mode")].pop().id,"pdOpen");
+  const chips = () => [...d.querySelectorAll('#dlgPickRow [data-dsc^="ms:"]')];
+  const plain = w.__dlg.DLG;
+  for(const lv of ["A1","A2","B1","B2"]){
+    P.setup.level = lv; w.__pickMode(12);
+    assert.deepEqual(chips().map(b => b.dataset.dsc),[...M.MISSIONS].filter(m => m.lv === lv).map(m => "ms:"+m.id));
+    assert.equal(d.querySelectorAll("#dlgPickRow [data-dsc]").length,1 + plain.filter(x => x.lv === lv).length + 2);
+  }
+  assert.match($("dlgHow").textContent,/🔀/);
+  // Pick one, Start opens it without starting a run, and Back returns to its level in Dialogues
+  chips()[0].click();
+  assert.deepEqual([...d.querySelectorAll('#dlgPickRow [aria-pressed="true"]')].map(b => b.dataset.dsc),["ms:bill"]);
+  $("startBtn").click();
+  assert.match($("msHeading").textContent,/🧾|bill/i);
+  assert.ok(!P.S || P.S.status !== "playing");
+  P.setup.level = "A1";
+  act("back");
+  assert.equal($("practiceRoom").hasAttribute("open"),false);
+  assert.equal(P.setup.mode,12);
+  assert.equal(P.setup.level,"B2");
+  // An ordinary pick still starts a run, and so does a leftover pick from another level
+  P.setup.level = "A1"; w.__pickMode(12);
+  $("startBtn").click();
+  assert.equal($("practiceRoom").hasAttribute("open"),false);
+  assert.equal(P.S.mode,12);
+  assert.equal(P.S.dlg.order.length,w.__dlg.DLG_RUN);
+  $("menuBtn").click();
   w.__pickMode(1);
-  assert.equal($("msDialogues").hidden,true);
+  P.S.status = "conquered";
   // Model a game already in progress, including its own independent save.
   $("startBtn").click();
   const solo = JSON.stringify(P.S), stored = w.localStorage.getItem(saveKey);
   assert.ok(stored && solo);
   const before = p.answered;
   for(const c of courses){
-    M.open(c);
     for(const m of M.MISSIONS){
       for(const i of [0,1]){
-        click('[data-id="' + m.id + '"]');
+        M.open(c,m.id);
         assert.equal(q(".msBubble .msText").textContent,m.open[c]);
         assert.equal(q(".msText").getAttribute("dir"),"auto");
         if(c === "zh" || c === "ar") assert.equal(q(".msBubble small").textContent,c === "zh" ? m.open.zr : m.open.an);
@@ -103,11 +124,10 @@ function routes(){
           assert.equal(entry.m,row[c === "en" ? "es" : "en"]);
           if(c === "zh" || c === "ar") assert.equal(entry.reading,c === "zh" ? row.zr : row.an);
         }
-        act("back");
+        act("close");
       }
+      assert.equal(M.progress(m,c).best.join(),"2,2");
     }
-    assert.equal(q(".msTop small").textContent,"16 of 16 endings");
-    act("close");
   }
   assert.equal(p.answered,before+192);
   assert.equal(JSON.stringify(P.S),solo);
@@ -117,8 +137,7 @@ function routes(){
 
 async function resume(){
   const a = boot();
-  a.$("msOpen").click();
-  a.click('[data-id="rain"]');
+  a.M.open("es","rain");
   a.act("audio");
   assert.ok(spoken.some(u => u.lang.startsWith("es") && u.text === a.M.MISSIONS[3].open.es));
   a.pick(1);
@@ -146,11 +165,13 @@ async function resume(){
   p.missions = {};
   assert.equal(P.importCode(backup),true);
   assert.equal(p.missions["es|rain"].run.step,1);
-  $("msOpen").click();
-  $("msCourse").value = "es";
-  $("msCourse").dispatchEvent(new w.Event("change"));
-  assert.ok(q('[data-id="rain"] em'));
-  q('[data-id="rain"]').click();
+  // The unfinished scene is marked on its Dialogues chip, and Start resumes it
+  $("targetSel").value = "Spanish";
+  $("targetSel").dispatchEvent(new w.Event("change"));
+  P.setup.level = "A2"; w.__pickMode(12);
+  assert.match(d.querySelector('[data-dsc="ms:rain"]').textContent,/▶/);
+  d.querySelector('[data-dsc="ms:rain"]').click();
+  $("startBtn").click();
   const number = q('[data-i="1"]').dataset.number;
   $("msHeading").dispatchEvent(new w.KeyboardEvent("keydown",{key:number,bubbles:true,cancelable:true}));
   assert.equal(p.answered,2);
@@ -233,8 +254,17 @@ function review(){
   assert.equal(p.bank["en|tea"].due,undefined);
   w.close();
 }
+async function link(){
+  const {w,$,P} = boot("#missions/fr");
+  await new Promise(r => w.addEventListener("load",r,{once:true}));
+  assert.equal(P.setup.mode,12);
+  assert.equal(P.setup.target,"French");
+  assert.equal($("practiceRoom").hasAttribute("open"),false);
+  w.close();
+}
 (async () => {
   await resume();
+  await link();
   review();
   routes();
   assert.deepEqual(errors,[]);

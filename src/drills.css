@@ -1,5 +1,4 @@
 /* Pattern drills share #practiceRoom with missions and Phrasebook review. */
-#pdOpen{grid-column:1/-1;background:var(--gold-soft);border-color:var(--gold)}
 .pdSlot{background:var(--gold-soft);color:var(--ink);padding:1px 5px;border-radius:6px;border-bottom:2px solid var(--gold);font-weight:800}
 .pdSpeedWrap{margin:10px 0 12px}
 .pdSpeedLabel{display:block;font-size:.86rem;font-weight:700;color:var(--muted);margin-bottom:6px}

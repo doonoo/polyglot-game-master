@@ -307,20 +307,19 @@ showOver = wrap("showOver", "dialog", showOver, orig => function(){
 })();
 renderMenu = wrap("renderMenu", "dialog", renderMenu, orig => function(){
   orig();
-  $("msDialogues").hidden = setup.mode !== 12;
   let how = $("dlgHow");
   if(setup.mode === 12){
     if($("clockGroup")) $("clockGroup").hidden = true;
     $("levelTitle").textContent = t("dLv"); $("levelNote").textContent = "";
     if(!how){ how = document.createElement("p"); how.id = "dlgHow"; how.className = "note"; $("levelGroup").appendChild(how); }
-    how.hidden = false; how.textContent = t("dHow");
+    how.hidden = false; how.textContent = t("dHow") + (msScenes().length ? " " + t("msHow") : "");
     let row = $("dlgPickRow");
     if(!row){ row = document.createElement("div"); row.id = "dlgPickRow"; row.style.cssText = "display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 4px"; row.setAttribute("role", "radiogroup"); how.before(row);
       row.addEventListener("click", e => { const b = e.target.closest("[data-dsc]"); if(!b) return; try{ Sound.tap(); }catch(err){} dlgSetPick(b.dataset.dsc); renderMenu(); }); }
-    const ui = dlgUi(), scs = DLG.filter(d => d.lv === setup.level), cur = scs.some(d => d.id === dlgPick) ? dlgPick : "";
+    const ui = dlgUi(), scs = DLG.filter(d => d.lv === setup.level), ms = msPicked(), cur = ms || scs.some(d => d.id === dlgPick) ? dlgPick : "";
     row.hidden = false;
     row.innerHTML = `<button type="button" class="chip ${cur ? "" : "on"}" data-dsc="" aria-pressed="${!cur}">🎬 ${esc(t("dAll"))}</button>` +
-      scs.map(d => `<button type="button" class="chip ${cur === d.id ? "on" : ""}" data-dsc="${esc(d.id)}" aria-pressed="${cur === d.id}">${d.ico} ${esc(d.t[ui] || d.t.en)}</button>`).join("");
+      scs.map(d => `<button type="button" class="chip ${cur === d.id ? "on" : ""}" data-dsc="${esc(d.id)}" aria-pressed="${cur === d.id}">${d.ico} ${esc(d.t[ui] || d.t.en)}</button>`).join("") + msChips(ms);
   } else { if(how) how.hidden = true; if($("dlgPickRow")) $("dlgPickRow").hidden = true; }
 });
 if(window.__PGM_TEST) window.__dlg = {DLG, dlgYs, dlgTx, dlgScenes, dlgSetPick, dlgRunOrder, DLG_RUN, dlgProblems, dlgRepair};
