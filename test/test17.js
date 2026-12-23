@@ -67,6 +67,24 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   eq(X.arForm("كتب", "past", 6)[0], "كتبوا", "ar katabū"); eq(X.arForm("كتب", "pres", 2)[0], "تكتبين", "ar taktubīn"); eq(X.arForm("ذهب", "fut", 0)[0], "سأذهب", "ar sa-adhhab");
   /* ---------- play every mode and level ---------- */
   const seen = {};
+  const play = (tgt, mode, n, until) => {
+    for(let i = 0; i < n && !(until && until()); i++){
+      const S = P.S; if(!S || S.status !== "playing") break;
+      if($("islHide") && !$("islHide").hidden) $("islHide").click();
+      const ch = S.current.challenge, k = tgt.slice(0, 2) + mode + " " + ch.game; seen[k] = (seen[k] || 0) + 1;
+      if(ch.k === "p"){ $("giveUpBtn").click(); continue; }
+      const ans = Array.isArray(ch.opts) ? ch.opts.filter(o => P.gradeLocal(S, ch, o, false).correct) : [P.variantsOf(ch)[0]];
+      if(Array.isArray(ch.opts) && ans.length !== 1) fail(k, "options need exactly one right answer", JSON.stringify(ch.opts));
+      if(ch.game === "Right or Wrong" && !/“|«/.test(ch.task)) fail(k, "Right or Wrong should show the meaning", ch.task);
+      if(ch.game === "Verb Forge" && /undefined/.test(ch.target)) fail(k, "bad label", ch.target);
+      if(/undefined|NaN/.test(ch.target + ch.answerKey)) fail(k, "undefined in challenge", ch.target, ch.answerKey);
+      const a0 = S.stats.answered;
+      $("answer").value = ans[0] || "x"; $("submitBtn").click();
+      if(P.S.stats.answered !== a0 + 1){ fail(k, "turn did not advance"); break; }
+      if(ans[0] && !P.S.judgement.correct) fail(k, "right answer rejected", ch.target, "|", ans[0]);
+      if(errs.length){ fail(k, "script error", errs.splice(0).join(" // ")); break; }
+    }
+  };
   for(const tgt of ["French","Portuguese","Mandarin Chinese","Arabic"]){
     for(const mode of [1,2,3,4,5,6,7,8,9]){
       w.__pickMode(mode);
@@ -78,26 +96,22 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
         if(lv) P.setup.level = lv;
         try{ P.startNew(); }catch(e){ fail(tgt, mode, lv, "start", e.message); continue; }
         if(P.S.target !== tgt) fail(tgt, mode, "wrong target", P.S.target);
-        for(let i = 0; i < 14; i++){
-          const S = P.S; if(!S || S.status !== "playing") break;
-          if($("islHide") && !$("islHide").hidden) $("islHide").click();
-          const ch = S.current.challenge, k = tgt.slice(0, 2) + mode + " " + ch.game; seen[k] = (seen[k] || 0) + 1;
-          if(ch.k === "p"){ $("giveUpBtn").click(); continue; }
-          const ans = Array.isArray(ch.opts) ? ch.opts.filter(o => P.gradeLocal(S, ch, o, false).correct) : [P.variantsOf(ch)[0]];
-          if(Array.isArray(ch.opts) && ans.length !== 1) fail(k, "options need exactly one right answer", JSON.stringify(ch.opts));
-          if(ch.game === "Right or Wrong" && !/“|«/.test(ch.task)) fail(k, "Right or Wrong should show the meaning", ch.task);
-          if(ch.game === "Verb Forge" && /undefined/.test(ch.target)) fail(k, "bad label", ch.target);
-          if(/undefined|NaN/.test(ch.target + ch.answerKey)) fail(k, "undefined in challenge", ch.target, ch.answerKey);
-          const a0 = S.stats.answered;
-          $("answer").value = ans[0] || "x"; $("submitBtn").click();
-          if(P.S.stats.answered !== a0 + 1){ fail(k, "turn did not advance"); break; }
-          if(ans[0] && !P.S.judgement.correct) fail(k, "right answer rejected", ch.target, "|", ans[0]);
-          if(errs.length){ fail(k, "script error", errs.splice(0).join(" // ")); break; }
-        }
+        play(tgt, mode, 14);
       }
     }
   }
-  for(const k of ["Fr4 Clock Watcher","Ma4 Digit Dictation","Ar7 Verb Forge","Po7 Time Machine","Fr8 Word Duel","Ma7 Word Duel","Ar5 Classic Mine","Po6 Classic Mine"]) if(!seen[k] && !seen[k.replace(/ .*/, " Quick Pick")]) fail("never played", k);
+  // The rounds are random, so a game can miss a mode's few rounds by chance. Deal more before calling it missing.
+  const NAMES = {Fr:"French", Po:"Portuguese", Ma:"Mandarin Chinese", Ar:"Arabic"};
+  for(const k of ["Fr4 Clock Watcher","Ma4 Digit Dictation","Ar7 Verb Forge","Po7 Time Machine","Fr8 Word Duel","Ma7 Word Duel","Ar5 Classic Mine","Po6 Classic Mine"]){
+    const tgt = NAMES[k.slice(0, 2)], mode = +k[2], met = () => seen[k] || seen[k.replace(/ .*/, " Quick Pick")];
+    for(let run = 0; run < 12 && !met(); run++) for(const lv of mode === 6 ? [null] : X.levelsFor(mode, tgt)){
+      if(met()) break;
+      w.__pickMode(mode); P.setup.target = tgt; P.setup.native = "English"; $("targetSel").value = tgt; P.setup.mode = mode;
+      if(lv) P.setup.level = lv;
+      P.startNew(); play(tgt, mode, 14, met);
+    }
+    if(!met()) fail("never played", k);
+  }
   // the same modes with the Multiple choice answer mode on
   w.__mc.setMC(true);
   for(const tgt of ["French","Portuguese","Mandarin Chinese","Arabic"]) for(const mode of [4,5,6,7,8]){

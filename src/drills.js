@@ -1,7 +1,7 @@
 /* Pattern drills: substitution repetition -> active recall -> speed pressure.
    Uses the shared #practiceRoom dialog without touching solo game state S or saves. */
 Object.assign(I18N.en, {
-  pdTitle:"Pattern drills",
+  pdTitle:"Pattern drills", pdDesc:"Repeat a sentence pattern, swap one part at a time, then say it against the clock.",
   pdInvite:"Repeat a sentence pattern aloud, swap one slot at a time, then recall it from memory under time pressure.",
   pdBrowse:"All patterns",
   pdCourse:"Course",
@@ -74,7 +74,7 @@ Object.assign(I18N.en, {
   pdProgressSummary:"{n} of {d} patterns drilled"
 });
 Object.assign(I18N.es, {
-  pdTitle:"Práctica de patrones",
+  pdTitle:"Práctica de patrones", pdDesc:"Repite una estructura, cambia una parte cada vez y luego dila contrarreloj.",
   pdInvite:"Repite un patrón en voz alta, cambia una parte cada vez y luego recuérdalo de memoria con límite de tiempo.",
   pdBrowse:"Todos los patrones",
   pdCourse:"Curso",
