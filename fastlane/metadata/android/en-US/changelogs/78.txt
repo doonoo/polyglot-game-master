@@ -1,0 +1,6 @@
+Pattern drills now play on their own full game screen, not in a window over the menu.
+
+- Type each sentence over and over to learn it, then type it from memory.
+- Prefer to talk? Switch to Speak on any card. The game remembers your choice.
+- When you type, the speed round gives you extra time for longer sentences.
+- Branching dialogues and Phrasebook review got the same full screen.

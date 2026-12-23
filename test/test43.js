@@ -73,13 +73,13 @@ function routes(){
   assert.ok(!P.S || P.S.status !== "playing");
   P.setup.level = "A1";
   act("back");
-  assert.equal($("practiceRoom").hasAttribute("open"),false);
+  assert.equal($("practiceRoom").hidden,true);
   assert.equal(P.setup.mode,12);
   assert.equal(P.setup.level,"B2");
   // An ordinary pick still starts a run, and so does a leftover pick from another level
   P.setup.level = "A1"; w.__pickMode(12);
   $("startBtn").click();
-  assert.equal($("practiceRoom").hasAttribute("open"),false);
+  assert.equal($("practiceRoom").hidden,true);
   assert.equal(P.S.mode,12);
   assert.equal(P.S.dlg.order.length,w.__dlg.DLG_RUN);
   $("menuBtn").click();
@@ -149,7 +149,7 @@ async function resume(){
   a.w.close();
   const {w,d,$,q,act,pick,P,p} = boot("#missions/es/rain",saved,true);
   await new Promise(r => w.addEventListener("load",r,{once:true}));
-  assert.ok($("practiceRoom").hasAttribute("open"));
+  assert.ok(!$("practiceRoom").hidden);
   assert.match($("msHeading").textContent,/Cambio de planes/);
   assert.equal(P.setup.target,"English");
   assert.equal(q('[data-i="2"]').disabled,true);
@@ -193,7 +193,7 @@ async function resume(){
   act("back");
   assert.ok(q('[data-ms="again"]'));
   $("msHeading").dispatchEvent(new w.KeyboardEvent("keydown",{key:"Escape",bubbles:true,cancelable:true}));
-  assert.equal($("practiceRoom").hasAttribute("open"),false);
+  assert.equal($("practiceRoom").hidden,true);
   const old = JSON.parse(Buffer.from(P.exportCode().slice(5),"base64").toString());
   delete old.p.missions;
   assert.equal(P.importCode("PGM1:" + Buffer.from(JSON.stringify(old)).toString("base64")),true);
@@ -259,7 +259,7 @@ async function link(){
   await new Promise(r => w.addEventListener("load",r,{once:true}));
   assert.equal(P.setup.mode,12);
   assert.equal(P.setup.target,"French");
-  assert.equal($("practiceRoom").hasAttribute("open"),false);
+  assert.equal($("practiceRoom").hidden,true);
   w.close();
 }
 (async () => {

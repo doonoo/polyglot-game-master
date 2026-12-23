@@ -15,7 +15,7 @@ Object.assign(I18N.es, {
 });
 
 const PhraseReview = (() => {
-  const {btn, show, audio, phrase, language, close} = PracticeRoom;
+  const {btn, audio, phrase, language, close} = PracticeRoom;
   const intervals = [1,3,7,14,30,60];
   const date = e => typeof e.due === "string" && /^\d{4}-\d{2}-\d{2}$/.test(e.due) ? e.due : "";
   const ready = (entries, today) => entries.filter(e => typeof e.w === "string" && typeof e.m === "string" &&
@@ -43,6 +43,8 @@ const PhraseReview = (() => {
     const queue = stShuffle(cards), back = onBack ? {label:"rvBack",go:onBack} : {label:"rvBook",go:close};
     const lang = language(cards[0].l);
     let index = 0, missed = 0;
+    const show = (title, context, content, actions) => PracticeRoom.show(title, context, content, actions, back,
+      {ico:"🧠", name:t("phrasebook"), color:"#B9AEFF", n:Math.min(index+1, queue.length), d:queue.length});
     function draw(reveal){
       const e = queue[index];
       const step = t("rvCount",{n:index+1,d:queue.length});
@@ -52,7 +54,7 @@ const PhraseReview = (() => {
         ${reveal ? `<div dir="auto" class="msAnswer">${esc(e.m)}</div>` : ""}</div>
         ${reveal ? `<div class="msActions">${btn("miss","rvAgain")}${btn("got","rvGot","primary")}</div>` :
           `<p>${esc(t("rvExplain"))}</p>${btn("reveal","msShow","primary")}`}`,
-        {reveal:() => draw(true), miss:() => advance(false), got:() => advance(true)},back);
+        {reveal:() => draw(true), miss:() => advance(false), got:() => advance(true)});
     }
     function advance(got){
       const entry = queue[index];
@@ -65,7 +67,7 @@ const PhraseReview = (() => {
         <small dir="auto">${esc(e.m)}</small><small>${esc(date(e) <= lgDay() ? t("rvToday") : t("rvDate",{date:date(e)}))}</small></div>${audio(e.l,e.w)}</div>`);
       show(t("rvEnd"), lang, `<p><b>${esc(t("rvFirst",{n:cards.length-missed,d:cards.length}))}</b></p>
         <div class="msStack">${rows.join("")}</div>
-        ${more ? btn("more","rvMore","primary") : ""}`,{more:() => open(rest.batch)},back);
+        ${more ? btn("more","rvMore","primary") : ""}`,{more:() => open(rest.batch)});
     }
     draw(false);
   }

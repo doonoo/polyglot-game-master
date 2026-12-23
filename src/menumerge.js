@@ -17,7 +17,7 @@ const MORE_MODES = [9];
 // The same nodes go back into the grid on every render, so their listeners and the focus on closing a sheet survive.
 const SHEET_CARDS = [["pdOpen", "🔁", "#FFCF70", "pd"]].map(([id, ico, color, key]) => {
   const b = document.createElement("button");
-  b.id = id; b.type = "button"; b.className = "mode"; b.setAttribute("aria-haspopup", "dialog"); b.style.setProperty("--c", color);
+  b.id = id; b.type = "button"; b.className = "mode"; b.style.setProperty("--c", color);
   b.innerHTML = `<span class="ico" aria-hidden="true">${ico}</span><span><b></b><small></small></span>`;
   $("modes").appendChild(b);
   return {b, key};

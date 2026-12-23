@@ -759,6 +759,7 @@ syncMood = function(){
   const vis = id => { const el = $(id); return el && !el.hidden; };
   if(vis("over") && S) m = S.status === "gameover" ? "gameover" : "victory";
   else if(vis("storyPage") || vis("storiesPage")) m = "story";
+  else if(vis("practiceRoom")) m = "quest";
   else if(S && vis("game")){
     if(S.current && S.current.plan && S.current.plan.boss) m = "boss";
     else if(S.clock === "attack") m = "rush";

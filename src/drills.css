@@ -1,4 +1,4 @@
-/* Pattern drills share #practiceRoom with missions and Phrasebook review. */
+/* Pattern drills share #practiceRoom (missions.js) with the branching scenes and Phrasebook review. */
 .pdSlot{background:var(--gold-soft);color:var(--ink);padding:1px 5px;border-radius:6px;border-bottom:2px solid var(--gold);font-weight:800}
 .pdSpeedWrap{margin:10px 0 12px}
 .pdSpeedLabel{display:block;font-size:.86rem;font-weight:700;color:var(--muted);margin-bottom:6px}
@@ -6,10 +6,10 @@
 .pdSpeed{background:var(--field);color:var(--ink);border:2px solid var(--line);border-radius:999px;padding:7px 12px;font:inherit;font-size:.88rem;font-weight:700;min-height:44px;cursor:pointer;white-space:normal;overflow-wrap:anywhere}
 .pdSpeed.on{background:var(--violet);color:#fff;border-color:var(--violet)}
 .pdCard{padding:18px 14px;margin:14px 0;background:var(--violet-soft);border-radius:16px;text-align:center;overflow-wrap:anywhere}
-.pdCard .msText{text-align:center;font-size:1.35rem;line-height:1.45;margin:10px 0 4px}
-.pdCard .msText[lang="ar"]{font-size:1.45rem;line-height:1.7}
+.pdCard .msText{text-align:center;font-family:"Bricolage Grotesque",sans-serif;font-size:clamp(1.4rem,6vw,1.95rem);line-height:1.3;margin:10px 0 4px}
+.pdCard .msText[lang="ar"]{font-size:clamp(1.45rem,6vw,2rem);line-height:1.7}
 .pdCard .msAudio{margin-top:10px}
-.pdPrompt{font-size:1.3rem;font-weight:800;line-height:1.4;margin:12px 0 6px;overflow-wrap:anywhere}
+.pdPrompt{font-family:"Bricolage Grotesque",sans-serif;font-size:clamp(1.4rem,6vw,1.95rem);font-weight:700;line-height:1.25;margin:12px 0 6px;overflow-wrap:anywhere}
 .pdMeta{display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:center;margin:0 0 8px}
 .pdSlotTag{display:inline-block;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:3px 10px;font-size:.82rem;font-weight:700;color:var(--ink)}
 .pdRep{margin-top:12px;font-weight:800;color:var(--ink)}
@@ -23,13 +23,18 @@
 .pdTimerBar.warn i{background:var(--gold)}
 .pdTimerBar.low i{background:var(--red)}
 .pdTimerSec{font-weight:800;font-variant-numeric:tabular-nums;min-width:2.8em;text-align:end}
-.pdControls{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;margin:12px 0}
-.pdControls button{width:100%;min-height:44px;white-space:normal;overflow-wrap:anywhere}
+.pdControls{display:flex;flex-wrap:wrap;gap:10px;margin:14px 0}
+.pdControls .primary{flex:3 1 240px}
+.pdControls .ghost{flex:1 1 140px}
+.pdControls :is(.msLink,.pdNote){flex:1 0 100%}
+.pdControls button{width:auto;min-width:0;min-height:44px;white-space:normal;overflow-wrap:anywhere}
 .pdMic.on{background:#FF3B5C;color:#fff;border-color:#FF3B5C;animation:micPulse 1.1s ease-in-out infinite}
 body.noanim .pdMic.on{animation:none}
-.pdTypeRow{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.pdTypeRow{display:flex}
 #pdTypeInput{flex:1 1 200px;min-width:0;min-height:44px;font:inherit;padding:8px 12px;border:2px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink)}
-#pdTypeCheck{flex:0 0 auto;min-height:44px}
+.pdHow{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+.pdKeys{flex-wrap:nowrap}
+.pdKeys .key{flex:0 1 44px;min-width:0}
 .pdStats{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,110px),1fr));gap:8px;margin:12px 0}
 .pdStat{background:var(--field);border:1px solid var(--line);border-radius:14px;padding:10px 8px;text-align:center}
 .pdStat b{display:block;font-size:1.35rem;font-family:"Bricolage Grotesque",sans-serif;font-variant-numeric:tabular-nums}
@@ -42,7 +47,7 @@ body.noanim .pdMic.on{animation:none}
 .pdCheckFb.miss{background:var(--gold-soft);border-color:var(--gold);color:var(--ink)}
 .pdHeard{margin-top:4px;font-size:.88rem;color:var(--muted);font-weight:500}
 .pdCard .msText.pdSumLine{text-align:start;font-size:1.05rem;margin:0}
-html[dir=rtl] .pdCard,html[dir=rtl] .pdSumRow,html[dir=rtl] .pdPrev{text-align:start}
+html[dir=rtl] .pdSumRow,html[dir=rtl] .pdPrev{text-align:start}
 html[dir=rtl] .pdCard .msText{text-align:center}
 html[dir=rtl] .pdCard .msText.pdSumLine{text-align:start}
 #practiceRoom button.pdSpeed:focus-visible,#pdTypeInput:focus-visible{outline:3px solid var(--violet);outline-offset:2px}

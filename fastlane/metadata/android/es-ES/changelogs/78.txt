@@ -1,0 +1,6 @@
+La práctica de patrones ya se juega en su propia pantalla completa, no en una ventana sobre el menú.
+
+- Escribe cada frase varias veces para aprenderla y luego escríbela de memoria.
+- ¿Prefieres hablar? Cambia a Hablar en cualquier tarjeta. El juego recuerda tu elección.
+- Al escribir, la ronda rápida da más tiempo en las frases largas.
+- Los diálogos con caminos y el repaso de frases usan la misma pantalla.

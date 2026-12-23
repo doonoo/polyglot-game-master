@@ -198,11 +198,12 @@ A = rep(A, '<p class="note" data-i18n="prebuiltTag" style="text-align:center"></
     </div>
   </details>""")
 A = rep(A, '<p class="note" data-i18n="prebuiltTag" style="text-align:center"></p>\n  <details class="panel" id="backupPanel"', '<details class="panel" id="backupPanel"')
+A = rep(A, '<!-- ============ GAME OVER / CONQUERED ============ -->', '<div id="practiceRoom" hidden></div>\n\n<!-- ============ GAME OVER / CONQUERED ============ -->')
 A = rep(A, '<!-- ============ GAME ============ -->', """<main id="book" class="wrap" hidden>
   <div class="topbar" style="justify-content:flex-start"><button class="chip" id="bookBack">← <span data-i18n="back">Back</span></button></div>
   <h1 class="display book-title">📖 <span data-i18n="phrasebook">Phrasebook</span></h1>
   <p class="note" id="bookInfo"></p>
-  <button type="button" class="ghost" id="reviewBtn" aria-haspopup="dialog" hidden></button>
+  <button type="button" class="ghost" id="reviewBtn" hidden></button>
   <input type="text" id="bookSearch" data-i18n-ph="search" placeholder="Search">
   <div class="chips" id="bookChips"></div>
   <div id="bookList" class="book"></div>
@@ -295,7 +296,7 @@ E = rep(E, 'if(madeSyllabus && plan) plan = {kind:"syllabus", idx:0, game:plan.g
 E = rep(E, 'const v = voices.find(v => v.lang && v.lang.toLowerCase().startsWith(l.lang.toLowerCase().slice(0, 2)));', 'const v = bestVoice(l.lang);')
 E = rep(E, "  renderPanels();\n  if(fresh){", "  renderPanels();\n  renderExtras(fresh);\n  if(fresh){")
 E = rep(E, "if(Array.isArray(res.syllabus) && res.syllabus.length >= 10){\n      S.syllabus = res.syllabus.slice(0, 15).map(String);", "if(Array.isArray(res.syllabus) && res.syllabus.length >= 1){\n      S.syllabus = res.syllabus.slice(0, 40).map(String);")
-E = rep(E, '$("game").hidden = true; $("over").hidden = true; $("menu").hidden = false;', '$("game").hidden = true; $("over").hidden = true; $("book").hidden = true; $("quiz").hidden = true; $("statsPage").hidden = true; ["storiesPage","storyPage","notifyPage"].forEach(x => $(x).hidden = true); $("menu").hidden = false;')
+E = rep(E, '$("game").hidden = true; $("over").hidden = true; $("menu").hidden = false;', '$("game").hidden = true; $("over").hidden = true; $("book").hidden = true; $("quiz").hidden = true; $("statsPage").hidden = true; ["storiesPage","storyPage","notifyPage","practiceRoom"].forEach(x => $(x).hidden = true); $("menu").hidden = false;')
 # Rebuild the progress-dependent panels too (unlocked stages, workout, mistake count).
 E = rep(E, "refreshContinue(); window.scrollTo(0,0);", "renderMenu(); refreshContinue(); window.scrollTo(0,0);")
 E = rep(E, "pastIslands:S.pastIslands});", "pastIslands:S.pastIslands, replayStage:S.sty && S.sty.key});")

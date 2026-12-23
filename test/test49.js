@@ -6,11 +6,12 @@ const html = fs.readFileSync(path.join(__dirname, "../www/index.html"), "utf8");
 const profileKey = "pgm-pb-profile", saveKey = "pgm-pb-save";
 const errors = [], spoken = [];
 
-function boot({hash = "", profile, uiCode, mockVoice} = {}){
+function boot({hash = "", profile, uiCode, mockVoice, how = "speak"} = {}){
   const dom = new JSDOM(html, {
     runScripts:"dangerously", pretendToBeVisual:true, url:"https://example.test/" + hash,
     beforeParse(w){
       w.__PGM_TEST = true;
+      if(how) w.localStorage.setItem("pgm-pd-how", how);
       if(profile) w.localStorage.setItem(profileKey, profile);
       if(uiCode) w.localStorage.setItem("pgm-ui", JSON.stringify({code:uiCode, name:uiCode}));
       w.SpeechSynthesisUtterance = function(text){ this.text = text; };
@@ -38,7 +39,7 @@ function boot({hash = "", profile, uiCode, mockVoice} = {}){
         };
       }
       w.matchMedia = () => ({matches:false, addEventListener(){}, removeEventListener(){}});
-      w.scrollTo = w.HTMLElement.prototype.scrollIntoView = () => {};
+      w.scrollBy = w.scrollTo = w.HTMLElement.prototype.scrollIntoView = () => {};
       w.HTMLCanvasElement.prototype.getContext = () => new Proxy({}, {get:() => () => ({addColorStop(){}})});
       w.addEventListener("error", e => errors.push(e.message));
     }
@@ -131,7 +132,7 @@ function testGalleryAndRepeatRecall(){
   // Choosing by hand lives in Sandbox
   P.setup.target = "Spanish"; w.__pickMode(9);
   d.querySelector("#customBody [data-pdsand]").click();
-  assert.ok($("practiceRoom").hasAttribute("open"));
+  assert.ok(!$("practiceRoom").hidden);
   assert.equal(qa(".msCard").length, 10);
   // Switch speed and persist
   q('[data-spd="fast"]').click();
@@ -168,13 +169,14 @@ function testGalleryAndRepeatRecall(){
     if(q(".pdRetryTag")) sawRetry = true;
     // Test typing form-input key safety (1-3 shouldn't click anything)
     if(steps === 0){
-      act("toggleType");
+      q('[data-how="type"]').click();
       const inp = $("pdTypeInput");
       inp.value = "1";
       inp.dispatchEvent(new w.KeyboardEvent("keydown", {key:"1", bubbles:true, cancelable:true}));
       assert.ok($("pdTypeInput"), "typing digit inside input should not hijack view");
       inp.value = "";
-      act("toggleType");
+      q('[data-how="speak"]').click();
+      assert.ok(!$("pdTypeInput"));
     }
     assert.ok(cardText.length > 0);
     act("reveal");
@@ -219,17 +221,16 @@ function testGalleryAndRepeatRecall(){
 }
 
 function testTypedVerificationAndCaps(){
-  const {w, $, q, act, D, p} = boot();
+  const {w, $, q, act, D, p} = boot({how:"type"});
   D.open("es", "yesterday");
   act("recall");
   // Force miss twice on every card? Just miss card 0 twice to verify retry cap terminates cleanly
   const byPrompt = new Map(D.DRILLS.find(d => d.id === "yesterday").steps.map(s => [D.plain(s.en), s]));
   let guard = 0, xpBefore = p.xp, sawTypedOk = false, sawTypedMiss = false, sawHesitate = false;
-  while(q('[data-ms="toggleType"]') && guard < 35){
+  while(q('[data-ms="checkType"]') && guard < 35){
     const prompt = q(".pdPrompt").textContent.trim();
     const step = byPrompt.get(prompt);
     assert.ok(step, "unknown prompt " + prompt);
-    act("toggleType");
     const inp = $("pdTypeInput");
     if(!sawTypedMiss){
       inp.value = "wrong answer";
@@ -258,6 +259,7 @@ function testTypedVerificationAndCaps(){
   assert.ok(p.xp > xpBefore, "verified typed matches should award +5 XP");
   assert.ok(p.drills["es|yesterday"].done === 1);
   // Also test max 2-try cap with self-check misses on every turn
+  D.how("speak");
   D.open("zh", "day1");
   assert.ok(q('[data-ms="speed"]').disabled, "speed is for sentences already learned");
   act("recall");
@@ -294,11 +296,12 @@ function testTypedVerificationAndCaps(){
   assert.ok(q(".pdStats"));
   D.open("es", "plans"); q('[data-spd="off"]').click();
   // "My answer was right": counts as recalled, doesn't come back, earns no XP
+  D.how("type");
   D.open("es", "wants"); act("recall");
   const xpWas = p.xp;
   let asked = 0;
-  while(q('[data-ms="toggleType"]') && asked < 20){
-    act("toggleType"); $("pdTypeInput").value = "otra forma"; act("checkType"); act("wasRight"); asked++;
+  while(q('[data-ms="checkType"]') && asked < 20){
+    $("pdTypeInput").value = "otra forma"; act("checkType"); act("wasRight"); asked++;
   }
   assert.equal(asked, 8, "overridden misses must not come back");
   assert.match(q(".pdStat b").textContent, /^8\/8$/);
@@ -307,6 +310,65 @@ function testTypedVerificationAndCaps(){
   const zhStep = D.DRILLS.find(d => d.id === "day1").steps[0];
   const entry = p.bank["zh|" + D.plain(zhStep.zh).toLowerCase()];
   assert.equal(entry.reading, zhStep.zr);
+  w.close();
+}
+
+// Typing is the default: the sentence is typed three times, a miss is typed once, and the choice is remembered.
+async function testTypingByDefault(){
+  const {w, d, $, q, qa, act, D, p} = boot({how:null});
+  const drill = D.DRILLS.find(x => x.id === "day1");
+  const enter = val => { const i = $("pdTypeInput"); i.value = val; i.dispatchEvent(new w.KeyboardEvent("keydown", {key:"Enter", bubbles:true, cancelable:true})); };
+  $("pdOpen").click();
+  // its own page: the menu is gone, the game's top bar and card are there
+  assert.equal($("menu").hidden, true);
+  assert.ok(q(".hud .badge") && q(".challenge .ch-head") && qa(".msTrack i").length === 8);
+  assert.equal(q('[data-how="type"]').getAttribute("aria-pressed"), "true");
+  assert.ok(!q('[data-ms="next"]') && !q(".pdMic"));
+  assert.equal(d.activeElement, $("pdTypeInput"));
+  enter("");
+  enter("algo mal");
+  assert.ok(q(".pdCheckFb.miss"));
+  assert.equal($("pdTypeInput").value, "algo mal", "the text stays so it can be fixed");
+  assert.match(q(".pdRep").textContent, /1.*3/);
+  // accent keys
+  $("pdTypeInput").value = ""; q('[data-k="ñ"]').click();
+  assert.equal($("pdTypeInput").value, "ñ");
+  drill.steps.forEach((st, i) => {
+    assert.equal(q(".msText").textContent, D.plain(st.es));
+    for(let r = 1; r <= 3; r++){
+      assert.match(q(".pdRep").textContent, new RegExp(r + ".*3"));
+      const box = $("pdTypeInput");
+      enter(D.plain(st.es));
+      if(r < 3) assert.ok($("pdTypeInput") === box && box.value === "", "the box stays put between repetitions");
+    }
+    assert.equal(qa(".msTrack i.on").length, i < 7 ? i + 2 : 1);
+  });
+  // from memory; giving up shows it, asks for it typed once, and brings it back
+  assert.ok(q(".pdPrompt") && !q(".msText"));
+  const by = new Map(drill.steps.map(s => [D.plain(s.en), s])), cur = () => by.get(q(".pdPrompt").textContent.trim());
+  const first = cur();
+  act("reveal");
+  assert.ok(q(".msMiss") && !q('[data-ms="clean"]'), "no self-rating when typing");
+  enter("nada"); assert.ok(q(".pdCheckFb.miss"));
+  enter(D.plain(first.es));
+  assert.ok(q(".pdPrompt"));
+  let back = 0, n = 0;
+  while(!$("pdTimerBar") && n++ < 20){ if(cur() === first) back++; enter(D.plain(cur().es)); act("next"); }
+  assert.equal(back, 1);
+  // the clock leaves time to type: 8 s to think plus 0.3 s a letter
+  assert.equal(parseFloat($("pdTimerSec").textContent), Math.round((8000 + 300 * D.plain(cur().es).length) / 100) / 10);
+  // switching to speaking keeps the place and is remembered
+  const prompt = q(".pdPrompt").textContent;
+  q('[data-how="speak"]').click();
+  assert.equal(q(".pdPrompt").textContent, prompt);
+  assert.ok(!$("pdTypeInput") && q('[data-ms="reveal"]'));
+  assert.equal(w.localStorage.getItem("pgm-pd-how"), "speak");
+  act("close");
+  assert.equal($("menu").hidden, false);
+  assert.equal($("practiceRoom").hidden, true);
+  // pinyin and transliteration count, so nobody needs another keyboard
+  D.how("type");
+  for(const [c, r] of [["zh", "zr"], ["ar", "an"]]) for(const x of D.DRILLS) for(const st of x.steps) assert.ok(D.matchesAnswer(st[r], st, c, false), c + " " + st[r]);
   w.close();
 }
 
@@ -395,8 +457,8 @@ async function testSpeedTimerAndCleanup(){
 async function testDeepLinkAndAllUiLanguages(){
   const {w, $, q, act} = boot({hash:"#drills/fr/yesterday"});
   await new Promise(r => w.addEventListener("load", r, {once:true}));
-  assert.ok($("practiceRoom").hasAttribute("open"), "deep link should open practiceRoom");
-  assert.match(q(".msTop small").textContent, /French|Français/i);
+  assert.ok(!$("practiceRoom").hidden, "deep link should open practiceRoom");
+  assert.match(q(".msCtx").textContent, /French|Français/i);
   assert.match(q(".pdPrev").textContent, /Hier et les lieux|Yesterday/i);
   assert.ok(!q(".msCard") && !q("[data-spd]"), "the link starts the drill itself");
   assert.equal(w.localStorage.getItem(saveKey), null, "deep link must not touch solo save");
@@ -484,6 +546,7 @@ function testGamePicks(){
   testGamePicks();
   testGalleryAndRepeatRecall();
   testTypedVerificationAndCaps();
+  await testTypingByDefault();
   await testVoiceMockAndLocales();
   await testSpeedTimerAndCleanup();
   await testDeepLinkAndAllUiLanguages();

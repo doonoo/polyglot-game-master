@@ -4,10 +4,10 @@
    sentences against the clock. The mic is never required: self-check and typing always work.
    The game picks the pattern, the stage to start at and the speed (pickNext). Choosing by hand (the gallery
    and the overview) is only reachable from Sandbox.
-   Uses the shared #practiceRoom dialog without touching solo game state S or saves. */
+   Plays on the full-screen #practiceRoom page (missions.js) without touching solo game state S or saves. */
 Object.assign(I18N.en, {
-  pdTitle:"Pattern drills", pdDesc:"Repeat a sentence pattern, swap one part at a time, then say it from memory and against the clock.",
-  pdInvite:"Repeat a sentence pattern aloud, swap one slot at a time, then recall it from memory under time pressure.",
+  pdTitle:"Pattern drills", pdDesc:"Type or say a sentence until it sticks, change one part at a time, then do it from memory and against the clock.",
+  pdInvite:"Type or say a sentence until it sticks, change one part at a time, then do it from memory and against the clock.",
   pdBrowse:"All patterns",
   pdCourse:"Course",
   pdSpeed:"Speed pressure",
@@ -83,11 +83,12 @@ Object.assign(I18N.en, {
   pdMicErr:"Speech recognition didn't work. Use type or self-check.",
   pdEmptySpeed:"—",
   pdProgressSummary:"{n} of {d} patterns drilled",
-  pdWhyNew:"New pattern", pdWhyDue:"Time to review", pdWhyWeak:"Let's fix this one", pdWhyMore:"Extra practice", pdSand:"Choose a pattern drill", pdSandN:"Pick the pattern, the stage and the speed yourself."
+  pdWhyNew:"New pattern", pdWhyDue:"Time to review", pdWhyWeak:"Let's fix this one", pdWhyMore:"Extra practice", pdSand:"Choose a pattern drill", pdSandN:"Pick the pattern, the stage and the speed yourself.",
+  pdHow:"How to answer", pdStageType:"Stage 1 · Type & repeat", pdTypeTip:"Look at the highlighted part and type the whole sentence, again and again, until it feels automatic.", pdTypeRep:"Type it · {n} of {d}", pdTypeHere:"Type the sentence…", pdTypeAgain:"Not quite. Look closely and type it again.", pdRecallType:"Target hidden. Type the sentence from memory in {lang}.", pdFixType:"Type the right sentence once. It will come back until you get it.", pdMissType:"Not quite. Type the right sentence once. It will come back later.", pdTimeType:"Time's up! Type the right sentence once. It will come back later."
 });
 Object.assign(I18N.es, {
-  pdTitle:"Práctica de patrones", pdDesc:"Repite una estructura, cambia una parte cada vez y luego dila de memoria y contrarreloj.",
-  pdInvite:"Repite un patrón en voz alta, cambia una parte cada vez y luego recuérdalo de memoria con límite de tiempo.",
+  pdTitle:"Práctica de patrones", pdDesc:"Escribe o di una frase hasta que se te quede, cambia una parte cada vez y luego hazlo de memoria y contra el reloj.",
+  pdInvite:"Escribe o di una frase hasta que se te quede, cambia una parte cada vez y luego hazlo de memoria y contra el reloj.",
   pdBrowse:"Todos los patrones",
   pdCourse:"Curso",
   pdSpeed:"Presión de tiempo",
@@ -163,12 +164,16 @@ Object.assign(I18N.es, {
   pdMicErr:"El reconocimiento de voz falló. Puedes escribir o autocomprobar.",
   pdEmptySpeed:"—",
   pdProgressSummary:"{n} de {d} patrones practicados",
-  pdWhyNew:"Patrón nuevo", pdWhyDue:"Toca repasar", pdWhyWeak:"Vamos a reforzar este", pdWhyMore:"Práctica extra", pdSand:"Elegir una práctica de patrones", pdSandN:"Elige tú el patrón, la fase y la velocidad."
+  pdWhyNew:"Patrón nuevo", pdWhyDue:"Toca repasar", pdWhyWeak:"Vamos a reforzar este", pdWhyMore:"Práctica extra", pdSand:"Elegir una práctica de patrones", pdSandN:"Elige tú el patrón, la fase y la velocidad.",
+  pdHow:"Cómo responder", pdStageType:"Fase 1 · Escribe y repite", pdTypeTip:"Fíjate en la parte resaltada y escribe la frase completa, una y otra vez, hasta que salga sola.", pdTypeRep:"Escríbela · {n} de {d}", pdTypeHere:"Escribe la frase…", pdTypeAgain:"No exactamente. Fíjate bien y escríbela otra vez.", pdRecallType:"Frase oculta. Escribe la frase de memoria en {lang}.", pdFixType:"Escribe la frase correcta una vez. Volverá hasta que te salga.", pdMissType:"No exactamente. Escribe la frase correcta una vez. Volverá más tarde.", pdTimeType:"¡Se acabó el tiempo! Escribe la frase correcta una vez. Volverá más tarde."
 });
 
 profile.drills = {};
 (() => {
-  const {btn, show, audio, language, onCleanup} = PracticeRoom;
+  const {btn, audio, language, onCleanup} = PracticeRoom;
+  // n = the step shown in the top bar; screens without one (Sandbox's list and overview) leave it out
+  const show = (title, context, content, actions, back, n) => PracticeRoom.show(title, context, content, actions, back,
+    {ico:"🔁", name:t("pdTitle"), color:"#FFCF70", lv:drill && drill.lv, n, d:n ? drill.steps.length : 0});
   const COURSES = ["es","en","fr","pt","zh","ar"];
   const SPD_KEY = "pgm-pd-speed";
   const SPEEDS = [
@@ -184,7 +189,13 @@ profile.drills = {};
     if(SPEEDS.some(s => s.id === saved)) speedId = saved;
   }catch(e){}
 
-  const REPS = 3;         // times each sentence is said aloud before it is hidden
+  // Typing is the default (Emmanuel); anyone who prefers to say the sentences switches on the card, and it is remembered.
+  const HOW_KEY = "pgm-pd-how";
+  let how = "type";
+  try{ if(localStorage.getItem(HOW_KEY) === "speak") how = "speak"; }catch(e){}
+
+  const REPS = 3;         // times each sentence is typed or said before it is hidden
+  const TYPE_MS = 300;    // typing time per letter, on top of the clock's thinking time
   const SPEAK_MS = 3000;  // the clock is for thinking: time to say the sentence and have it recognized is on top
   const speedObj = id => SPEEDS.find(s => s.id === id) || SPEEDS[0];
   const setSpeed = id => {
@@ -195,9 +206,9 @@ profile.drills = {};
 
   let code = "es", drill = null, stage = "repeat", repIdx = 0, repN = 0, pickedMs = 0;
   let queue = [], qPos = 0, totalReps = 0, cleanMs = new Map();
-  let activeSpeedMs = 0, cardStart = 0, timerIv = null, timerPaused = false, remainingMs = 0;
+  let activeSpeedMs = 0, cardStart = 0, timerIv = null, timerPaused = false, remainingMs = 0, cardMs = 0;   // cardMs: this card's clock
   let manual = false, why = "", lastId = "", recallMiss = 0;   // manual: opened from Sandbox
-  let typeOpen = false, micListening = false, micRunId = 0;
+  let micListening = false, micRunId = 0;
 
   const uiCode = () => COURSES.includes(UI.code) ? UI.code : "en";
   const nativeCode = target => {
@@ -290,6 +301,50 @@ profile.drills = {};
       (rom ? `<small dir="ltr">${esc(rom)}</small>` : "") +
       (showGloss ? `<small class="msGloss" dir="auto" lang="${esc(nat)}">${esc(plain(st[nat]))}</small>` : "");
   }
+  // The switch between typing and speaking sits on every card you answer; redraw = the card to show again.
+  const howHtml = () => `<div class="pdHow" role="group" aria-label="${esc(t("pdHow"))}">${[["type", "⌨️", "pdType"], ["speak", "🎤", "pdSpeak"]].map(([id, ico, label]) =>
+    `<button type="button" class="pdSpeed ${how === id ? "on" : ""}" data-ms="how" data-how="${id}" aria-pressed="${how === id}">${ico} ${esc(t(label))}</button>`).join("")}</div>`;
+  function setHow(id, redraw){
+    if(id === how) return;
+    how = id === "speak" ? "speak" : "type";
+    try{ localStorage.setItem(HOW_KEY, how); }catch(e){}
+    redraw();
+    const on = PracticeRoom.el.querySelector('.pdHow .on');
+    if(how === "speak" && on) on.focus({preventScroll:true});
+  }
+  const typeHtml = ph => `<div class="pdTypeRow"><input type="text" id="pdTypeInput" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="go" placeholder="${esc(t(ph))}" aria-label="${esc(t(ph))}" dir="auto" lang="${esc(code)}"></div>
+    ${code === "es" ? `<div class="keys pdKeys">${[..."áéíóúñ¿¡"].map(c => `<button class="key" type="button" data-ms="key" data-k="${c}">${c}</button>`).join("")}</div>` : ""}`;
+  function typeKey(b){
+    const inp = $("pdTypeInput"), at = inp.selectionStart ?? inp.value.length;
+    inp.setRangeText(b.dataset.k, at, inp.selectionEnd ?? at, "end");
+    inp.focus({preventScroll:true});
+  }
+  // With the phone's keyboard open, the sentence has to stay in view above the box.
+  function keepInView(){
+    const inp = $("pdTypeInput"), card = PracticeRoom.el.querySelector(".pdCard :is(.msText,.pdPrompt)");
+    if(!inp || !card || document.activeElement !== inp) return;
+    const vv = window.visualViewport, bottom = vv ? vv.offsetTop + vv.height : window.innerHeight;
+    const top = PracticeRoom.el.querySelector(".hud").getBoundingClientRect().bottom + 8;
+    const y = card.getBoundingClientRect().top;
+    if(y < top || inp.getBoundingClientRect().bottom + 8 > bottom) window.scrollBy(0, y - top);
+  }
+  (window.visualViewport || window).addEventListener("resize", keepInView);
+  function onTyped(submit){
+    const inp = $("pdTypeInput");
+    inp.addEventListener("keydown", e => {
+      if(e.key === "Enter" && !e.isComposing){ e.preventDefault(); if(!e.repeat) submit(); }
+    });
+    inp.focus({preventScroll:true});
+    keepInView();
+  }
+  // Copying the sentence in view: right = done(), wrong = a nudge, and the box keeps what was typed so it can be fixed.
+  function copyTyped(st, done){
+    const inp = $("pdTypeInput"), fb = $("pdRepFb");
+    if(!inp.value.trim()) return;
+    if(matchesAnswer(inp.value, st, code, false)) return done();
+    fb.innerHTML = `<div class="pdCheckFb miss" role="status">${esc(t("pdTypeAgain"))}</div>`;
+    inp.focus();
+  }
   function micMsg(errCode){
     if(errCode === "denied") return t("pdMicDenied");
     if(errCode === "network") return t("pdMicNet");
@@ -336,6 +391,7 @@ profile.drills = {};
 
   function gallery(){
     clearActive();
+    drill = null;
     const ui = uiCode();
     const drilledCount = DRILLS.filter(d => progress(d, code).done > 0).length;
     const cards = DRILLS.map(d => {
@@ -370,7 +426,7 @@ profile.drills = {};
     const ui = uiCode(), p = progress(d, code);
     const fastMs = speedObj(speedId).ms > 0 ? speedObj(speedId).ms : 5000;
     const prevHtml = p.done > 0 ? `<div class="pdPrev">✓ ${esc(t("pdPrevBest",{n:p.done, s:p.bestMs > 0 ? fmtSec(p.bestMs) : t("pdEmptySpeed")}))}${p.fast ? " · " + esc(t("pdFastBadge")) : ""}</div>` : "";
-    show(d.icon + " " + (d.title[ui] || d.title.en), subtitle(d, t("pdTitle")),
+    show(d.title[ui] || d.title.en, subtitle(d, t("pdTitle")),
       `<p>${esc(d.desc[ui] || d.desc.en)}</p>
       ${prevHtml}
       ${speedPills(speedId, "spd")}
@@ -409,37 +465,50 @@ profile.drills = {};
     queue = stShuffle(drill.steps.map((st, idx) => ({st, idx, retry:false, xpGiven:false})));
     qPos = 0;
     cleanMs = new Map();
-    typeOpen = false;
     showRecall();
   }
 
   function showRepeat(){
     clearActive();
     const st = drill.steps[repIdx], lastRep = repN >= REPS - 1, isLast = lastRep && repIdx === drill.steps.length - 1;
-    const track = drill.steps.map((_, i) => `<i class="${i <= repIdx ? "on" : ""}"></i>`).join("");
     const micBtn = hasVoice() ? `<button type="button" class="ghost pdMic" id="pdRepMic" data-ms="mic">🎤 ${esc(t("pdPracticeAloud"))}</button>` : "";
     const nextSentence = () => {
       repN = 0;
       if(repIdx === drill.steps.length - 1) startRound("recall");
       else { repIdx++; showRepeat(); }
     };
-    show(t("pdStageRepeat"), subtitle(drill, t("pdStepCount",{n:repIdx+1, d:drill.steps.length})),
-      `${repIdx + repN ? "" : whyHtml()}<div class="msTrack" aria-hidden="true">${track}</div>
-      <p>${esc(t("pdRepeatTip"))}</p>
+    const typing = how === "type", repText = () => t(typing ? "pdTypeRep" : "pdRep",{n:repN+1, d:REPS});
+    // Typed repetitions stay on the same card, so the phone's keyboard doesn't close between them.
+    const copy = () => copyTyped(st, () => {
+      totalReps++;
+      if(++repN >= REPS) return nextSentence();
+      PracticeRoom.el.querySelector(".pdRep").textContent = "✓ " + repText();
+      $("pdRepFb").innerHTML = "";
+      $("pdTypeInput").value = "";
+      $("pdTypeInput").focus();
+    });
+    show(t(typing ? "pdStageType" : "pdStageRepeat"), subtitle(drill, t("pdStepCount",{n:repIdx+1, d:drill.steps.length})),
+      `${repIdx + repN ? "" : whyHtml()}
+      ${howHtml()}
+      ${repIdx ? "" : `<p>${esc(t(typing ? "pdTypeTip" : "pdRepeatTip"))}</p>`}
       <div class="pdCard">
         <div class="pdMeta"><span class="pdSlotTag">🔄 ${esc(t(st.slot))}</span></div>
         ${targetBlock(st, true)}
         ${speechLang() ? audio(code, plain(st[code])) : ""}
-        <div class="pdRep">${esc(t("pdRep",{n:repN+1, d:REPS}))}</div>
+        <div class="pdRep" role="status">${esc(repText())}</div>
         <div id="pdRepFb"></div>
       </div>
+      ${typing ? typeHtml("pdTypeHere") : ""}
       <div class="pdControls">
-        ${micBtn}
-        <button type="button" class="primary" data-ms="next">${esc(t(isLast ? "pdHideStart" : "pdSaidIt"))}</button>
-        ${lastRep ? "" : `<button type="button" class="ghost" data-ms="easy">${esc(t("pdEasy"))}</button>`}
+        ${typing ? `<button type="button" class="primary" data-ms="copy">${esc(t("pdCheck"))}</button>` : `${micBtn}
+        <button type="button" class="primary" data-ms="next">${esc(t(isLast ? "pdHideStart" : "pdSaidIt"))}</button>`}
+        ${lastRep && !typing ? "" : `<button type="button" class="ghost" data-ms="easy">${esc(t("pdEasy"))}</button>`}
         <button type="button" class="msLink" data-ms="skip">${esc(t("pdSkipRecall"))}</button>
       </div>`,
       {
+        how:b => setHow(b.dataset.how, showRepeat),
+        key:typeKey,
+        copy,
         mic:() => runRepeatMic(st),
         next:() => {
           totalReps++;
@@ -448,8 +517,9 @@ profile.drills = {};
         },
         easy:() => { totalReps++; nextSentence(); },
         skip:() => startRound("recall")
-      }, backGallery());
+      }, backGallery(), repIdx + 1);
     onCleanup(clearActive);
+    if(typing) onTyped(copy);
     autoSay(st);
   }
 
@@ -482,7 +552,7 @@ profile.drills = {};
   function updateTimerUi(){
     const bar = $("pdTimerBar"), sec = $("pdTimerSec");
     if(!bar || !sec || activeSpeedMs <= 0) return;
-    const pct = Math.max(0, Math.min(100, (remainingMs / activeSpeedMs) * 100));
+    const pct = Math.max(0, Math.min(100, (remainingMs / cardMs) * 100));
     const fill = bar.firstElementChild;
     if(fill) fill.style.width = pct.toFixed(1) + "%";
     bar.classList.toggle("warn", pct < 40 && pct >= 20);
@@ -493,7 +563,7 @@ profile.drills = {};
   function startTimer(item){
     stopTimer();
     if(activeSpeedMs <= 0) return;
-    remainingMs = activeSpeedMs;
+    remainingMs = cardMs;
     timerPaused = false;
     let lastTick = Date.now();
     updateTimerUi();
@@ -524,7 +594,6 @@ profile.drills = {};
 
   function advanceRecall(){
     qPos++;
-    typeOpen = false;
     if(qPos < queue.length) return showRecall();
     if(stage === "recall") recallMiss = drill.steps.length - cleanMs.size;
     if(stage === "recall" && pickedMs > 0) startRound("speed");
@@ -536,14 +605,15 @@ profile.drills = {};
     const item = queue[qPos], st = item.st, nat = nativeCode(code);
     const title = activeSpeedMs > 0 ? t("pdStageSpeed") : t("pdStageRecall");
     const total = drill.steps.length, now = total - leftFrom(qPos) + 1;
-    const track = drill.steps.map((_, i) => `<i class="${i < now ? "on" : ""}"></i>`).join("");
-    const timerHtml = activeSpeedMs > 0 ? `<div class="pdTimerWrap"><div class="pdTimerBar" id="pdTimerBar"><i style="width:100%"></i></div><span class="pdTimerSec" id="pdTimerSec">${esc(fmtSec(activeSpeedMs))}s</span></div>` : "";
+    const typing = how === "type";
+    cardMs = activeSpeedMs > 0 && typing ? activeSpeedMs + TYPE_MS * (reading(st, code) || plain(st[code])).length : activeSpeedMs;
+    const timerHtml = activeSpeedMs > 0 ? `<div class="pdTimerWrap"><div class="pdTimerBar" id="pdTimerBar"><i style="width:100%"></i></div><span class="pdTimerSec" id="pdTimerSec">${esc(fmtSec(cardMs))}s</span></div>` : "";
     const micBtn = hasVoice() ? `<button type="button" class="primary pdMic" id="pdSpeakBtn" data-ms="speak">🎤 ${esc(t("pdSpeak"))}</button>` : "";
-    const revealCls = hasVoice() ? "ghost" : "primary";
     show(title, subtitle(drill, t("pdStepCount",{n:now, d:total})),
-      `${totalReps ? "" : whyHtml()}<div class="msTrack" aria-hidden="true">${track}</div>
+      `${totalReps ? "" : whyHtml()}
       ${timerHtml}
-      <p>${esc(t("pdRecallTip",{lang:language(code)}))}</p>
+      ${howHtml()}
+      ${qPos ? "" : `<p>${esc(t(typing ? "pdRecallType" : "pdRecallTip",{lang:language(code)}))}</p>`}
       <div class="pdCard">
         <div class="pdMeta">
           <span class="pdSlotTag">🔄 ${esc(t(st.slot))}</span>
@@ -552,35 +622,24 @@ profile.drills = {};
         <div class="pdPrompt" dir="auto" lang="${esc(nat)}">${esc(plain(st[nat]))}</div>
         <div id="pdMicFb"></div>
       </div>
+      ${typing ? typeHtml("pdTypePh") : ""}
       <div class="pdControls">
-        ${micBtn}
-        <button type="button" class="${revealCls}" data-ms="reveal">👁️ ${esc(t("pdReveal"))}</button>
-        <button type="button" class="ghost" data-ms="toggleType">⌨️ ${esc(t("pdType"))}</button>
-      </div>
-      <div id="pdTypeBox" class="pdTypeRow" ${typeOpen ? "" : "hidden"}>
-        <input type="text" id="pdTypeInput" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${esc(t("pdTypePh"))}" dir="auto">
-        <button type="button" class="primary" id="pdTypeCheck" data-ms="checkType">${esc(t("pdCheck"))}</button>
+        ${typing ? `<button type="button" class="primary" data-ms="checkType">${esc(t("pdCheck"))}</button>
+        <button type="button" class="ghost" data-ms="reveal">${esc(t("idk"))}</button>` : `${micBtn}
+        <button type="button" class="${hasVoice() ? "ghost" : "primary"}" data-ms="reveal">👁️ ${esc(t("pdReveal"))}</button>`}
       </div>`,
       {
+        how:b => setHow(b.dataset.how, showRecall),
+        key:typeKey,
         speak:() => runRecallMic(item),
         reveal:() => {
           const el = Date.now() - cardStart;
           clearActive();
-          showRecallResult(item, "self", "", el);
-        },
-        toggleType:() => {
-          typeOpen = !typeOpen;
-          const box = $("pdTypeBox"); if(box) box.hidden = !typeOpen;
-          if(typeOpen){ const inp = $("pdTypeInput"); if(inp) inp.focus({preventScroll:true}); }
+          showRecallResult(item, typing ? "gaveup" : "self", "", el);
         },
         checkType:() => submitTyped(item)
-      }, backGallery());
-    const inp = $("pdTypeInput");
-    if(inp){
-      inp.addEventListener("keydown", e => {
-        if(e.key === "Enter" && !e.isComposing){ e.preventDefault(); submitTyped(item); }
-      });
-    }
+      }, backGallery(), now);
+    if(typing) onTyped(() => submitTyped(item));
     cardStart = Date.now();
     onCleanup(clearActive);
     startTimer(item);
@@ -633,12 +692,12 @@ profile.drills = {};
     const st = item.st;
     const verifiedOk = outcome === "mic-ok" || outcome === "typed-ok";
     const verifiedMiss = outcome === "mic-miss" || outcome === "typed-miss";
-    const isTimeout = outcome === "timeout";
+    const isTimeout = outcome === "timeout", typing = how === "type";
     if(outcome !== "fix") totalReps++;
     // Speed only counts sentences recalled on the first try: a quick miss is not a fast answer.
     const markClean = () => { if(!item.retry) cleanMs.set(item.idx, Math.max(100, elapsedMs || 0)); };
 
-    const wasRetry = item.retry, isMiss = isTimeout || verifiedMiss;
+    const wasRetry = item.retry, isMiss = isTimeout || verifiedMiss || outcome === "gaveup";
     const slow = outcome === "mic-ok" && activeSpeedMs > 0 && elapsedMs > activeSpeedMs + SPEAK_MS;
     const now = drill.steps.length - leftFrom(qPos) + 1;
     if(verifiedOk && !slow) markClean();
@@ -651,11 +710,11 @@ profile.drills = {};
 
     const said = text ? `<div class="pdHeard">${esc(t(outcome.startsWith("mic") ? "pdHeard" : "pdTyped",{text}))}</div>` : "";
     let banner = "";
-    if(isTimeout) banner = `<div class="msFeedback msMiss"><b>${esc(t("pdTimeOut"))}</b></div>`;
+    if(isTimeout) banner = `<div class="msFeedback msMiss"><b>${esc(t(typing ? "pdTimeType" : "pdTimeOut"))}</b></div>`;
     else if(slow) banner = `<div class="msFeedback"><b>✓ ${esc(t("pdSlow"))}</b>${said}</div>`;
     else if(verifiedOk) banner = `<div class="msFeedback"><b>✓ ${esc(t("pdMatchOk"))}</b>${said}</div>`;
-    else if(verifiedMiss) banner = `<div class="msFeedback msMiss"><b>${esc(t("pdMatchMiss"))}</b>${said}</div>`;
-    else if(outcome === "fix") banner = `<div class="msFeedback msMiss"><b>${esc(t("pdFixTip"))}</b></div>`;
+    else if(verifiedMiss) banner = `<div class="msFeedback msMiss"><b>${esc(t(typing ? "pdMissType" : "pdMatchMiss"))}</b>${said}</div>`;
+    else if(outcome === "fix" || outcome === "gaveup") banner = `<div class="msFeedback msMiss"><b>${esc(t(typing ? "pdFixType" : "pdFixTip"))}</b></div>`;
 
     const lastCard = qPos >= queue.length - 1;
     const nextLbl = !lastCard || (stage === "recall" && pickedMs > 0) ? "pdNext" : "pdSeeSummary";
@@ -668,13 +727,16 @@ profile.drills = {};
         ${slow ? "" : `<button type="button" class="ghost" data-ms="hesitate">${esc(t("pdHesitated"))}</button>`}
       </div>`;
     } else {
-      actionsHtml = `<div class="pdControls">
-        <button type="button" class="primary" data-ms="next">${esc(t("pdSaidIt"))}</button>
+      actionsHtml = `${typing ? typeHtml("pdTypeHere") : ""}<div class="pdControls">
+        ${typing ? `<button type="button" class="primary" data-ms="copy">${esc(t("pdCheck"))}</button>
+        <button type="button" class="ghost" data-ms="next">${esc(t("pdNext"))}</button>` :
+        `<button type="button" class="primary" data-ms="next">${esc(t("pdSaidIt"))}</button>`}
         ${verifiedMiss ? `<button type="button" class="ghost" data-ms="wasRight">${esc(t("pdWasRight"))}</button>` : ""}
       </div>`;
     }
 
     const title = activeSpeedMs > 0 ? t("pdStageSpeed") : t("pdStageRecall");
+    const copy = () => copyTyped(st, advanceRecall);
     show(title, subtitle(drill, t("pdStepCount",{n:now, d:drill.steps.length})),
       `${banner}
       <div class="pdCard">
@@ -684,9 +746,12 @@ profile.drills = {};
         </div>
         ${targetBlock(st, true)}
         ${speechLang() ? audio(code, plain(st[code])) : ""}
+        <div id="pdRepFb"></div>
       </div>
       ${actionsHtml}`,
       {
+        key:typeKey,
+        copy,
         next:() => advanceRecall(),
         wasRight:() => {
           queue.splice(queue.indexOf(item, qPos + 1), 1);
@@ -697,8 +762,9 @@ profile.drills = {};
         hesitate:() => { if(!wasRetry) cleanMs.delete(item.idx); requeueItem(item); advanceRecall(); },
         miss:() => { requeueItem(item); showRecallResult(item, "fix", "", elapsedMs); },
         clean:() => { markClean(); advanceRecall(); }
-      }, backGallery());
+      }, backGallery(), now);
     onCleanup(clearActive);
+    if($("pdTypeInput")) onTyped(copy);
     if(isMiss || outcome === "fix") autoSay(st);
   }
 
@@ -767,7 +833,7 @@ profile.drills = {};
         faster:() => startDrill(drill, "speed", faster.ms),
         nextPattern:() => manual ? overview(nextDrill) : auto(code),
         again:() => { why = "pdWhyMore"; startDrill(drill, "repeat", manual ? speedObj(speedId).ms : pickedMs); }
-      }, backGallery());
+      }, backGallery(), drill.steps.length);
   }
 
   const openBtn = $("pdOpen");
@@ -783,5 +849,5 @@ profile.drills = {};
     }
   });
 
-  if(window.__PGM_TEST) window.__drills = {DRILLS, open, auto, pickNext, progress, matchesAnswer, acceptedReadings, plain, highlightHtml, SPEEDS};
+  if(window.__PGM_TEST) window.__drills = {DRILLS, open, auto, how:id => setHow(id, () => {}), pickNext, progress, matchesAnswer, acceptedReadings, plain, highlightHtml, SPEEDS};
 })();
