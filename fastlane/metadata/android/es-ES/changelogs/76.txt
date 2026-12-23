@@ -1,0 +1,3 @@
+3.7.3
+- Nuevo: Práctica de patrones, al final de los modos. Di una frase en voz alta, cambia una parte cada vez, dila de memoria y luego contrarreloj. 10 patrones en seis idiomas, de A1 a B2. El micrófono es opcional.
+- Las misiones de la vida real ahora están en Diálogos: elige una escena 🔀 y tu camino. Tu progreso se conserva.

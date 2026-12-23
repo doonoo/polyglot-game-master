@@ -21,6 +21,7 @@ setTimeout(() => {
   // the same through the real generator, graded normally and strictly
   P.setup.target = "English"; P.setup.native = "Arabic"; P.setup.mode = 8; P.setup.level = "A1"; P.startNew();
   let n = 0;
+  ev("S.recentK = []");   // the opening question may be this very duel, and recent ones are skipped
   for(let i = 0; i < 400; i++){
     const ch = ev(`(() => { const c = TRICKY.en.A1.find(c => c.it.some(i => /^Here you/.test(i[1]))); return genSentence(S, {kind:"syllabus", idx:0, game:"Word Duel"}, c, false, {}); })()`).challenge;
     if(ch.game !== "Word Duel" || !/^Here/.test(ch.answerKey)) continue;

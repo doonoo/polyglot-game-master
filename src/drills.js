@@ -1,7 +1,10 @@
-/* Pattern drills: substitution repetition -> active recall -> speed pressure.
+/* Pattern drills, after "This Boring Exercise Will Make You Speak Fluently FAST":
+   1 repeat each sentence aloud several times, one part changing at a time; 2 hide it and say it from its
+   meaning, and every miss is repeated aloud and comes back until it is right; 3 only then, the same
+   sentences against the clock. The mic is never required: self-check and typing always work.
    Uses the shared #practiceRoom dialog without touching solo game state S or saves. */
 Object.assign(I18N.en, {
-  pdTitle:"Pattern drills", pdDesc:"Repeat a sentence pattern, swap one part at a time, then say it against the clock.",
+  pdTitle:"Pattern drills", pdDesc:"Repeat a sentence pattern, swap one part at a time, then say it from memory and against the clock.",
   pdInvite:"Repeat a sentence pattern aloud, swap one slot at a time, then recall it from memory under time pressure.",
   pdBrowse:"All patterns",
   pdCourse:"Course",
@@ -29,7 +32,7 @@ Object.assign(I18N.en, {
   pdStartSpeed:"Speed drill ({s}s)",
   pdStageRepeat:"Stage 1 · Listen & repeat",
   pdStageRecall:"Stage 2 · Active recall",
-  pdStageSpeed:"Stage 2 · Speed drill",
+  pdStageSpeed:"Stage 3 · Speed round",
   pdRepeatTip:"Listen, notice the highlighted slot, and repeat out loud until it feels automatic.",
   pdRecallTip:"Target hidden. Say the sentence from memory in {lang}, then check.",
   pdStepCount:"Step {n} of {d}",
@@ -52,9 +55,15 @@ Object.assign(I18N.en, {
   pdMatchMiss:"Not quite. Repeat the right sentence aloud.",
   pdHeard:"You said: {text}",
   pdTyped:"You typed: {text}",
+  pdWasRight:"My answer was right",
   pdHesitated:"I hesitated — repeat later",
   pdMissed:"Missed / hesitated",
   pdClean:"Said it cleanly",
+  pdRep:"Say it aloud · {n} of {d}",
+  pdEasy:"Easy already, next sentence",
+  pdSpeedFirst:"Finish this pattern once to unlock the speed round. Speed is for sentences you already know.",
+  pdSlow:"Right, but slow. It will come back.",
+  pdFixTip:"Say the right sentence aloud. It will come back until you get it.",
   pdNext:"Next →",
   pdContinueLater:"Continue (returns later)",
   pdSeeSummary:"See summary →",
@@ -62,7 +71,7 @@ Object.assign(I18N.en, {
   pdStatFirst:"First-try recall",
   pdStatAvg:"Avg speed",
   pdStatReps:"Total reps",
-  pdKept:"All 6 sentences are saved in your Phrasebook.",
+  pdKept:"All {n} sentences are saved in your Phrasebook.",
   pdTryFaster:"Try {spd}",
   pdNextPattern:"Next pattern →",
   pdAgain:"Drill again",
@@ -74,7 +83,7 @@ Object.assign(I18N.en, {
   pdProgressSummary:"{n} of {d} patterns drilled"
 });
 Object.assign(I18N.es, {
-  pdTitle:"Práctica de patrones", pdDesc:"Repite una estructura, cambia una parte cada vez y luego dila contrarreloj.",
+  pdTitle:"Práctica de patrones", pdDesc:"Repite una estructura, cambia una parte cada vez y luego dila de memoria y contrarreloj.",
   pdInvite:"Repite un patrón en voz alta, cambia una parte cada vez y luego recuérdalo de memoria con límite de tiempo.",
   pdBrowse:"Todos los patrones",
   pdCourse:"Curso",
@@ -102,7 +111,7 @@ Object.assign(I18N.es, {
   pdStartSpeed:"Práctica rápida ({s} s)",
   pdStageRepeat:"Fase 1 · Escucha y repite",
   pdStageRecall:"Fase 2 · Recuerdo activo",
-  pdStageSpeed:"Fase 2 · Práctica rápida",
+  pdStageSpeed:"Fase 3 · Ronda rápida",
   pdRepeatTip:"Escucha, fíjate en la parte resaltada y repítelo en voz alta hasta que salga solo.",
   pdRecallTip:"Frase oculta. Di la oración de memoria en {lang} y luego comprueba.",
   pdStepCount:"Paso {n} de {d}",
@@ -125,9 +134,15 @@ Object.assign(I18N.es, {
   pdMatchMiss:"No exactamente. Repite la frase correcta en voz alta.",
   pdHeard:"Dijiste: {text}",
   pdTyped:"Escribiste: {text}",
+  pdWasRight:"Mi respuesta era correcta",
   pdHesitated:"Dudé — repetir después",
   pdMissed:"Fallé / dudé",
   pdClean:"La dije sin dudar",
+  pdRep:"Dila en voz alta · {n} de {d}",
+  pdEasy:"Ya me sale, siguiente frase",
+  pdSpeedFirst:"Termina este patrón una vez para abrir la ronda rápida. La velocidad es para frases que ya sabes.",
+  pdSlow:"Bien, pero lento. Volverá a salir.",
+  pdFixTip:"Di la frase correcta en voz alta. Volverá hasta que te salga.",
   pdNext:"Siguiente →",
   pdContinueLater:"Continuar (volverá después)",
   pdSeeSummary:"Ver resumen →",
@@ -135,7 +150,7 @@ Object.assign(I18N.es, {
   pdStatFirst:"Al primer intento",
   pdStatAvg:"Velocidad media",
   pdStatReps:"Repeticiones",
-  pdKept:"Las 6 frases quedaron guardadas en tu libro de frases.",
+  pdKept:"Las {n} frases quedaron guardadas en tu libro de frases.",
   pdTryFaster:"Probar {spd}",
   pdNextPattern:"Siguiente patrón →",
   pdAgain:"Repetir patrón",
@@ -165,6 +180,8 @@ profile.drills = {};
     if(SPEEDS.some(s => s.id === saved)) speedId = saved;
   }catch(e){}
 
+  const REPS = 3;         // times each sentence is said aloud before it is hidden
+  const SPEAK_MS = 3000;  // the clock is for thinking: time to say the sentence and have it recognized is on top
   const speedObj = id => SPEEDS.find(s => s.id === id) || SPEEDS[0];
   const setSpeed = id => {
     if(!SPEEDS.some(s => s.id === id)) return;
@@ -172,8 +189,8 @@ profile.drills = {};
     try{ localStorage.setItem(SPD_KEY, id); }catch(e){}
   };
 
-  let code = "es", drill = null, stage = "repeat", repIdx = 0;
-  let queue = [], qPos = 0, totalReps = 0, firstClean = 0, timesMs = [];
+  let code = "es", drill = null, stage = "repeat", repIdx = 0, repN = 0, pickedMs = 0;
+  let queue = [], qPos = 0, totalReps = 0, cleanMs = new Map();
   let activeSpeedMs = 0, cardStart = 0, timerIv = null, timerPaused = false, remainingMs = 0;
   let typeOpen = false, micListening = false, micRunId = 0;
 
@@ -205,22 +222,14 @@ profile.drills = {};
     if(rom && rom.trim()) out.push(rom.trim());
     return out;
   };
+  /* Exact after norm(), typed or spoken: in a pattern drill one letter is often the whole point
+     (Quiero / Quiere, He / She, 公园 / 公司), so there is no "close enough". Speech only gets
+     the characters nobody can hear apart. A real mishearing has the "My answer was right" button. */
+  const heardAs = (s, c) => c === "zh" ? s.replace(/[她它]/g, "他").replace(/[地得]/g, "的") : s;
   function matchesAnswer(input, st, c, spoken){
-    const raw = String(input || "").trim();
-    if(!raw) return false;
-    const a = norm(raw, c, false);
-    if(!a) return false;
-    const acc = acceptedReadings(st, c);
-    for(const cand of acc){
-      const b = norm(cand, c, false);
-      if(!b) continue;
-      if(a === b) return true;
-      if(spoken){
-        const mx = Math.max(a.length, b.length);
-        if(mx >= 4 && typeof lev === "function" && (1 - lev([...a], [...b]) / mx) >= 0.85) return true;
-      }
-    }
-    return false;
+    const key = x => spoken ? heardAs(norm(x, c, false), c) : norm(x, c, false);
+    const a = key(String(input || "").trim());
+    return !!a && acceptedReadings(st, c).some(cand => key(cand) === a);
   }
 
   function ensureStore(){
@@ -331,36 +340,50 @@ profile.drills = {};
       <div class="pdControls">
         <button type="button" class="primary" data-ms="full">${esc(t("pdStartFull"))}</button>
         <button type="button" class="ghost" data-ms="recall">${esc(t("pdStartRecall"))}</button>
-        <button type="button" class="ghost" data-ms="speed">${esc(t("pdStartSpeed",{s:fmtSec(fastMs)}))}</button>
+        <button type="button" class="ghost" data-ms="speed" ${p.done > 0 ? "" : "disabled"}>${esc(t("pdStartSpeed",{s:fmtSec(fastMs)}))}</button>
+        ${p.done > 0 ? "" : `<small class="pdNote">${esc(t("pdSpeedFirst"))}</small>`}
       </div>`,
       {
         spd:b => { setSpeed(b.dataset.spd); overview(d); },
         full:() => startDrill(d, "repeat", speedObj(speedId).ms),
         recall:() => startDrill(d, "recall", speedObj(speedId).ms),
-        speed:() => startDrill(d, "recall", fastMs)
+        speed:() => startDrill(d, "speed", fastMs)
       }, backGallery);
   }
 
+  /* startStage: "repeat" (all three stages), "recall" (from memory, then the speed round) or "speed".
+     spdMs is the clock of the speed round; 0 = no speed round. */
   function startDrill(d, startStage, spdMs){
     drill = d;
     stage = startStage;
     repIdx = 0;
-    activeSpeedMs = spdMs || 0;
-    queue = stShuffle(d.steps.map((st, idx) => ({st, idx, tries:0, retry:false, xpGiven:false})));
-    qPos = 0;
+    repN = 0;
+    pickedMs = spdMs || 0;
     totalReps = 0;
-    firstClean = 0;
-    timesMs = [];
-    typeOpen = false;
     if(stage === "repeat") showRepeat();
-    else showRecall();
+    else startRound(stage);
   }
 
-  function showRepeat(feedbackHtml){
+  function startRound(name){
+    stage = name;
+    activeSpeedMs = name === "speed" ? pickedMs : 0;
+    queue = stShuffle(drill.steps.map((st, idx) => ({st, idx, retry:false, xpGiven:false})));
+    qPos = 0;
+    cleanMs = new Map();
+    typeOpen = false;
+    showRecall();
+  }
+
+  function showRepeat(){
     clearActive();
-    const st = drill.steps[repIdx], isLast = repIdx === drill.steps.length - 1;
+    const st = drill.steps[repIdx], lastRep = repN >= REPS - 1, isLast = lastRep && repIdx === drill.steps.length - 1;
     const track = drill.steps.map((_, i) => `<i class="${i <= repIdx ? "on" : ""}"></i>`).join("");
     const micBtn = hasVoice() ? `<button type="button" class="ghost pdMic" id="pdRepMic" data-ms="mic">🎤 ${esc(t("pdPracticeAloud"))}</button>` : "";
+    const nextSentence = () => {
+      repN = 0;
+      if(repIdx === drill.steps.length - 1) startRound("recall");
+      else { repIdx++; showRepeat(); }
+    };
     show(t("pdStageRepeat"), subtitle(drill, t("pdStepCount",{n:repIdx+1, d:drill.steps.length})),
       `<div class="msTrack" aria-hidden="true">${track}</div>
       <p>${esc(t("pdRepeatTip"))}</p>
@@ -368,23 +391,27 @@ profile.drills = {};
         <div class="pdMeta"><span class="pdSlotTag">🔄 ${esc(t(st.slot))}</span></div>
         ${targetBlock(st, true)}
         ${speechLang() ? audio(code, plain(st[code])) : ""}
-        <div id="pdRepFb">${feedbackHtml || ""}</div>
+        <div class="pdRep">${esc(t("pdRep",{n:repN+1, d:REPS}))}</div>
+        <div id="pdRepFb"></div>
       </div>
       <div class="pdControls">
         ${micBtn}
         <button type="button" class="primary" data-ms="next">${esc(t(isLast ? "pdHideStart" : "pdSaidIt"))}</button>
+        ${lastRep ? "" : `<button type="button" class="ghost" data-ms="easy">${esc(t("pdEasy"))}</button>`}
         <button type="button" class="msLink" data-ms="skip">${esc(t("pdSkipRecall"))}</button>
       </div>`,
       {
         mic:() => runRepeatMic(st),
         next:() => {
-          if(isLast){ stage = "recall"; showRecall(); }
-          else { repIdx++; showRepeat(); }
+          totalReps++;
+          if(lastRep) nextSentence();
+          else { repN++; showRepeat(); }
         },
-        skip:() => { stage = "recall"; showRecall(); }
+        easy:() => { totalReps++; nextSentence(); },
+        skip:() => startRound("recall")
       }, backGallery);
     onCleanup(clearActive);
-    if(!feedbackHtml) autoSay(st);
+    autoSay(st);
   }
 
   async function runRepeatMic(st){
@@ -449,33 +476,31 @@ profile.drills = {};
     }, 100);
   }
 
+  // A missed sentence comes back a few cards later, as often as it takes to get it right.
   function requeueItem(item){
-    item.tries++;
-    if(item.tries < 2){
-      item.retry = true;
-      const at = Math.min(queue.length, qPos + 3);
-      queue.splice(at, 0, item);
-      return true;
-    }
-    return false;
+    item.retry = true;
+    queue.splice(Math.min(queue.length, qPos + 3), 0, item);
   }
+  const leftFrom = pos => new Set(queue.slice(pos)).size;
 
   function advanceRecall(){
     qPos++;
     typeOpen = false;
-    if(qPos >= queue.length) showSummary();
-    else showRecall();
+    if(qPos < queue.length) showRecall();
+    else if(stage === "recall" && pickedMs > 0) startRound("speed");
+    else showSummary();
   }
 
   function showRecall(){
     clearActive();
     const item = queue[qPos], st = item.st, nat = nativeCode(code);
     const title = activeSpeedMs > 0 ? t("pdStageSpeed") : t("pdStageRecall");
-    const track = queue.map((_, i) => `<i class="${i <= qPos ? "on" : ""}"></i>`).join("");
+    const total = drill.steps.length, now = total - leftFrom(qPos) + 1;
+    const track = drill.steps.map((_, i) => `<i class="${i < now ? "on" : ""}"></i>`).join("");
     const timerHtml = activeSpeedMs > 0 ? `<div class="pdTimerWrap"><div class="pdTimerBar" id="pdTimerBar"><i style="width:100%"></i></div><span class="pdTimerSec" id="pdTimerSec">${esc(fmtSec(activeSpeedMs))}s</span></div>` : "";
     const micBtn = hasVoice() ? `<button type="button" class="primary pdMic" id="pdSpeakBtn" data-ms="speak">🎤 ${esc(t("pdSpeak"))}</button>` : "";
     const revealCls = hasVoice() ? "ghost" : "primary";
-    show(title, subtitle(drill, t("pdStepCount",{n:qPos+1, d:queue.length})),
+    show(title, subtitle(drill, t("pdStepCount",{n:now, d:total})),
       `<div class="msTrack" aria-hidden="true">${track}</div>
       ${timerHtml}
       <p>${esc(t("pdRecallTip",{lang:language(code)}))}</p>
@@ -569,42 +594,48 @@ profile.drills = {};
     const verifiedOk = outcome === "mic-ok" || outcome === "typed-ok";
     const verifiedMiss = outcome === "mic-miss" || outcome === "typed-miss";
     const isTimeout = outcome === "timeout";
-    totalReps++;
-    timesMs.push(Math.max(100, elapsedMs || 0));
+    if(outcome !== "fix") totalReps++;
+    // Speed only counts sentences recalled on the first try: a quick miss is not a fast answer.
+    const markClean = () => { if(!item.retry) cleanMs.set(item.idx, Math.max(100, elapsedMs || 0)); };
 
-    let returned = false;
-    const wasRetry = item.retry;
-    if(verifiedOk && !wasRetry) firstClean++;
+    const wasRetry = item.retry, isMiss = isTimeout || verifiedMiss;
+    const slow = outcome === "mic-ok" && activeSpeedMs > 0 && elapsedMs > activeSpeedMs + SPEAK_MS;
+    const now = drill.steps.length - leftFrom(qPos) + 1;
+    if(verifiedOk && !slow) markClean();
     if(verifiedOk && !item.xpGiven){
       item.xpGiven = true;
       if(typeof recordAnswer === "function") recordAnswer(true, 5, false);
     }
-    if(isTimeout || verifiedMiss){
-      returned = requeueItem(item);
-      if(verifiedMiss && typeof recordAnswer === "function" && !wasRetry) recordAnswer(false, 0, false);
-    }
+    if(verifiedMiss && !wasRetry && typeof recordAnswer === "function") recordAnswer(false, 0, false);
+    if(isMiss || slow) requeueItem(item);
 
-    const isLast = qPos >= queue.length - 1;
+    const said = text ? `<div class="pdHeard">${esc(t(outcome.startsWith("mic") ? "pdHeard" : "pdTyped",{text}))}</div>` : "";
     let banner = "";
     if(isTimeout) banner = `<div class="msFeedback msMiss"><b>${esc(t("pdTimeOut"))}</b></div>`;
-    else if(verifiedOk) banner = `<div class="msFeedback"><b>✓ ${esc(t("pdMatchOk"))}</b>${text ? `<div class="pdHeard">${esc(t(outcome === "mic-ok" ? "pdHeard" : "pdTyped",{text}))}</div>` : ""}</div>`;
-    else if(verifiedMiss) banner = `<div class="msFeedback msMiss"><b>${esc(t("pdMatchMiss"))}</b>${text ? `<div class="pdHeard">${esc(t(outcome === "mic-miss" ? "pdHeard" : "pdTyped",{text}))}</div>` : ""}</div>`;
+    else if(slow) banner = `<div class="msFeedback"><b>✓ ${esc(t("pdSlow"))}</b>${said}</div>`;
+    else if(verifiedOk) banner = `<div class="msFeedback"><b>✓ ${esc(t("pdMatchOk"))}</b>${said}</div>`;
+    else if(verifiedMiss) banner = `<div class="msFeedback msMiss"><b>${esc(t("pdMatchMiss"))}</b>${said}</div>`;
+    else if(outcome === "fix") banner = `<div class="msFeedback msMiss"><b>${esc(t("pdFixTip"))}</b></div>`;
 
+    const lastCard = qPos >= queue.length - 1;
+    const nextLbl = !lastCard || (stage === "recall" && pickedMs > 0) ? "pdNext" : "pdSeeSummary";
     let actionsHtml = "";
     if(outcome === "self"){
       actionsHtml = `<div class="msActions">${btn("miss","pdMissed")}${btn("clean","pdClean","primary")}</div>`;
     } else if(verifiedOk){
       actionsHtml = `<div class="pdControls">
-        <button type="button" class="primary" data-ms="next">${esc(t(isLast ? "pdSeeSummary" : "pdNext"))}</button>
-        <button type="button" class="ghost" data-ms="hesitate">${esc(t("pdHesitated"))}</button>
+        <button type="button" class="primary" data-ms="next">${esc(t(nextLbl))}</button>
+        ${slow ? "" : `<button type="button" class="ghost" data-ms="hesitate">${esc(t("pdHesitated"))}</button>`}
       </div>`;
     } else {
-      const lbl = returned ? "pdContinueLater" : (isLast ? "pdSeeSummary" : "pdNext");
-      actionsHtml = `<div class="pdControls"><button type="button" class="primary" data-ms="next">${esc(t(lbl))}</button></div>`;
+      actionsHtml = `<div class="pdControls">
+        <button type="button" class="primary" data-ms="next">${esc(t("pdSaidIt"))}</button>
+        ${verifiedMiss ? `<button type="button" class="ghost" data-ms="wasRight">${esc(t("pdWasRight"))}</button>` : ""}
+      </div>`;
     }
 
     const title = activeSpeedMs > 0 ? t("pdStageSpeed") : t("pdStageRecall");
-    show(title, subtitle(drill, t("pdStepCount",{n:qPos+1, d:queue.length})),
+    show(title, subtitle(drill, t("pdStepCount",{n:now, d:drill.steps.length})),
       `${banner}
       <div class="pdCard">
         <div class="pdMeta">
@@ -617,20 +648,28 @@ profile.drills = {};
       ${actionsHtml}`,
       {
         next:() => advanceRecall(),
-        hesitate:() => { if(!wasRetry && firstClean > 0) firstClean--; requeueItem(item); advanceRecall(); },
-        miss:() => { requeueItem(item); advanceRecall(); },
-        clean:() => { if(!item.retry) firstClean++; advanceRecall(); }
+        wasRight:() => {
+          queue.splice(queue.indexOf(item, qPos + 1), 1);
+          item.retry = wasRetry;
+          markClean();
+          advanceRecall();
+        },
+        hesitate:() => { if(!wasRetry) cleanMs.delete(item.idx); requeueItem(item); advanceRecall(); },
+        miss:() => { requeueItem(item); showRecallResult(item, "fix", "", elapsedMs); },
+        clean:() => { markClean(); advanceRecall(); }
       }, backGallery);
     onCleanup(clearActive);
-    if(isTimeout || verifiedMiss) autoSay(st);
+    if(isMiss || outcome === "fix") autoSay(st);
   }
 
   function showSummary(){
     clearActive();
     const nat = nativeCode(code), ui = uiCode();
-    const avgMs = timesMs.length ? Math.round(timesMs.reduce((a, b) => a + b, 0) / timesMs.length) : 0;
+    const times = [...cleanMs.values()], firstClean = times.length;
+    const avgMs = firstClean ? Math.round(times.reduce((a, b) => a + b, 0) / firstClean) : 0;
+    const cleared = firstClean === drill.steps.length;
 
-    // Save all 6 sentences to Phrasebook
+    // Save every sentence to Phrasebook
     for(const st of drill.steps){
       const w = plain(st[code]), m = plain(st[nat]);
       if(typeof bankAdd === "function"){
@@ -647,11 +686,12 @@ profile.drills = {};
     ensureStore();
     const prev = progress(drill, code);
     const key = code + "|" + drill.id;
-    const bestMs = prev.bestMs > 0 ? (avgMs > 0 ? Math.min(prev.bestMs, avgMs) : prev.bestMs) : avgMs;
+    // A best time and the speed badge need every sentence right on the first try.
+    const bestMs = !cleared ? prev.bestMs : prev.bestMs > 0 ? Math.min(prev.bestMs, avgMs) : avgMs;
     profile.drills[key] = {
       done:prev.done + 1,
       bestMs,
-      fast:prev.fast || (activeSpeedMs > 0 && activeSpeedMs <= 5000),
+      fast:prev.fast || (cleared && activeSpeedMs > 0 && activeSpeedMs <= 5000),
       last:typeof lgDay === "function" ? lgDay() : dayStr(new Date())
     };
     saveProfile();
@@ -671,7 +711,7 @@ profile.drills = {};
         <div class="pdStat"><b>${avgMs > 0 ? esc(fmtSec(avgMs) + "s") : esc(t("pdEmptySpeed"))}</b><small>${esc(t("pdStatAvg"))}</small></div>
         <div class="pdStat"><b>${totalReps}</b><small>${esc(t("pdStatReps"))}</small></div>
       </div>
-      <p>${esc(t("pdKept"))}</p>
+      <p>${esc(t("pdKept",{n:drill.steps.length}))}</p>
       <div class="msStack">${rows}</div>
       <div class="msActions">
         ${faster ? `<button type="button" class="primary" data-ms="faster">${esc(t("pdTryFaster",{spd:t(faster.label)}))}</button>` : ""}
@@ -679,7 +719,7 @@ profile.drills = {};
         <button type="button" class="ghost" data-ms="again">${esc(t("pdAgain"))}</button>
       </div>`,
       {
-        faster:() => startDrill(drill, "recall", faster.ms),
+        faster:() => startDrill(drill, "speed", faster.ms),
         nextPattern:() => overview(nextDrill),
         again:() => startDrill(drill, "repeat", speedObj(speedId).ms)
       }, backGallery);

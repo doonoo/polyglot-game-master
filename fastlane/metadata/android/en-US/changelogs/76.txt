@@ -1,0 +1,3 @@
+3.7.3
+- New: Pattern drills, a card at the end of the Mode grid. Say a sentence aloud, change one part at a time, say it from memory, then beat the clock. 10 patterns in six languages, A1 to B2. The mic is optional.
+- Real-life missions are now part of Dialogues: pick a 🔀 scene and choose your path. Your progress is kept.
