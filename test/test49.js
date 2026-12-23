@@ -95,8 +95,17 @@ function testDataIntegrity(){
   const d1 = D.DRILLS.find(d => d.id === "day1").steps[1];
   assert.equal(D.matchesAnswer("I'm from Spain", d1, "en", false), true);
   assert.equal(D.matchesAnswer("I am from Spain", d1, "en", false), true);
-  // Fuzzy voice match vs strict typed match
-  assert.equal(D.matchesAnswer("I went hme yesterday", y, "en", true), true);
+  // Speech is graded on the exact words: one letter is often the point of the drill
+  const at = (id, n) => D.DRILLS.find(d => d.id === id).steps[n];
+  for(const [said, st, c] of [["He went to work this morning", at("yesterday", 5), "en"], ["Él fue al trabajo esta mañana", at("yesterday", 5), "es"],
+    ["Quiere comer", at("wants", 3), "es"], ["Trabaja todos los días", at("routine", 0), "es"], ["I worked every day", at("routine", 0), "en"]])
+    assert.equal(D.matchesAnswer(said, st, c, true), false, "wrong answer accepted: " + said);
+  assert.equal(D.matchesAnswer("他今天早上去了公司", at("yesterday", 5), "zh", true), true, "他 / 她 sound the same");
+  assert.equal(D.matchesAnswer("他今天早上去了公司", at("yesterday", 5), "zh", false), false);
+  for(const d of D.DRILLS) for(const c of courses) for(const st of d.steps){
+    assert.equal(D.matchesAnswer(D.plain(st[c]), st, c, true), true, d.id + " own answer " + c);
+    for(const o of d.steps) if(o !== st) assert.equal(D.matchesAnswer(D.plain(o[c]), st, c, true), false, d.id + " " + c + ": another step's answer accepted");
+  }
   assert.equal(D.matchesAnswer("I went hme yesterday", y, "en", false), false);
   w.close();
 }
@@ -168,7 +177,7 @@ function testGalleryAndRepeatRecall(){
   assert.equal(sawRetry, true, "missed card should return later with retry tag");
   assert.ok(q(".pdStats"), "summary screen should render after queue drains");
   assert.equal(p.drills["fr|yesterday"].done, 1);
-  assert.ok(p.drills["fr|yesterday"].bestMs > 0);
+  assert.equal(p.drills["fr|yesterday"].bestMs, 0, "a run with a miss sets no best time");
   // All 6 sentences saved in Phrasebook
   for(const st of frDrill.steps){
     const key = "fr|" + D.plain(st.fr).toLowerCase();
@@ -242,6 +251,25 @@ function testTypedVerificationAndCaps(){
   }
   assert.equal(misses, 12, "6 cards x max 2 tries = 12 reps");
   assert.ok(q(".pdStats"), "summary must appear after retry cap");
+  assert.equal(p.drills["zh|day1"].bestMs, 0, "missing everything is not a best time");
+  // Speed badge: not for a missed run, yes for six first-try answers
+  const speedRun = rate => { D.open("es", "day1"); act("speed"); let k = 0; while(q('[data-ms="reveal"]') && k++ < 30){ act("reveal"); act(rate); } };
+  speedRun("miss");
+  assert.equal(p.drills["es|day1"].fast, false, "missing everything must not clear the speed drill");
+  assert.equal(p.drills["es|day1"].bestMs, 0);
+  speedRun("clean");
+  assert.equal(p.drills["es|day1"].fast, true);
+  assert.ok(p.drills["es|day1"].bestMs > 0);
+  // "My answer was right": counts as recalled, doesn't come back, earns no XP
+  D.open("es", "wants"); act("recall");
+  const xpWas = p.xp;
+  let asked = 0;
+  while(q('[data-ms="toggleType"]') && asked < 20){
+    act("toggleType"); $("pdTypeInput").value = "otra forma"; act("checkType"); act("wasRight"); asked++;
+  }
+  assert.equal(asked, 6, "overridden misses must not come back");
+  assert.match(q(".pdStat b").textContent, /^6\/6$/);
+  assert.equal(p.xp, xpWas);
   // Check Mandarin readings saved in Phrasebook
   const zhStep = D.DRILLS.find(d => d.id === "day1").steps[0];
   const entry = p.bank["zh|" + D.plain(zhStep.zh).toLowerCase()];

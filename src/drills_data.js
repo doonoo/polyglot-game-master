@@ -22,9 +22,9 @@ const DRILLS = (() => {
           "Me llamo [[Alex]].|Mi nombre es Alex.",
           "Je m'appelle [[Alex]].|Mon nom est Alex.",
           "Meu nome é [[Alex]].|Eu me chamo Alex.",
-          "我叫[[阿历克斯]]。",
+          "我叫[[阿历克斯]]。|我叫亚历克斯。|我叫Alex。",
           "Wǒ jiào Ālìkèsī.",
-          "اسمي [[أليكس]].",
+          "اسمي [[أليكس]].|اسمي أليكس.|اسمي اليكس.|اسمي Alex.",
           "Ismī Alīks."
         ),
         step("pdSlotPlace",

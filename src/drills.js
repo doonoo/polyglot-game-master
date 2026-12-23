@@ -52,6 +52,7 @@ Object.assign(I18N.en, {
   pdMatchMiss:"Not quite. Repeat the right sentence aloud.",
   pdHeard:"You said: {text}",
   pdTyped:"You typed: {text}",
+  pdWasRight:"My answer was right",
   pdHesitated:"I hesitated — repeat later",
   pdMissed:"Missed / hesitated",
   pdClean:"Said it cleanly",
@@ -125,6 +126,7 @@ Object.assign(I18N.es, {
   pdMatchMiss:"No exactamente. Repite la frase correcta en voz alta.",
   pdHeard:"Dijiste: {text}",
   pdTyped:"Escribiste: {text}",
+  pdWasRight:"Mi respuesta era correcta",
   pdHesitated:"Dudé — repetir después",
   pdMissed:"Fallé / dudé",
   pdClean:"La dije sin dudar",
@@ -173,7 +175,7 @@ profile.drills = {};
   };
 
   let code = "es", drill = null, stage = "repeat", repIdx = 0;
-  let queue = [], qPos = 0, totalReps = 0, firstClean = 0, timesMs = [];
+  let queue = [], qPos = 0, totalReps = 0, cleanMs = new Map();
   let activeSpeedMs = 0, cardStart = 0, timerIv = null, timerPaused = false, remainingMs = 0;
   let typeOpen = false, micListening = false, micRunId = 0;
 
@@ -205,22 +207,14 @@ profile.drills = {};
     if(rom && rom.trim()) out.push(rom.trim());
     return out;
   };
+  /* Exact after norm(), typed or spoken: in a pattern drill one letter is often the whole point
+     (Quiero / Quiere, He / She, 公园 / 公司), so there is no "close enough". Speech only gets
+     the characters nobody can hear apart. A real mishearing has the "My answer was right" button. */
+  const heardAs = (s, c) => c === "zh" ? s.replace(/[她它]/g, "他").replace(/[地得]/g, "的") : s;
   function matchesAnswer(input, st, c, spoken){
-    const raw = String(input || "").trim();
-    if(!raw) return false;
-    const a = norm(raw, c, false);
-    if(!a) return false;
-    const acc = acceptedReadings(st, c);
-    for(const cand of acc){
-      const b = norm(cand, c, false);
-      if(!b) continue;
-      if(a === b) return true;
-      if(spoken){
-        const mx = Math.max(a.length, b.length);
-        if(mx >= 4 && typeof lev === "function" && (1 - lev([...a], [...b]) / mx) >= 0.85) return true;
-      }
-    }
-    return false;
+    const key = x => spoken ? heardAs(norm(x, c, false), c) : norm(x, c, false);
+    const a = key(String(input || "").trim());
+    return !!a && acceptedReadings(st, c).some(cand => key(cand) === a);
   }
 
   function ensureStore(){
@@ -349,8 +343,7 @@ profile.drills = {};
     queue = stShuffle(d.steps.map((st, idx) => ({st, idx, tries:0, retry:false, xpGiven:false})));
     qPos = 0;
     totalReps = 0;
-    firstClean = 0;
-    timesMs = [];
+    cleanMs = new Map();
     typeOpen = false;
     if(stage === "repeat") showRepeat();
     else showRecall();
@@ -570,11 +563,12 @@ profile.drills = {};
     const verifiedMiss = outcome === "mic-miss" || outcome === "typed-miss";
     const isTimeout = outcome === "timeout";
     totalReps++;
-    timesMs.push(Math.max(100, elapsedMs || 0));
+    // Speed only counts sentences recalled on the first try: a quick miss is not a fast answer.
+    const markClean = () => { if(!item.retry) cleanMs.set(item.idx, Math.max(100, elapsedMs || 0)); };
 
     let returned = false;
     const wasRetry = item.retry;
-    if(verifiedOk && !wasRetry) firstClean++;
+    if(verifiedOk) markClean();
     if(verifiedOk && !item.xpGiven){
       item.xpGiven = true;
       if(typeof recordAnswer === "function") recordAnswer(true, 5, false);
@@ -598,6 +592,11 @@ profile.drills = {};
         <button type="button" class="primary" data-ms="next">${esc(t(isLast ? "pdSeeSummary" : "pdNext"))}</button>
         <button type="button" class="ghost" data-ms="hesitate">${esc(t("pdHesitated"))}</button>
       </div>`;
+    } else if(verifiedMiss){
+      actionsHtml = `<div class="pdControls">
+        <button type="button" class="primary" data-ms="next">${esc(t(returned ? "pdContinueLater" : (isLast ? "pdSeeSummary" : "pdNext")))}</button>
+        <button type="button" class="ghost" data-ms="wasRight">${esc(t("pdWasRight"))}</button>
+      </div>`;
     } else {
       const lbl = returned ? "pdContinueLater" : (isLast ? "pdSeeSummary" : "pdNext");
       actionsHtml = `<div class="pdControls"><button type="button" class="primary" data-ms="next">${esc(t(lbl))}</button></div>`;
@@ -617,9 +616,14 @@ profile.drills = {};
       ${actionsHtml}`,
       {
         next:() => advanceRecall(),
-        hesitate:() => { if(!wasRetry && firstClean > 0) firstClean--; requeueItem(item); advanceRecall(); },
+        wasRight:() => {
+          if(returned){ queue.splice(queue.indexOf(item, qPos + 1), 1); item.retry = wasRetry; item.tries--; }
+          markClean();
+          advanceRecall();
+        },
+        hesitate:() => { if(!wasRetry) cleanMs.delete(item.idx); requeueItem(item); advanceRecall(); },
         miss:() => { requeueItem(item); advanceRecall(); },
-        clean:() => { if(!item.retry) firstClean++; advanceRecall(); }
+        clean:() => { markClean(); advanceRecall(); }
       }, backGallery);
     onCleanup(clearActive);
     if(isTimeout || verifiedMiss) autoSay(st);
@@ -628,7 +632,9 @@ profile.drills = {};
   function showSummary(){
     clearActive();
     const nat = nativeCode(code), ui = uiCode();
-    const avgMs = timesMs.length ? Math.round(timesMs.reduce((a, b) => a + b, 0) / timesMs.length) : 0;
+    const times = [...cleanMs.values()], firstClean = times.length;
+    const avgMs = firstClean ? Math.round(times.reduce((a, b) => a + b, 0) / firstClean) : 0;
+    const cleared = firstClean === drill.steps.length;
 
     // Save all 6 sentences to Phrasebook
     for(const st of drill.steps){
@@ -647,11 +653,12 @@ profile.drills = {};
     ensureStore();
     const prev = progress(drill, code);
     const key = code + "|" + drill.id;
-    const bestMs = prev.bestMs > 0 ? (avgMs > 0 ? Math.min(prev.bestMs, avgMs) : prev.bestMs) : avgMs;
+    // A best time and the speed badge need every sentence right on the first try.
+    const bestMs = !cleared ? prev.bestMs : prev.bestMs > 0 ? Math.min(prev.bestMs, avgMs) : avgMs;
     profile.drills[key] = {
       done:prev.done + 1,
       bestMs,
-      fast:prev.fast || (activeSpeedMs > 0 && activeSpeedMs <= 5000),
+      fast:prev.fast || (cleared && activeSpeedMs > 0 && activeSpeedMs <= 5000),
       last:typeof lgDay === "function" ? lgDay() : dayStr(new Date())
     };
     saveProfile();

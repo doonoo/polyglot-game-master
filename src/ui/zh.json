@@ -1258,6 +1258,7 @@
     "pdMatchMiss": "还差一点。请把正确句子大声读一遍。",
     "pdHeard": "你说的是：{text}",
     "pdTyped": "你输入的是：{text}",
+    "pdWasRight": "我的答案是对的",
     "pdHesitated": "我犹豫了 — 稍后重练",
     "pdMissed": "忘了 / 犹豫了",
     "pdClean": "流畅说出来了",
