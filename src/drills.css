@@ -13,6 +13,9 @@
 .pdPrompt{font-size:1.3rem;font-weight:800;line-height:1.4;margin:12px 0 6px;overflow-wrap:anywhere}
 .pdMeta{display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:center;margin:0 0 8px}
 .pdSlotTag{display:inline-block;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:3px 10px;font-size:.82rem;font-weight:700;color:var(--ink)}
+.pdRep{margin-top:12px;font-weight:800;color:var(--ink)}
+.pdNote{display:block;text-align:center;color:var(--muted);font-size:.86rem}
+.pdControls button:disabled{opacity:.5;cursor:default}
 .pdRetryTag{display:inline-block;background:var(--gold-soft);border:1px solid var(--gold);border-radius:999px;padding:3px 10px;font-size:.82rem;font-weight:700;color:var(--ink)}
 .pdTimeTag{display:inline-block;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:3px 10px;font-size:.82rem;font-weight:700;font-variant-numeric:tabular-nums}
 .pdTimerWrap{display:flex;align-items:center;gap:8px;margin:10px 0 4px}

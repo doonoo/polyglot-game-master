@@ -62,7 +62,17 @@ function testDataIntegrity(){
   assert.equal(new Set(D.DRILLS.map(d => d.id)).size, 10);
   for(const lv of ["A1","A2","B1","B2"]) assert.ok(D.DRILLS.some(d => d.lv === lv), "missing level " + lv);
   for(const d of D.DRILLS){
-    assert.equal(d.steps.length, 6, d.id + " step count");
+    assert.equal(d.steps.length, 8, d.id + " step count");
+    // The method: change one part at a time. Outside a new base sentence, a step differs from the one before in one place.
+    const words = s => D.plain(s).toLowerCase().replace(/[^\p{L}\p{N}' ]/gu, " ").split(/\s+/).filter(Boolean);
+    assert.equal(d.steps[0].slot, "pdSlotBase");
+    for(let i = 1; i < d.steps.length; i++) if(d.steps[i].slot !== "pdSlotBase") for(const c of ["en","es","fr","pt"]){
+      const a = words(d.steps[i-1][c]), b = words(d.steps[i][c]), m = Math.min(a.length, b.length);
+      let pre = 0, post = 0;
+      while(pre < m && a[pre] === b[pre]) pre++;
+      while(post < m - pre && a[a.length-1-post] === b[b.length-1-post]) post++;
+      assert.ok(pre + post >= 1 && Math.max(a.length, b.length) - pre - post <= 6, d.id + " " + c + " changes more than one part: " + D.plain(d.steps[i][c]));
+    }
     for(const c of courses){
       assert.ok(d.title[c]?.trim(), d.id + " title " + c);
       assert.ok(d.desc[c]?.trim(), d.id + " desc " + c);
@@ -89,22 +99,23 @@ function testDataIntegrity(){
   assert.equal(D.matchesAnswer("fui a casa ayer", y, "es", false), true);
   assert.equal(D.matchesAnswer("Ayer fui a casa.", y, "es", false), true);
   assert.equal(D.matchesAnswer("I went home yesterday", y, "en", false), true);
-  assert.equal(D.matchesAnswer("Wo zuotian qu le jia", y, "zh", false), true);
+  assert.equal(D.matchesAnswer("Wo zuotian hui jia le", y, "zh", false), true);
   assert.equal(D.matchesAnswer("Dhahabtu ila al-bayt ams", y, "ar", false), true);
   assert.equal(D.matchesAnswer("completely wrong sentence", y, "es", false), false);
-  const d1 = D.DRILLS.find(d => d.id === "day1").steps[1];
+  const d1 = D.DRILLS.find(d => d.id === "day1").steps[2];
   assert.equal(D.matchesAnswer("I'm from Spain", d1, "en", false), true);
   assert.equal(D.matchesAnswer("I am from Spain", d1, "en", false), true);
   // Speech is graded on the exact words: one letter is often the point of the drill
   const at = (id, n) => D.DRILLS.find(d => d.id === id).steps[n];
-  for(const [said, st, c] of [["He went to work this morning", at("yesterday", 5), "en"], ["Él fue al trabajo esta mañana", at("yesterday", 5), "es"],
-    ["Quiere comer", at("wants", 3), "es"], ["Trabaja todos los días", at("routine", 0), "es"], ["I worked every day", at("routine", 0), "en"]])
+  for(const [said, st, c] of [["He was at the park this morning", at("yesterday", 6), "en"], ["Él estuvo en el parque esta mañana", at("yesterday", 6), "es"],
+    ["Quiere comer", at("wants", 2), "es"], ["Trabaja todos los días", at("routine", 0), "es"], ["I worked every day", at("routine", 0), "en"]])
     assert.equal(D.matchesAnswer(said, st, c, true), false, "wrong answer accepted: " + said);
-  assert.equal(D.matchesAnswer("他今天早上去了公司", at("yesterday", 5), "zh", true), true, "他 / 她 sound the same");
-  assert.equal(D.matchesAnswer("他今天早上去了公司", at("yesterday", 5), "zh", false), false);
+  assert.equal(D.matchesAnswer("他今天早上在公园", at("yesterday", 6), "zh", true), true, "他 / 她 sound the same");
+  assert.equal(D.matchesAnswer("他今天早上在公园", at("yesterday", 6), "zh", false), false);
   for(const d of D.DRILLS) for(const c of courses) for(const st of d.steps){
     assert.equal(D.matchesAnswer(D.plain(st[c]), st, c, true), true, d.id + " own answer " + c);
-    for(const o of d.steps) if(o !== st) assert.equal(D.matchesAnswer(D.plain(o[c]), st, c, true), false, d.id + " " + c + ": another step's answer accepted");
+    // (a question can use the same words as its statement: ¿Ella estuvo…? / Ella estuvo…)
+    for(const o of d.steps) if(o !== st && o.slot !== "pdSlotAsk" && st.slot !== "pdSlotAsk") assert.equal(D.matchesAnswer(D.plain(o[c]), st, c, true), false, d.id + " " + c + ": another step's answer accepted");
   }
   assert.equal(D.matchesAnswer("I went hme yesterday", y, "en", false), false);
   w.close();
@@ -133,12 +144,14 @@ function testGalleryAndRepeatRecall(){
   q('[data-id="yesterday"]').click();
   assert.ok(q(".pdSlot"), "overview should highlight slot");
   act("full");
-  // Stage 1: Repeat (6 steps)
+  // Stage 1: every sentence 3 times aloud, no mic needed
   const frDrill = D.DRILLS.find(x => x.id === "yesterday");
-  for(let i = 0; i < 6; i++){
+  for(let i = 0; i < 8; i++) for(let rep = 0; rep < 3; rep++){
+    assert.ok(!q(".pdMic"), "no mic button when speech isn't supported");
+    assert.match(q(".pdRep").textContent, new RegExp(String(rep + 1)));
     assert.ok(q(".pdSlot"), "repeat step should show highlighted slot mark");
     assert.equal(q(".msText").textContent, D.plain(frDrill.steps[i].fr));
-    if(i === 0){
+    if(i === 0 && rep === 0){
       act("audio");
       assert.ok(spoken.some(u => u.lang === "fr" && u.text === D.plain(frDrill.steps[0].fr)));
     }
@@ -167,6 +180,8 @@ function testGalleryAndRepeatRecall(){
     if(!missedOnce){
       missedOnce = true;
       act("miss");
+      assert.ok(q(".msMiss") && q(".pdSlot"), "a miss asks for the right sentence aloud");
+      act("next");
     } else if(q(".pdRetryTag") || sawRetry){
       act("clean");
     } else {
@@ -178,7 +193,7 @@ function testGalleryAndRepeatRecall(){
   assert.ok(q(".pdStats"), "summary screen should render after queue drains");
   assert.equal(p.drills["fr|yesterday"].done, 1);
   assert.equal(p.drills["fr|yesterday"].bestMs, 0, "a run with a miss sets no best time");
-  // All 6 sentences saved in Phrasebook
+  // All 8 sentences saved in Phrasebook
   for(const st of frDrill.steps){
     const key = "fr|" + D.plain(st.fr).toLowerCase();
     assert.ok(p.bank[key], "missing phrasebook entry " + key);
@@ -208,7 +223,7 @@ function testTypedVerificationAndCaps(){
   // Force miss twice on every card? Just miss card 0 twice to verify retry cap terminates cleanly
   const byPrompt = new Map(D.DRILLS.find(d => d.id === "yesterday").steps.map(s => [D.plain(s.en), s]));
   let guard = 0, xpBefore = p.xp, sawTypedOk = false, sawTypedMiss = false, sawHesitate = false;
-  while(q('[data-ms="toggleType"]') && guard < 25){
+  while(q('[data-ms="toggleType"]') && guard < 35){
     const prompt = q(".pdPrompt").textContent.trim();
     const step = byPrompt.get(prompt);
     assert.ok(step, "unknown prompt " + prompt);
@@ -242,24 +257,40 @@ function testTypedVerificationAndCaps(){
   assert.ok(p.drills["es|yesterday"].done === 1);
   // Also test max 2-try cap with self-check misses on every turn
   D.open("zh", "day1");
+  assert.ok(q('[data-ms="speed"]').disabled, "speed is for sentences already learned");
   act("recall");
   let misses = 0;
-  while(q('[data-ms="reveal"]') && misses < 30){
+  while(q('[data-ms="reveal"]') && misses < 40){
     act("reveal");
-    act("miss");
-    misses++;
+    if(misses++ < 20){ act("miss"); act("next"); } else act("clean");
   }
-  assert.equal(misses, 12, "6 cards x max 2 tries = 12 reps");
-  assert.ok(q(".pdStats"), "summary must appear after retry cap");
-  assert.equal(p.drills["zh|day1"].bestMs, 0, "missing everything is not a best time");
-  // Speed badge: not for a missed run, yes for six first-try answers
-  const speedRun = rate => { D.open("es", "day1"); act("speed"); let k = 0; while(q('[data-ms="reveal"]') && k++ < 30){ act("reveal"); act(rate); } };
-  speedRun("miss");
-  assert.equal(p.drills["es|day1"].fast, false, "missing everything must not clear the speed drill");
+  assert.equal(misses, 28, "misses keep coming back until each of the 8 is right");
+  assert.ok(q(".pdStats"), "summary once everything has been recalled");
+  D.open("zh", "day1");
+  assert.ok(!q('[data-ms="speed"]').disabled, "a finished drill unlocks speed");
+  assert.equal(p.drills["zh|day1"].bestMs, 0, "a run with misses is not a best time");
+  // Speed badge: not for a run with a miss, yes for eight first-try answers
+  p.drills["es|day1"] = {done:1, bestMs:0, fast:false, last:""};
+  const speedRun = miss => {
+    D.open("es", "day1"); act("speed");
+    assert.ok($("pdTimerBar"));
+    let k = 0;
+    while(q('[data-ms="reveal"]') && k++ < 30){ act("reveal"); if(miss && k === 1){ act("miss"); act("next"); } else act("clean"); }
+  };
+  speedRun(true);
+  assert.equal(p.drills["es|day1"].fast, false, "a miss must not clear the speed drill");
   assert.equal(p.drills["es|day1"].bestMs, 0);
-  speedRun("clean");
+  speedRun(false);
   assert.equal(p.drills["es|day1"].fast, true);
   assert.ok(p.drills["es|day1"].bestMs > 0);
+  // With a speed chosen: recall runs without a clock, then the speed round follows
+  D.open("es", "plans"); q('[data-spd="fast"]').click(); act("recall");
+  assert.ok(!$("pdTimerBar"), "recall itself has no clock");
+  for(let k = 0; k < 8; k++){ act("reveal"); act("clean"); }
+  assert.ok($("pdTimerBar"), "speed round starts once all 8 are recalled");
+  for(let k = 0; k < 8; k++){ act("reveal"); act("clean"); }
+  assert.ok(q(".pdStats"));
+  D.open("es", "plans"); q('[data-spd="off"]').click();
   // "My answer was right": counts as recalled, doesn't come back, earns no XP
   D.open("es", "wants"); act("recall");
   const xpWas = p.xp;
@@ -267,8 +298,8 @@ function testTypedVerificationAndCaps(){
   while(q('[data-ms="toggleType"]') && asked < 20){
     act("toggleType"); $("pdTypeInput").value = "otra forma"; act("checkType"); act("wasRight"); asked++;
   }
-  assert.equal(asked, 6, "overridden misses must not come back");
-  assert.match(q(".pdStat b").textContent, /^6\/6$/);
+  assert.equal(asked, 8, "overridden misses must not come back");
+  assert.match(q(".pdStat b").textContent, /^8\/8$/);
   assert.equal(p.xp, xpWas);
   // Check Mandarin readings saved in Phrasebook
   const zhStep = D.DRILLS.find(d => d.id === "day1").steps[0];
@@ -283,7 +314,7 @@ async function testVoiceMockAndLocales(){
     {results:["wrong phrase"]},
     {results:["Je suis rentré à la maison hier"]}
   ]};
-  const {w, q, act, D} = boot({mockVoice});
+  const {w, q, act, D, p} = boot({mockVoice});
   const byPrompt = new Map(D.DRILLS.find(d => d.id === "yesterday").steps.map(s => [D.plain(s.en), s]));
   const expectedLocales = {es:"es-MX", en:"en-US", fr:"fr-FR", pt:"pt-BR", zh:"zh-CN", ar:"ar-SA"};
   // Check VOICE.locale for all 6 courses via SpeechRecognition call
@@ -314,11 +345,28 @@ async function testVoiceMockAndLocales(){
   act("next");
   assert.ok(q('[data-ms="reveal"]'), "should move to next recall card");
   act("close");
+  // Speed round: right but far over the clock counts as slow and comes back
+  p.drills["fr|yesterday"] = {done:1, bestMs:0, fast:false, last:""};
+  D.open("fr", "yesterday");
+  act("speed");
+  const slowPrompt = q(".pdPrompt").textContent.trim(), realNow = w.Date.now;
+  mockVoice.queue = [{results:[D.plain(byPrompt.get(slowPrompt).fr)]}];
+  act("speak");
+  w.Date.now = () => realNow.call(w.Date) + 20000;
+  await new Promise(r => setTimeout(r, 30));
+  w.Date.now = realNow;
+  assert.ok(q(".msFeedback") && !q(".msMiss") && !q('[data-ms="hesitate"]'), "slow is not wrong, but it returns");
+  act("next");
+  const seen = [];
+  while(q('[data-ms="reveal"]') && seen.length < 20){ seen.push(q(".pdPrompt").textContent.trim()); act("reveal"); act("clean"); }
+  assert.ok(seen.includes(slowPrompt), "slow sentence came back");
+  assert.equal(p.drills["fr|yesterday"].fast, false);
   w.close();
 }
 
 async function testSpeedTimerAndCleanup(){
-  const {w, $, q, act, D} = boot();
+  const {w, $, q, act, D, p} = boot();
+  p.drills["es|day1"] = {done:1, bestMs:0, fast:false, last:""};
   D.open("es", "day1");
   // Set Brutal 3.5s speed pressure
   q('[data-spd="brutal"]').click();
@@ -377,6 +425,6 @@ async function testDeepLinkAndAllUiLanguages(){
   await testSpeedTimerAndCleanup();
   await testDeepLinkAndAllUiLanguages();
   assert.deepEqual(errors, [], "runtime errors: " + errors.join("; "));
-  console.log("test49: Pattern Drills OK (data, repeat/recall, retry cap, type/mic grading, speed timer, phrasebook, backup, deep link, 6 UI locales)");
+  console.log("test49: Pattern Drills OK (data, repeat/recall, one change per step, misses return until right, speed last, type/mic grading, speed timer, phrasebook, backup, deep link, 6 UI locales)");
   process.exit(0);
 })();
