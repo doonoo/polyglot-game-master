@@ -113,6 +113,16 @@ const pick = m => d.querySelector(`#modes [data-mode="${m}"]`).click();
     if(!Y.syStages(code, "A1").find(s => s.kind === "u").done) fail(target, "review not recorded");
     if(errs.length) fail(target, "errors", errs.splice(0).join(" // "));
   }
+  // Callback rounds are a 30% roll from round 4 on, so replay stage 2 until one comes (20 whole stages without one: about 1 in 10^12)
+  P.setup.target = "Spanish"; P.setup.native = "English"; $("targetSel").value = "Spanish"; P.profile.sty = {};
+  P.profile.path = {"es|A1":[Y.syStages("es", "A1")[0].t]};
+  backs = 0;
+  for(let i = 0; i < 20 && !backs; i++){
+    P.profile.path = {"es|A1":P.profile.path["es|A1"].slice(0, 1)};
+    pick(16); P.setup.level = "A1"; Y.setPick(Y.syStages("es", "A1")[1].key); $("startBtn").click();
+    if(P.S.sty.n !== 2){ fail("callback stage did not start", P.S.sty.n); break; }
+    play("callbacks", () => true);
+  }
   // multiple choice works too
   P.setup.target = "Spanish"; P.setup.native = "English"; $("targetSel").value = "Spanish"; P.profile.path = {}; P.profile.sty = {};
   try{ w.localStorage.setItem("pgm-mc", "1"); }catch(e){}
