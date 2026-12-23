@@ -180,7 +180,7 @@ Read this first in any new chat about this project. It is the short version of e
 ## Release checklist (each version)
 1. Bump `versionCode` and `versionName` in `android/app/build.gradle`.
 2. Write `fastlane/metadata/android/en-US/changelogs/<versionCode>.txt` and the `es-ES` copy, each under 500 characters.
-3. Update `README.md` if features changed. Its screenshots (`docs/screenshots/`), the trailer (`docs/trailer.mp4`, poster `docs/trailer-poster.jpg`) and the store images in `fastlane/` were last made on 3.7.1; retake them when a visible feature changes. The repo's About text can't be set with `gh api` (the proxy refuses settings writes). Claude can change it through Emmanuel's Chrome (done on 2026-12-22 with his OK), but must ask him first each time.
+3. Update `README.md` if features changed. Its screenshots (`docs/screenshots/`), the trailer (`docs/trailer.mp4`, poster `docs/trailer-poster.jpg`) and the store images in `fastlane/` were last made on 3.7.1 (the second phone in `phones-start.png` on 3.7.3); retake them when a visible feature changes. The repo's About text can't be set with `gh api` (the proxy refuses settings writes). Claude can change it through Emmanuel's Chrome (done on 2026-12-22 with his OK), but must ask him first each time.
 4. Run `python3 tools/build.py`, then `npm test` (the full run, not test:quick), which must be all green.
 5. Commit with the attribution lines and push to main.
 6. Create the GitHub release `vX.Y.Z` in Chrome at `https://github.com/doonoo/polyglot-game-master/releases/new?tag=vX.Y.Z&target=main&title=vX.Y.Z`. Pushing tags is blocked by the proxy and the REST API refuses to create releases from these sessions, so the release page creates the tag.
