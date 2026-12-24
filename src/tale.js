@@ -173,15 +173,16 @@ function tlStage(st){
     // the closing brings back what the opening lost: the voice, and then the colour
     TLP.people = cast.map((a, i) => ({...a, x:at[i][0], k:at[i][1], in:!a.late || (st.close && !beat.onc), mute:a.mute && !st.close, back:a.mute && st.close && before === st.b + "o"}));
     if(st.close && !beat.onc) tlCast(beat.on).forEach((a, i) => { if(a.mute && TLP.people[i]) TLP.people[i].back = before === st.b + "o" ? 1 : 0; });
-    svg.innerHTML = TLP.people.map((a, i) => `<g class="tl-act${a.mute || a.back ? " mute" : ""}${a.in ? "" : " out"}${a.id === "silence" ? " sil" : ""}" data-who="${a.id}" style="--i:${i}" transform="translate(${a.x} 418) scale(${a.x > 210 && cast.length > 1 ? -a.k : a.k} ${a.k})"><g class="in"></g></g>`).join("");
+    svg.innerHTML = TLP.people.map((a, i) => `<g class="tl-act${a.mute || a.back ? " mute" : ""}${a.in ? "" : " out"}${a.id === "silence" ? " sil" : ""}${a.x > 210 && cast.length > 1 ? " flip" : ""}" data-who="${a.id}" style="--i:${i}" transform="translate(${a.x} 418) scale(${a.x > 210 && cast.length > 1 ? -a.k : a.k} ${a.k})"><g class="in"></g></g>`).join("");
   }
   // moods: the one who speaks shows the line's mood, the others listen. The Silence has only its looks to
-  // talk with, so its last one stays until the next, or until the scene changes cast.
-  const look = () => { for(let j = TLP.i; j >= 0; j--){ const x = TLP.steps[j]; if(x.b !== st.b || (beat.onc && x.close !== st.close)) break; if(x.l && x.l[0] === "silence" && x.l[1]) return x.l[1]; } return ""; };
+  // talk with, so its last one stays until the next, or until the scene changes cast. A sleeper who woke up stays awake.
+  const look = id => { for(let j = TLP.i; j >= 0; j--){ const x = TLP.steps[j]; if(x.b !== st.b || (beat.onc && x.close !== st.close)) break; if(x.l && x.l[0] === id && x.l[1]) return x.l[1]; } return ""; };
+  const listens = a => { const m = look(a.id); return a.id === "silence" && m ? m : a.mood === "sleep" && m && m !== "sleep" ? "happy" : a.mood || "happy"; };
   TLP.people.forEach((a, i) => {
     const g = svg.children[i], me = st.l && st.l[0] === a.id;
     if(me && !a.in){ a.in = true; g.classList.remove("out"); g.classList.add("enter"); }
-    const mood = a.mute ? "mute" : me ? st.l[1] || "happy" : (a.id === "silence" && look()) || a.mood || "happy";
+    const mood = a.mute ? "mute" : me ? st.l[1] || "happy" : listens(a);
     if(a.show !== mood){ a.show = mood; g.firstElementChild.innerHTML = TA.actor(a.id, mood); }
     g.classList.toggle("talk", !!me);
     if(a.back){ a.back = 0; setTimeout(() => g.classList.remove("mute"), animOn ? 60 : 0); }

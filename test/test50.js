@@ -20,6 +20,7 @@ function script(){
   if(LV.join() !== Object.keys(T.TALE).join()) fail("levels", Object.keys(T.TALE).join());
   for(const lv of LV) if((T.TALE_SEASON[lv] || []).filter(Boolean).length !== 6) fail(lv, "season needs a name in six languages");
   for(const id in T.TALE_WHO){ if(T.TALE_WHO[id].filter(Boolean).length !== 6) fail(id, "needs a name in six languages"); if(!T.TA.H[id]) fail(id, "has no picture"); }
+  const faces = new Set();
   for(const lv of LV){
     if(T.TALE[lv].length !== 5) fail(lv, "five chapters expected");
     T.TALE[lv].forEach((ch, c) => {
@@ -30,7 +31,7 @@ function script(){
       if(ch.beats.length !== 7) fail(at, "seven beats expected", ch.beats.length);
       const words = {};
       ch.beats.forEach((b, i) => {
-        const cast = s => T.tlCast(s).map(a => { if(!T.TALE_WHO[a.id] || !MOODS.includes(a.mood)) fail(at, i + 1, "cast", s); return a.id; });
+        const cast = s => T.tlCast(s).map(a => { if(!T.TALE_WHO[a.id] || !MOODS.includes(a.mood)) fail(at, i + 1, "cast", s); faces.add(a.id + "|" + a.mood); return a.id; });
         const on = cast(b.on), onc = b.onc ? cast(b.onc) : on;
         for(const x of [on, onc]) if(!x.length || x.length > 4 || new Set(x).size !== x.length) fail(at, i + 1, "one to four different characters", x.join());
         if(!b.o.length || !b.c.length) fail(at, i + 1, "needs an opening and a closing");
@@ -40,6 +41,7 @@ function script(){
           const wh = `${at} beat ${i + 1} line ${n + 1}`, close = n >= b.o.length, who = l[0];
           if(who && who !== "you" && !(close ? onc : on).includes(who)) fail(wh, who, "speaks but is not there");
           if(!MOODS.includes(l[1])) fail(wh, "mood", l[1]);
+          if(who && who !== "you") faces.add(who + "|" + l[1]);
           if(l.length === 2){ if(!who || who === "you") fail(wh, "only a character can say nothing"); return; }
           if(l.length !== 10 || l.some((x, k) => k > 1 && !String(x).trim())) return fail(wh, "needs all ten columns", l.length);
           const br = l.slice(2).map(x => count(x, /\[/g));
@@ -61,6 +63,11 @@ function script(){
       for(const k in words) if(words[k].length !== 7 || new Set(words[k]).size !== 7) fail(at, k, "seven different words expected", words[k].join());
     });
   }
+  // a mood the script asks for shows on the face: no two moods of a character look the same
+  const drawn = {};
+  for(const x of faces){ const [id, m] = x.split("|"), k = id + T.TA.actor(id, m); if(m && m !== "happy") (drawn[k] = drawn[k] || []).push(x); }
+  for(const id in T.TALE_WHO) drawn[id + T.TA.actor(id, "happy")] = (drawn[id + T.TA.actor(id, "happy")] || []).concat(id + "|happy");
+  for(const k in drawn) if(drawn[k].length > 1) fail("moods that look the same", drawn[k].join(" = "));
   // every split of a chapter: each stage has its share, scenes never overlap, the last one comes after the rounds
   for(let m = 2; m <= 9; m++){
     let next = 0;

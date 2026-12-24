@@ -611,6 +611,10 @@ html[dir=rtl] .pdCard .msText.pdSumLine{text-align:start}
 #tale.fresh .tl-act .in,.tl-act.enter .in{animation:tlIn .5s cubic-bezier(.2,.9,.3,1.2) backwards;animation-delay:calc(var(--i,0)*70ms)}
 .tl-act.talk .in{animation:tlHop .42s cubic-bezier(.3,.7,.4,1)}
 .tl-act.sil .in{animation:tlFloat 3.6s ease-in-out infinite}
+.tl-act.flip .tl-z{transform:scaleX(-1);transform-box:fill-box;transform-origin:50% 50%}
+.tl-z g{animation:tlZ 2.7s ease-in-out infinite}
+.tl-z g:nth-child(2){animation-delay:.35s}.tl-z g:nth-child(3){animation-delay:.7s}
+@keyframes tlZ{0%{opacity:0;transform:translateY(7px)}30%,75%{opacity:1;transform:none}100%{opacity:0;transform:translateY(-5px)}}
 @keyframes tlIn{from{opacity:0;transform:translateY(26px)}to{opacity:1;transform:none}}
 @keyframes tlHop{0%,100%{transform:none}35%{transform:translateY(-9px) scale(1.015,.99)}70%{transform:scale(1.01,.985)}}
 @keyframes tlFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}
@@ -23937,7 +23941,7 @@ if(window.__PGM_TEST) window.__pickMode = m => { if(MORE_MODES.includes(m)) more
 
 /* ===================== Leo the lion: mascot and logo =====================
    lionSVG(mood) returns an inline SVG of Leo's head (viewBox 0 0 200 200).
-   Moods: happy (default), cheer, sad, think, wow, wink.
+   Moods: happy (default), cheer, sad, think, wow, wink, and for Story Mode angry and sleep.
    tools/icons.js renders the same function into the app, PWA and Android icons,
    so the logo and the in-game mascot always match. Keep this file free of app globals. */
 function lionSVG(mood, o){
@@ -23953,6 +23957,7 @@ function lionSVG(mood, o){
     const lx = x + (side < 0 ? 1.5 : -1.5);   // pupils lean in a little: friendly, focused
     if(mood === "cheer" || (mood === "wink" && side > 0))
       return `<path d="M${x - 11} 102 Q${x} 88 ${x + 11} 102" fill="none" stroke="${C.ink}" stroke-width="5" stroke-linecap="round"/>`;
+    if(mood === "sleep") return `<path d="M${x - 11} 97 Q${x} 110 ${x + 11} 97" fill="none" stroke="${C.ink}" stroke-width="5" stroke-linecap="round"/>`;
     const py = mood === "sad" ? 104 : mood === "think" ? 96 : 101, px = mood === "think" ? lx + 2.5 * (side < 0 ? 1 : 1) : lx;
     const ry = mood === "wow" ? 14.5 : 13;
     return `<ellipse cx="${x}" cy="99" rx="13" ry="${ry + 1.5}" fill="${C.white}"/>
@@ -23963,14 +23968,16 @@ function lionSVG(mood, o){
     let d;
     if(mood === "sad") d = side < 0 ? `M${x - 10} 82 Q${x - 2} 81 ${x + 8} 76` : `M${x - 8} 76 Q${x + 2} 81 ${x + 10} 82`;
     else if(mood === "think") d = side < 0 ? `M${x - 10} 81 Q${x} 79 ${x + 9} 81` : `M${x - 9} 76 Q${x} 70 ${x + 10} 75`;
+    else if(mood === "angry") d = side < 0 ? `M${x - 11} 74 L${x + 10} 84` : `M${x - 10} 84 L${x + 11} 74`;
+    else if(mood === "sleep") d = `M${x - 9} 85 Q${x} 81 ${x + 9} 85`;
     else if(mood === "wow" || mood === "cheer") d = `M${x - 9} 77 Q${x} 70 ${x + 9} 77`;
     else d = `M${x - 9} 80 Q${x} 75 ${x + 9} 80`;
     return `<path d="${d}" fill="none" stroke="${C.maneD}" stroke-width="4.5" stroke-linecap="round"/>`;
   };
   let mouth;
   if(mood === "cheer") mouth = `<path d="M84 137 Q100 135 116 137 Q114 158 100 159 Q86 158 84 137Z" fill="${C.mouth}"/><path d="M90 151 Q100 144 110 151 Q106 158 100 158.5 Q94 158 90 151Z" fill="${C.tongue}"/>`;
-  else if(mood === "sad") mouth = `<path d="M89 146 Q100 137 111 146" fill="none" stroke="${C.ink}" stroke-width="3.6" stroke-linecap="round"/>`;
-  else if(mood === "wow") mouth = `<ellipse cx="100" cy="146" rx="6.5" ry="8" fill="${C.mouth}"/>`;
+  else if(mood === "sad" || mood === "angry") mouth = `<path d="M89 146 Q100 137 111 146" fill="none" stroke="${C.ink}" stroke-width="3.6" stroke-linecap="round"/>`;
+  else if(mood === "wow" || mood === "sleep") mouth = `<ellipse cx="100" cy="146" rx="6.5" ry="8" fill="${C.mouth}"/>`;
   else if(mood === "think") mouth = `<path d="M92 143 Q100 141 109 139" fill="none" stroke="${C.ink}" stroke-width="3.6" stroke-linecap="round"/>`;
   else mouth = `<path d="M87 138 Q93 147 100 139 Q107 147 113 138" fill="none" stroke="${C.ink}" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M95 143.5 Q100 152 105 143.5 Q100 141 95 143.5Z" fill="${C.tongue}"/>`;
   const tear = mood === "sad" ? `<path d="M128 108 Q133 117 128 121 Q123 117 128 108Z" fill="#7CC8FF"/>` : "";
@@ -25987,16 +25994,18 @@ const TA = (() => {
   }
   const arms = (m, x, y, k, w, col, hand) => { const ps = POSE[m] || ["down", "down"]; return arm(-1, ps[0], x, y, k, w, col, hand) + arm(1, ps[1], x, y, k, w, col, hand); };
   const shadow = w => e(0, 1, w, w * .13, INK, ' opacity=".16"');
+  /* the Zs over a sleeper; .tl-z keeps them readable when the character faces left (tale.css) */
+  const zzz = (x, y) => `<g class="tl-z">${[[0, 0, 10], [13, -15, 13], [30, -34, 17]].map(([a, b, s]) => { const d = `M${x + a} ${y + b - s} h${s} l${-s} ${s} h${s}`; return `<g>${l(d, INK, 8, ' opacity=".4"')}${l(d, "#fff", 4)}</g>`; }).join("")}</g>`;
   const tear = (x, y) => p(`M${x} ${y} q5 9 0 13 q-5 -4 0 -13Z`, "#7CC8FF");
 
   /* ---------- the main cast ---------- */
   function leo(m){
-    const head = lionSVG(m === "mute" || m === "sleep" ? "happy" : m === "angry" ? "think" : m, {crown:false}).replace(/^<svg[^>]*>/, '<svg x="-66" y="-196" width="132" height="132" viewBox="0 0 200 200">');
+    const head = lionSVG(m === "mute" ? "happy" : m, {crown:false}).replace(/^<svg[^>]*>/, '<svg x="-66" y="-196" width="132" height="132" viewBox="0 0 200 200">');
     return shadow(48) + l("M26 -22 C58 -16 62 -48 50 -62", "#F5B935", 9) + e(49, -66, 11, 13, "#DC7A12", ' transform="rotate(-18 49 -66)"') +
       e(-17, -6, 17, 9, "#F5B935") + e(17, -6, 17, 9, "#F5B935") +
       p("M-31 -12 C-37 -48 -28 -84 0 -84 C28 -84 37 -48 31 -12 C28 -3 -28 -3 -31 -12Z", "#FFD45C") + e(0, -32, 19, 24, "#FFF4D6") +
       arms(m, 27, -56, 1, 14, "#FFD45C", "#F5B935") + head +
-      p("M-27 -74 Q0 -58 27 -74 Q20 -60 7 -59 L0 -42 L-7 -59 Q-20 -60 -27 -74Z", "#5B3FD9") + p("M-7 -59 L0 -42 L7 -59 Q0 -62 -7 -59Z", "#4326B8");
+      p("M-27 -74 Q0 -58 27 -74 Q20 -60 7 -59 L0 -42 L-7 -59 Q-20 -60 -27 -74Z", "#5B3FD9") + p("M-7 -59 L0 -42 L7 -59 Q0 -62 -7 -59Z", "#4326B8") + (m === "sleep" ? zzz(50, -174) : "");
   }
   /* rabbits: Nia, and her grandmother Rosa */
   function rabbit(m, o){
@@ -30711,15 +30720,16 @@ function tlStage(st){
     // the closing brings back what the opening lost: the voice, and then the colour
     TLP.people = cast.map((a, i) => ({...a, x:at[i][0], k:at[i][1], in:!a.late || (st.close && !beat.onc), mute:a.mute && !st.close, back:a.mute && st.close && before === st.b + "o"}));
     if(st.close && !beat.onc) tlCast(beat.on).forEach((a, i) => { if(a.mute && TLP.people[i]) TLP.people[i].back = before === st.b + "o" ? 1 : 0; });
-    svg.innerHTML = TLP.people.map((a, i) => `<g class="tl-act${a.mute || a.back ? " mute" : ""}${a.in ? "" : " out"}${a.id === "silence" ? " sil" : ""}" data-who="${a.id}" style="--i:${i}" transform="translate(${a.x} 418) scale(${a.x > 210 && cast.length > 1 ? -a.k : a.k} ${a.k})"><g class="in"></g></g>`).join("");
+    svg.innerHTML = TLP.people.map((a, i) => `<g class="tl-act${a.mute || a.back ? " mute" : ""}${a.in ? "" : " out"}${a.id === "silence" ? " sil" : ""}${a.x > 210 && cast.length > 1 ? " flip" : ""}" data-who="${a.id}" style="--i:${i}" transform="translate(${a.x} 418) scale(${a.x > 210 && cast.length > 1 ? -a.k : a.k} ${a.k})"><g class="in"></g></g>`).join("");
   }
   // moods: the one who speaks shows the line's mood, the others listen. The Silence has only its looks to
-  // talk with, so its last one stays until the next, or until the scene changes cast.
-  const look = () => { for(let j = TLP.i; j >= 0; j--){ const x = TLP.steps[j]; if(x.b !== st.b || (beat.onc && x.close !== st.close)) break; if(x.l && x.l[0] === "silence" && x.l[1]) return x.l[1]; } return ""; };
+  // talk with, so its last one stays until the next, or until the scene changes cast. A sleeper who woke up stays awake.
+  const look = id => { for(let j = TLP.i; j >= 0; j--){ const x = TLP.steps[j]; if(x.b !== st.b || (beat.onc && x.close !== st.close)) break; if(x.l && x.l[0] === id && x.l[1]) return x.l[1]; } return ""; };
+  const listens = a => { const m = look(a.id); return a.id === "silence" && m ? m : a.mood === "sleep" && m && m !== "sleep" ? "happy" : a.mood || "happy"; };
   TLP.people.forEach((a, i) => {
     const g = svg.children[i], me = st.l && st.l[0] === a.id;
     if(me && !a.in){ a.in = true; g.classList.remove("out"); g.classList.add("enter"); }
-    const mood = a.mute ? "mute" : me ? st.l[1] || "happy" : (a.id === "silence" && look()) || a.mood || "happy";
+    const mood = a.mute ? "mute" : me ? st.l[1] || "happy" : listens(a);
     if(a.show !== mood){ a.show = mood; g.firstElementChild.innerHTML = TA.actor(a.id, mood); }
     g.classList.toggle("talk", !!me);
     if(a.back){ a.back = 0; setTimeout(() => g.classList.remove("mute"), animOn ? 60 : 0); }

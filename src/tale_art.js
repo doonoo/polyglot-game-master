@@ -62,16 +62,18 @@ const TA = (() => {
   }
   const arms = (m, x, y, k, w, col, hand) => { const ps = POSE[m] || ["down", "down"]; return arm(-1, ps[0], x, y, k, w, col, hand) + arm(1, ps[1], x, y, k, w, col, hand); };
   const shadow = w => e(0, 1, w, w * .13, INK, ' opacity=".16"');
+  /* the Zs over a sleeper; .tl-z keeps them readable when the character faces left (tale.css) */
+  const zzz = (x, y) => `<g class="tl-z">${[[0, 0, 10], [13, -15, 13], [30, -34, 17]].map(([a, b, s]) => { const d = `M${x + a} ${y + b - s} h${s} l${-s} ${s} h${s}`; return `<g>${l(d, INK, 8, ' opacity=".4"')}${l(d, "#fff", 4)}</g>`; }).join("")}</g>`;
   const tear = (x, y) => p(`M${x} ${y} q5 9 0 13 q-5 -4 0 -13Z`, "#7CC8FF");
 
   /* ---------- the main cast ---------- */
   function leo(m){
-    const head = lionSVG(m === "mute" || m === "sleep" ? "happy" : m === "angry" ? "think" : m, {crown:false}).replace(/^<svg[^>]*>/, '<svg x="-66" y="-196" width="132" height="132" viewBox="0 0 200 200">');
+    const head = lionSVG(m === "mute" ? "happy" : m, {crown:false}).replace(/^<svg[^>]*>/, '<svg x="-66" y="-196" width="132" height="132" viewBox="0 0 200 200">');
     return shadow(48) + l("M26 -22 C58 -16 62 -48 50 -62", "#F5B935", 9) + e(49, -66, 11, 13, "#DC7A12", ' transform="rotate(-18 49 -66)"') +
       e(-17, -6, 17, 9, "#F5B935") + e(17, -6, 17, 9, "#F5B935") +
       p("M-31 -12 C-37 -48 -28 -84 0 -84 C28 -84 37 -48 31 -12 C28 -3 -28 -3 -31 -12Z", "#FFD45C") + e(0, -32, 19, 24, "#FFF4D6") +
       arms(m, 27, -56, 1, 14, "#FFD45C", "#F5B935") + head +
-      p("M-27 -74 Q0 -58 27 -74 Q20 -60 7 -59 L0 -42 L-7 -59 Q-20 -60 -27 -74Z", "#5B3FD9") + p("M-7 -59 L0 -42 L7 -59 Q0 -62 -7 -59Z", "#4326B8");
+      p("M-27 -74 Q0 -58 27 -74 Q20 -60 7 -59 L0 -42 L-7 -59 Q-20 -60 -27 -74Z", "#5B3FD9") + p("M-7 -59 L0 -42 L7 -59 Q0 -62 -7 -59Z", "#4326B8") + (m === "sleep" ? zzz(50, -174) : "");
   }
   /* rabbits: Nia, and her grandmother Rosa */
   function rabbit(m, o){

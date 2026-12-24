@@ -28,6 +28,10 @@
 #tale.fresh .tl-act .in,.tl-act.enter .in{animation:tlIn .5s cubic-bezier(.2,.9,.3,1.2) backwards;animation-delay:calc(var(--i,0)*70ms)}
 .tl-act.talk .in{animation:tlHop .42s cubic-bezier(.3,.7,.4,1)}
 .tl-act.sil .in{animation:tlFloat 3.6s ease-in-out infinite}
+.tl-act.flip .tl-z{transform:scaleX(-1);transform-box:fill-box;transform-origin:50% 50%}
+.tl-z g{animation:tlZ 2.7s ease-in-out infinite}
+.tl-z g:nth-child(2){animation-delay:.35s}.tl-z g:nth-child(3){animation-delay:.7s}
+@keyframes tlZ{0%{opacity:0;transform:translateY(7px)}30%,75%{opacity:1;transform:none}100%{opacity:0;transform:translateY(-5px)}}
 @keyframes tlIn{from{opacity:0;transform:translateY(26px)}to{opacity:1;transform:none}}
 @keyframes tlHop{0%,100%{transform:none}35%{transform:translateY(-9px) scale(1.015,.99)}70%{transform:scale(1.01,.985)}}
 @keyframes tlFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}
