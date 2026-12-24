@@ -565,8 +565,8 @@ function genSentence(st, plan, c, review, res){
     if(it[2] && (!surv || (plan.mcg && plan.game === "Cloze Combat")) && blank(T, it[2])) combos.push({g:"Cloze Combat", it});
     if(it[3] && !(surv && it[3][0] === "~")) combos.push({g:"Error Hunter", it});
   }
-  // Story Mode plans every round of a stage ahead and asks for one sentence of the lesson (story.js)
-  if(plan.only != null){ const own = combos.filter(x => x.it === c.it[plan.only]); if(own.length) combos = own; }
+  // Story Mode plans every round of a stage ahead and asks for one sentence of the lesson (story.js), however recent it is
+  if(plan.only != null){ const own = combos.filter(x => x.it === c.it[plan.only]); if(own.length){ combos = own; recent.clear(); } }
   if(st.mode === 8){
     combos = combos.filter(x => x.g === "Classic Mine" || x.g === "Error Hunter" || x.g === "Cloze Combat");
     for(const it of c.it) if(it[2] && duelOpts(c, it) && blank(canon(it[1]), it[2])) combos.push({g:"Word Duel", it});

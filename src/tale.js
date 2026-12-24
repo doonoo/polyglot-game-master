@@ -378,7 +378,7 @@ window.addEventListener("resize", () => { try{ tlFit(); if(!tlEl.hidden) tlTail(
 function tlOver(again){
   const old = $("tlOver");
   if(old){ if(old.contains($("restartBtn"))) $("overRestart").append($("restartBtn")); if($("syNextBtn") && old.contains($("syNextBtn"))) $("overRestart").prepend($("syNextBtn")); old.remove(); }
-  const live = tlLive(S) && S.status !== "playing", ov = $("over");
+  const live = tlLive(S) && S.status !== "playing" && tlChapter(S.sty.lv, S.sty.ch), ov = $("over");
   ov.classList.toggle("tl", !!live);
   if(!live) return;
   const s = S.sty, code = LANG_CODE[S.target], nat = LANG_CODE[S.native], ch = tlChapter(s.lv, s.ch), won = S.status === "conquered", fin = s.kind === "c";
@@ -538,4 +538,4 @@ function tlPaint(){
   document.querySelectorAll(".tlChk").forEach(x => { x.checked = tlOn; });
 }
 tlPaint();
-if(window.__PGM_TEST) window.__tale = {TALE, TALE_WHO, TALE_SEASON, TL_MUSIC, get P(){ return TLP; }, tlCut, tlShare, tlDue, tlWords, tlWord, tlBare, tlCast, tlNext, tlPrev, tlTile, tlFinish, tlPicker, tlReadAgain, tlRead, tlOpen, setOn:v => { tlOn = v; tlPaint(); }};
+if(window.__PGM_TEST) window.__tale = {TALE, TALE_WHO, TALE_SEASON, TL_MUSIC, TA, places:Object.keys(TP_ART.PL), get P(){ return TLP; }, tlCut, tlShare, tlDue, tlWords, tlWord, tlBare, tlCast, tlNext, tlPrev, tlTile, tlFinish, tlPicker, tlReadAgain, tlRead, tlOpen, setOn:v => { tlOn = v; tlPaint(); }};

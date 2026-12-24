@@ -10,8 +10,8 @@
    A finale (kind "c") asks ten sentences from the whole chapter and a little from before it.
    The rounds are decided once, when the stage starts, as a queue of steps in S.sty.q:
      {i: lesson index, n: item index, p: 1 meet | 2 use, g: game, h: the game to ask it with after a miss, b?: callback, r?: asked again}
-   The first step is the question on screen. Right: it leaves the queue. Wrong: a heart, and it comes back three steps
-   later. The stage is won when the queue is empty, lost at three misses; stars = hearts left.
+   The first step is the question on screen. Right: it leaves the queue. Wrong: a heart, and it comes back after three
+   more questions (syBack). The stage is won when the queue is empty, lost at three misses; stars = hearts left.
    Nothing random happens after the start, so makePlan's two passes per turn always agree.
 
    Progress: a cleared lesson goes into profile.path["<code>|<lv>"] (Practice adds its mastered lessons there too);
@@ -95,11 +95,11 @@ function syCan(it, g){
   if(g === "Spot the Mistake" || g === "Right or Wrong") return !!it[3] && !(typeof XL_AUTO_WRONG !== "undefined" && XL_AUTO_WRONG.has(it[3]));
   return true;
 }
-/* the k items of a lesson met longest ago (or never), the short ones first */
+/* the k items of a lesson met longest ago (or never), the short ones first. met = only sentences the player knows, topped up with new ones when there are too few. */
 function syItems(l, k, met){
-  const len = it => canon(it[1]).length, all = l.it.map((it, n) => ({n, it, at:itSeen(it[1]), r:Math.random()}));
-  const pool = met && all.some(x => x.at) ? all.filter(x => x.at) : all;
-  return pool.sort((a, b) => a.at - b.at || (len(a.it) + a.r * 14) - (len(b.it) + b.r * 14)).slice(0, k).sort((a, b) => len(a.it) - len(b.it));
+  const len = it => canon(it[1]).length, first = list => list.sort((a, b) => a.at - b.at || (len(a.it) + a.r * 14) - (len(b.it) + b.r * 14)).slice(0, k);
+  const all = l.it.map((it, n) => ({n, it, at:itSeen(it[1]), r:Math.random()})), seen = met ? first(all.filter(x => x.at)) : [];
+  return seen.concat(first(all.filter(x => !seen.includes(x)))).slice(0, k).sort((a, b) => len(a.it) - len(b.it));
 }
 /* own = the four sentences of a lesson stage, as item indexes */
 function syBuild(st, sg, games, own){
@@ -150,15 +150,21 @@ function syBuild(st, sg, games, own){
   }
   return q;
 }
-/* the queue of a run; a save from before 3.8 has none, so it gets one for the rounds it had left */
+/* the queue of a run. A save from before 3.8 has none: it gets one for the rounds it had left, beginning with the
+   question on screen, and its place in the chapters (an old unit review stands where its first lesson is). */
 function syQ(st){
   const s = st.sty, code = LANG_CODE[st.target], list = (COURSE[code] || {})[s.lv] || [];
   if(!Array.isArray(s.q) || !s.q.every(x => x && list[x.i] && list[x.i].it[x.n])){
-    const left = Math.max(1, (s.need || s.rounds || 8) - (s.right || 0));
+    const left = Math.max(1, (s.need || s.rounds || 8) - (s.right || 0)), kind = s.kind === "l" ? "l" : "c";
     s.idxs = (s.idxs || []).filter(i => list[i]); if(!s.idxs.length) s.idxs = [0];
-    s.own = s.kind === "l" ? syItems(list[s.idxs[0]], SY_NEW).map(x => x.n) : [];
-    s.q = syBuild(st, {kind:s.kind === "l" ? "l" : "c", lv:s.lv, idxs:s.idxs}, syGames(st), s.own).slice(-left);
+    s.own = kind === "l" ? syItems(list[s.idxs[0]], SY_NEW).map(x => x.n) : [];
+    s.q = syBuild(st, {kind, lv:s.lv, idxs:s.idxs}, syGames(st), s.own).slice(-left);
     s.need = (s.right || 0) + s.q.length;
+    const all = syStages(code, s.lv), sg = all.find(x => x.key === s.key) || all.find(x => x.kind === "c" && x.idxs.includes(s.idxs[0]));
+    if(sg) Object.assign(s, {n:sg.n, ch:sg.ch, pos:sg.pos, of:sg.of});
+    const pl = st.current && st.current.plan, c = st.current && st.current.challenge, on = c && [c.target, c.answerKey, c.mean];
+    const n = pl && on && list[pl.idx] ? list[pl.idx].it.findIndex(it => on.includes(canon(it[0])) || on.includes(canon(it[1]))) : -1;
+    if(n >= 0) s.q[0] = {i:pl.idx, n, p:2, g:c.game, h:"Quick Pick"};
   }
   return s.q;
 }
@@ -211,12 +217,18 @@ applyResult = wrap("applyResult", "story", applyResult, orig => function(st, cor
   if(live && x) try{ const c = COURSE[LANG_CODE[st.target]][s.lv][x.i]; if((c.k || "g") === "g") gymRecord(st.target, s.lv, c.t, correct); }catch(e){}
   if(correct) s.right++;
   else {
-    if(x) q.splice(Math.min(3, q.length), 0, Object.assign({}, x, {g:x.h || x.g, h:x.g, r:1}));
+    if(x) syBack(q, x);
     st.hp--;
     if(st.hp <= 0){ st.status = "gameover"; return; }
   }
   if(!q.length){ st.status = "conquered"; if(live) syClear(st); }
 });
+/* a missed step comes back after three more questions in its other game, but not right beside another round of the same sentence */
+function syBack(q, x){
+  const same = k => q[k] && q[k].i === x.i && q[k].n === x.n, spots = [3, 4, 5, 6, 7, 8, 9, 10, 2, 1].filter(k => k <= q.length);
+  const at = spots.find(k => !same(k - 1) && !same(k));
+  q.splice(at == null ? Math.min(3, q.length) : at, 0, Object.assign({}, x, {g:x.h || x.g, h:x.g, r:1}));
+}
 /* a cleared stage: the lesson joins the path record, stars = hearts left (best kept) */
 function syClear(st){
   const s = st.sty, code = LANG_CODE[st.target], rec = syRec(code, s.lv), stars = Math.max(1, Math.min(3, st.hp)), k = s.key.split("|").slice(1).join("|");
@@ -233,6 +245,8 @@ progress = wrap("progress", "story", progress, orig => function(){
   return {n, d, label:t("sy_round", {n, d})};
 });
 renderHud = wrap("renderHud", "story", renderHud, orig => function(){
+  // an old save gets its queue here, before a turn: runTurn's preview and the real state must find the same one
+  if(S && S.mode === 16 && S.sty && S.status === "playing") syQ(S);
   orig();
   if(!S || S.mode !== 16) return;
   const h = $("hudHearts");
