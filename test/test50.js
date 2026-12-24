@@ -10,7 +10,7 @@ const dom = new JSDOM(html, {runScripts:"dangerously", pretendToBeVisual:true, u
 const w = dom.window, d = w.document, $ = id => d.getElementById(id), P = w.__pgm, Y = w.__story, T = w.__tale;
 const LV = ["A1", "A2", "B1", "B2"], LANGS = ["en", "es", "fr", "pt", "zh", "ar"], COL = {en:2, es:3, fr:4, pt:5, zh:6, zr:7, ar:8, an:9};
 const COURSES = [["es", "Spanish","English"],["en", "English","Spanish"],["fr", "French","English"],["pt", "Portuguese","English"],["zh", "Mandarin Chinese","English"],["ar", "Arabic","English"]];
-const MOODS = ["", "happy", "cheer", "sad", "think", "wow", "wink", "sleep", "angry", "smile"], SIGNS = ["cafe", "market", "cross", "hotel", "studio", "school", "news", "fest"];
+const MOODS = ["", "happy", "cheer", "sad", "think", "wow", "wink", "sleep", "angry", "smile"];
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const q = s => d.querySelector(s), all = s => [...d.querySelectorAll(s)];
 const count = (s, re) => (String(s).match(re) || []).length;
@@ -27,7 +27,7 @@ function script(){
       const at = `${lv}-${c + 1}`;
       if(ch.t.filter(Boolean).length !== 8) fail(at, "title needs eight columns");
       if(!T.places.includes(ch.place) || !T.TL_MUSIC[ch.place]) fail(at, "place without a picture or music", ch.place);
-      if(SIGNS.includes(ch.place) && (ch.sign || []).filter(Boolean).length !== 6) fail(at, "sign needs six languages");
+      if((ch.sign || []).filter(Boolean).length !== (/>§</.test(T.talePlace(ch.place, {word:"§"})) ? 6 : 0)) fail(at, "a sign in the picture needs a word in six languages");
       if(ch.beats.length !== 7) fail(at, "seven beats expected", ch.beats.length);
       const words = {};
       ch.beats.forEach((b, i) => {
@@ -35,12 +35,13 @@ function script(){
         const on = cast(b.on), onc = b.onc ? cast(b.onc) : on;
         for(const x of [on, onc]) if(!x.length || x.length > 4 || new Set(x).size !== x.length) fail(at, i + 1, "one to four different characters", x.join());
         if(!b.o.length || !b.c.length) fail(at, i + 1, "needs an opening and a closing");
+        if(b.night && (![1, 2].includes(b.night) || !T.TP_NIGHT[ch.place])) fail(at, i + 1, "no night picture of", ch.place);
         const ask = b.o.filter(l => l.slice(2).some(x => T.tlWord(x)));
         if(ask.length !== 1 || ask[0] !== b.o[b.o.length - 1] || ask[0][0] !== "you") fail(at, i + 1, "the opening should end with one line of yours with a [word]");
         b.o.concat(b.c).forEach((l, n) => {
           const wh = `${at} beat ${i + 1} line ${n + 1}`, close = n >= b.o.length, who = l[0];
           if(who && who !== "you" && !(close ? onc : on).includes(who)) fail(wh, who, "speaks but is not there");
-          if(!MOODS.includes(l[1])) fail(wh, "mood", l[1]);
+          if(who ? !MOODS.includes(l[1]) : T.tlCast(l[1]).some(a => { faces.add(a.id + "|" + a.mood); return !a.mood || !MOODS.includes(a.mood) || !(close ? onc : on).includes(a.id); })) fail(wh, "mood", l[1]);
           if(who && who !== "you") faces.add(who + "|" + l[1]);
           if(l.length === 2){ if(!who || who === "you") fail(wh, "only a character can say nothing"); return; }
           if(l.length !== 10 || l.some((x, k) => k > 1 && !String(x).trim())) return fail(wh, "needs all ten columns", l.length);

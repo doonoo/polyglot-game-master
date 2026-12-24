@@ -163,9 +163,11 @@ function tlStage(st){
   const c = TLP.ctx, beat = tlBeat(c.lv, st.b), on = st.close && beat.onc ? beat.onc : beat.on, key = st.b + (st.close ? "c" : "o"), pic = tlEl.querySelector(".tl-art"), ch = tlChapter(c.lv, st.c);
   if(TLP.place !== st.c + ch.place){
     TLP.place = st.c + ch.place;
-    pic.innerHTML = tlScene(ch, c.code, c.won || (st.b % 7 === 6 && st.close), TL_FULL) + `<svg class="tl-cast" viewBox="${TL_FULL}" preserveAspectRatio="xMidYMax meet" aria-hidden="true" focusable="false"></svg>`;
+    pic.innerHTML = tlScene(ch, c.code, c.won || (st.b % 7 === 6 && st.close), TL_FULL) + (TP_NIGHT[ch.place] ? `<div class="tl-glass"></div><svg class="tl-bg tl-moon" viewBox="${TL_FULL}" preserveAspectRatio="xMidYMax meet" aria-hidden="true" focusable="false">${TP_NIGHT[ch.place](tlSign(ch, c.code, true))}</svg>` : "") + `<svg class="tl-cast" viewBox="${TL_FULL}" preserveAspectRatio="xMidYMax meet" aria-hidden="true" focusable="false"></svg>`;
     pic.style.setProperty("--p", TLP.p);
   } else if(st.b % 7 === 6 && st.close && ch.place === "cafe") pic.querySelector(".color").innerHTML = talePlace(ch.place, {word:tlIn(ch.sign, c.code)});
+  pic.classList.toggle("lightsout", !!beat.dark);
+  pic.classList.toggle("night", beat.night === 2 || (!!beat.night && !st.close));
   const cast = tlCast(on), svg = pic.querySelector(".tl-cast");
   if(TLP.cast !== key){
     const before = TLP.cast; TLP.cast = key;
@@ -178,7 +180,9 @@ function tlStage(st){
   // moods: the one who speaks shows the line's mood, the others listen. The Silence has only its looks to
   // talk with, so its last one stays until the next, or until the scene changes cast. A sleeper who woke up stays awake.
   const look = id => { for(let j = TLP.i; j >= 0; j--){ const x = TLP.steps[j]; if(x.b !== st.b || (beat.onc && x.close !== st.close)) break; if(x.l && x.l[0] === id && x.l[1]) return x.l[1]; } return ""; };
-  const listens = a => { const m = look(a.id); return a.id === "silence" && m ? m : a.mood === "sleep" && m && m !== "sleep" ? "happy" : a.mood || "happy"; };
+  // a narrator's line can say how the company looks while it is read: "leo:sad nia:wow"
+  const told = st.l && !st.l[0] ? tlCast(st.l[1]) : [];
+  const listens = a => { const x = told.find(y => y.id === a.id), m = look(a.id); return x ? x.mood : a.id === "silence" && m ? m : a.mood === "sleep" && m && m !== "sleep" ? "happy" : a.mood || "happy"; };
   TLP.people.forEach((a, i) => {
     const g = svg.children[i], me = st.l && st.l[0] === a.id;
     if(me && !a.in){ a.in = true; g.classList.remove("out"); g.classList.add("enter"); }
@@ -565,4 +569,4 @@ function tlPaint(){
   document.querySelectorAll(".tlChk").forEach(x => { x.checked = tlOn; });
 }
 tlPaint();
-if(window.__PGM_TEST) window.__tale = {TALE, TALE_WHO, TALE_SEASON, TL_MUSIC, TA, places:Object.keys(TP_ART.PL), get P(){ return TLP; }, tlCut, tlShare, tlDue, tlWords, tlWord, tlBare, tlCast, tlNext, tlPrev, tlTile, tlFinish, tlPicker, tlReadAgain, tlRead, tlOpen, setOn:v => { tlOn = v; tlPaint(); }};
+if(window.__PGM_TEST) window.__tale = {TALE, TALE_WHO, TALE_SEASON, TL_MUSIC, TA, places:Object.keys(TP_ART.PL), talePlace, TP_NIGHT, get P(){ return TLP; }, tlCut, tlShare, tlDue, tlWords, tlWord, tlBare, tlCast, tlNext, tlPrev, tlTile, tlFinish, tlPicker, tlReadAgain, tlRead, tlOpen, setOn:v => { tlOn = v; tlPaint(); }};

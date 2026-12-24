@@ -203,6 +203,17 @@ body:has(#tale:not([hidden])) :is(.toasts,#luBan,#fx){visibility:hidden}
 body.noanim .tl-act.out{opacity:0}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) :is(.tl-pic,#tlStrip,#goScene,.tl-thumb) :is(.tl-bg,.tl-cast){filter:brightness(.92)}}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .tl-bg.gray{filter:grayscale(1) brightness(.86) contrast(.86)!important}}
+/* a beat with dark:1: somebody turned the lights off */
+.tl-art .tl-cast{transition:filter .5s}
+#tale .tl-art.lightsout .tl-bg{filter:brightness(.3) saturate(.8)!important}
+#tale .tl-art.lightsout .tl-bg.gray{filter:grayscale(1) brightness(.32)!important}
+#tale .tl-art.lightsout .tl-cast{filter:brightness(.66)!important}
+/* night:1 (the opening) or night:2 (both halves): the place after dark, see TP_NIGHT */
+.tl-glass,.tl-moon{opacity:0;transition:opacity 1.1s}
+.tl-glass{position:absolute;inset:0;background:#4C50A8;mix-blend-mode:multiply}
+.tl-moon{filter:saturate(var(--p,1))!important}
+.tl-art.night :is(.tl-glass,.tl-moon){opacity:1}
+#tale .tl-art.night .tl-cast{filter:brightness(.92)}
 /* a phone on its side: the picture on the left, everything said and asked on the right */
 @media (orientation:landscape) and (max-height:520px){
   #tale{max-width:none;display:grid;grid-template:"top top" auto "pic mine" 1fr "pic dock" auto/46% 54%}
