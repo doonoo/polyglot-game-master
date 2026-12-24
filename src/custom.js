@@ -312,6 +312,8 @@ function renderCustom(){
     ${ptHtml}
     <div class="chips">${chip(false, `data-pdsand="1"`, "🔁 " + esc(t("pdSand")))}</div>
     <p class="note">${esc(t("pdSandN"))}</p>
+    <div class="chips">${chip(false, `data-tlsand="1"`, "🗺️ " + esc(t("tl_sand")))}</div>
+    <p class="note">${esc(t("tl_sandN"))}</p>
     <h3>${esc(t("cGames"))} <small><button type="button" class="linkbtn" data-call="1">${esc(t("cAll"))}</button> · <button type="button" class="linkbtn" data-call="0">${esc(t("cNone"))}</button></small></h3>
     <div class="chips">${ALL_CGAMES().map(g => chip(cfg.games[g] && usable.has(g), `data-cg="${esc(g)}"`, (GAME_ICO[g] || "🎮") + " " + esc(gameLabel(g)), !usable.has(g))).join("")}</div>
     <h3>${esc(t("cRules"))}</h3>

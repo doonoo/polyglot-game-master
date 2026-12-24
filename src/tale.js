@@ -51,6 +51,9 @@ const tlBeat = (lv, b) => { const c = tlChapter(lv, Math.floor(b / 7)); return c
 const tlName = (who, code) => who === "you" ? t("tl_you") : tlIn(TALE_WHO[who], code);
 /* "nia*" → {id:"nia", mute:true}; "+pico" → comes in later; "silence:angry" → its mood */
 const tlCast = s => String(s || "").trim().split(/\s+/).filter(Boolean).map(x => { const m = /^(\+?)([a-z]+)(\*?)(?::([a-z]+))?$/.exec(x); return {id:m[2], late:!!m[1], mute:!!m[3], mood:m[4] || ""}; });
+/* French puts a space before ! ? : ; and inside « »; a line must never break there */
+const tlNb = s => String(s).replace(/ ([!?:;»])/g, "\u00a0$1").replace(/« /g, "«\u00a0");
+Object.values(TALE).forEach(list => list.forEach(ch => { ch.t[2] = tlNb(ch.t[2]); ch.beats.forEach(b => b.o.concat(b.c).forEach(l => { if(l[4]) l[4] = tlNb(l[4]); })); }));
 /* the seven words a chapter gives back, in one language */
 const tlWords = (lv, c, code) => { const ch = tlChapter(lv, c); return ch ? ch.beats.map(b => { const l = b.o.find(x => tlWord(x[2])); return l ? tlWord(l[TL_COL[code]]) : ""; }).filter(Boolean) : []; };
 
@@ -159,7 +162,7 @@ function tlStage(st){
     const before = TLP.cast; TLP.cast = key;
     const at = TL_AT[Math.min(4, cast.length)] || TL_AT[4];
     // the closing brings back what the opening lost: the voice, and then the colour
-    TLP.people = cast.map((a, i) => ({...a, x:at[i][0], k:at[i][1], in:!a.late || st.close, mute:a.mute && !st.close, back:a.mute && st.close && before === st.b + "o"}));
+    TLP.people = cast.map((a, i) => ({...a, x:at[i][0], k:at[i][1], in:!a.late || (st.close && !beat.onc), mute:a.mute && !st.close, back:a.mute && st.close && before === st.b + "o"}));
     if(st.close && !beat.onc) tlCast(beat.on).forEach((a, i) => { if(a.mute && TLP.people[i]) TLP.people[i].back = before === st.b + "o" ? 1 : 0; });
     svg.innerHTML = TLP.people.map((a, i) => `<g class="tl-act${a.mute || a.back ? " mute" : ""}${a.in ? "" : " out"}${a.id === "silence" ? " sil" : ""}" data-who="${a.id}" style="--i:${i}" transform="translate(${a.x} 418) scale(${a.x > 210 && cast.length > 1 ? -a.k : a.k} ${a.k})"><g class="in"></g></g>`).join("");
   }
@@ -186,7 +189,7 @@ function tlDraw(){
     const ch = tlChapter(c.lv, st.c), rom = code === "zh" ? ch.t[6] : code === "ar" ? ch.t[7] : "";
     html = `<div class="tl-title"><small>${esc(c.lv)} · ${esc(t("sy_chapter", {n:st.c + 1}))}</small><h2 lang="${TL_TAG(code)}" dir="${dir}">${esc(tlIn(ch.t, code))}</h2>${rom ? `<p class="tl-rom" dir="ltr">${esc(rom)}</p>` : ""}<p class="tl-m" dir="auto">${esc(tlIn(ch.t, c.nat))}</p></div>`;
   } else {
-    const l = st.l, who = l[0], raw = l[TL_COL[code]] || "", w = tlWord(raw), got = !st.ask || st.got, dots = who === "silence" && !raw;
+    const l = st.l, who = l[0], raw = l[TL_COL[code]] || "", w = tlWord(raw), got = !st.ask || st.got, dots = !!who && !raw;
     const rom = l[TL_ROM[code]] || "", cut = got ? null : "___";
     const show = s => { const m = /^(.*?)\[([^\]]+)\](.*)$/s.exec(s); return !m || !st.ask ? esc(tlBare(s)) : esc(m[1]) + (got ? `<mark>${esc(m[2])}</mark>` : `<span class="tl-gap" aria-label="…">${esc(m[2])}</span>`) + esc(m[3]); };
     const mean = tlBare(l[TL_COL[c.nat]]), seeM = tlHasMean(c) || st.ask || st.m;

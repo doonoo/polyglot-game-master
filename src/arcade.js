@@ -170,7 +170,7 @@ showMenu = wrap("showMenu", "arcade", showMenu, orig => function(){
 tpResults = wrap("tpResults", "arcade", tpResults, orig => function(){
   const r = orig.apply(this, arguments);
   try{
-    const got = TP.states.map((st, i) => { const rank = lbEnter(st, TP.names[i]); return rank ? `${TP.names[i]} #${rank}` : ""; }).filter(Boolean);
+    const got = TP.states.map((st, i) => { const rank = st.mode === 16 ? 0 : lbEnter(st, TP.names[i]); return rank ? `${TP.names[i]} #${rank}` : ""; }).filter(Boolean);
     const inn = $("tpRes") && $("tpRes").querySelector(".in");
     if(got.length && inn){ const p = document.createElement("p"); p.className = "lbtp"; p.textContent = t("lb_tp", {list:got.join(" · ")}); inn.querySelector(".btns").before(p); }
   }catch(e){}
