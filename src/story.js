@@ -21,7 +21,7 @@
 MODES.splice(Math.max(0, MODES.findIndex(m => m.id === 1)) + 1, 0, {id:16, name:"Story Mode", ico:"🗺️", color:"#C9B8FF", desc:"Play through the course as one long story."});
 if(typeof XL_MODES !== "undefined" && !XL_MODES.includes(16)) XL_MODES.push(16);
 Object.assign(I18N.en, {
-  m16n:"Story Mode", m16d:"One long illustrated story, from your first hello to a whole festival. Each stage is a short scene and one lesson, and your answers bring the colour back.",
+  m16n:"Story Mode", m16d:"One long illustrated story, from your first hello to a whole festival. Each stage is a short scene and one lesson, and your answers bring the color back.",
   sy_finale:"Finale", sy_stage:"Stage {n}", sy_chapter:"Chapter {n}",
   sy_round:"{n} of {d}", sy_winT:"Stage clear!", sy_loseT:"Out of hearts", sy_over:"{t} · {r} of {a} right", sy_nextBtn:"Next: {t} ▶", sy_lvDone:"{lv} complete! On to {n}.",
   sy_back:"Callback"

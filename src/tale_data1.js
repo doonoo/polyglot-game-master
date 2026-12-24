@@ -26,6 +26,34 @@ const TALE_SEASON = {
   B1:["Voices on the air", "Voces en el aire", "Des voix sur les ondes", "Vozes no ar", "空中的声音", "أصوات على الهواء"],
   B2:["The last page", "La última página", "La dernière page", "A última página", "最后一页", "الصفحة الأخيرة"]
 };
+/* The story so far, on the title page of a season's first chapter and for whoever comes in later (tlMissed in tale.js).
+   What the player has to know before that season, in the language they read the game in; nothing here is a lesson. */
+const TALE_AGO = {
+  A1:["A gray cloud called the Silence has taken the words and the colors of a small town. With Leo and Nia, you are bringing them back, word by word.",
+    "Una nube gris, el Silencio, se ha llevado las palabras y los colores de un pueblo pequeño. Con Leo y Nia los estás trayendo de vuelta, palabra por palabra.",
+    "Un nuage gris, le Silence, a pris les mots et les couleurs d'une petite ville. Avec Leo et Nia, vous les ramenez, mot après mot.",
+    "Uma nuvem cinza, o Silêncio, levou as palavras e as cores de uma cidadezinha. Com o Leo e a Nia, você está trazendo tudo de volta, palavra por palavra.",
+    "一朵名叫“沉默”的灰云，拿走了一个小镇的词和颜色。你正和里奥、尼娅一起，把它们一个一个找回来。",
+    "غيمة رمادية اسمها الصمت أخذت كلمات بلدة صغيرة وألوانها. مهمتك مع ليو ونيا أن تعود كلها، كلمة بعد كلمة."],
+  A2:["The Silence, a gray cloud without a mouth, took the words and the colors of a small town. With Leo and Nia, you brought many of them back.",
+    "El Silencio, una nube gris sin boca, se llevó las palabras y los colores de un pueblo pequeño. Con Leo y Nia trajiste muchos de vuelta.",
+    "Le Silence, un nuage gris sans bouche, a pris les mots et les couleurs d'une petite ville. Avec Leo et Nia, vous en avez ramené beaucoup.",
+    "O Silêncio, uma nuvem cinza sem boca, levou as palavras e as cores de uma cidadezinha. Com o Leo e a Nia, você trouxe muitas de volta.",
+    "“沉默”是一朵没有嘴巴的灰云，它拿走了一个小镇的词和颜色。你和里奥、尼娅一起，已经找回了很多。",
+    "أخذ الصمت، وهو غيمة رمادية بلا فم، كلمات بلدة صغيرة وألوانها. وبفضلك وبفضل ليو ونيا عاد الكثير منها."],
+  B1:["The Silence, a shy cloud without a mouth, kept the words of a small town in a secret garden. With Leo and Nia, you asked for them, and it gave them back. Now its “Shhhh…” can be heard in the big city.",
+    "El Silencio, una nube tímida y sin boca, guardaba las palabras de un pueblo pequeño en un jardín secreto. Con Leo y Nia se las pediste, y te las devolvió. Ahora su «Shhhh…» se oye en la gran ciudad.",
+    "Le Silence, un nuage timide et sans bouche, gardait les mots d'une petite ville dans un jardin secret. Avec Leo et Nia, vous les avez demandés, et il les a rendus. Maintenant, on entend son « Chhhh… » dans la grande ville.",
+    "O Silêncio, uma nuvem tímida e sem boca, guardava as palavras de uma cidadezinha em um jardim secreto. Com o Leo e a Nia, você pediu as palavras, e ele devolveu. Agora dá para ouvir o “Shhhh…” dele na cidade grande.",
+    "“沉默”是一朵没有嘴巴、很害羞的云。它把小镇的词藏在一座秘密花园里。你和里奥、尼娅请它还回来，它就还了。现在，大城市里能听到它的“嘘……”。",
+    "كان الصمت، وهو غيمة خجولة بلا فم، يحتفظ بكلمات بلدة صغيرة في حديقة سرية. وحين طلبتها منه مع ليو ونيا أعادها. والآن يُسمع صوته «ششش…» في المدينة الكبيرة."],
+  B2:["In the big city, you make a radio program that listens, with Leo and Nia. The Silence, a shy cloud without a mouth, called you, and it secretly helped in the theater. But Fay wrote in her newspaper that it is a monster.",
+    "En la gran ciudad haces, con Leo y Nia, un programa de radio que escucha. El Silencio, una nube tímida y sin boca, te llamó, y ayudó en secreto en el teatro. Pero Fay escribió en su periódico que es un monstruo.",
+    "Dans la grande ville, vous faites avec Leo et Nia une émission de radio qui écoute. Le Silence, un nuage timide et sans bouche, a téléphoné, puis il a aidé en secret au théâtre. Mais Fay a écrit dans son journal que c'est un monstre.",
+    "Na cidade grande, você faz com o Leo e a Nia um programa de rádio que escuta. O Silêncio, uma nuvem tímida e sem boca, ligou para o programa e ajudou em segredo no teatro. Mas a Fay escreveu no jornal dela que ele é um monstro.",
+    "在大城市里，你和里奥、尼娅做了一个会倾听的广播节目。“沉默”是一朵没有嘴巴、很害羞的云，它给节目打来电话，还在剧院里悄悄帮了忙。可是菲在报纸上说，它是个怪物。",
+    "في المدينة الكبيرة لك مع ليو ونيا برنامج إذاعي يستمع إلى الناس. اتصل به الصمت، وهو غيمة خجولة بلا فم، ثم ساعد سرًّا في المسرح. لكن فاي كتبت في جريدتها أنه وحش."]
+};
 const TALE = {A1:[
 {place:"cafe", t:["The café with no name", "El café sin nombre", "Le café sans nom", "O café sem nome", "没有名字的咖啡馆", "مقهى بلا اسم", "Méiyǒu míngzi de kāfēiguǎn", "Maqhā bi-lā ism"], sign:["Hello!", "¡Hola!", "Bonjour !", "Olá!", "你好！", "أهلًا!"], beats:[
   {on:"leo nia*", o:[
@@ -88,8 +116,8 @@ const TALE = {A1:[
     ["nia", "wink", "The letters are fine. And Leo is… very wet.", "Las cartas están bien. Y Leo está… muy mojado.", "Les lettres vont bien. Et Leo est… tout mouillé.", "As cartas estão bem. E o Leo está… todo molhado.", "信都没事。里奥呢……全湿了。", "Xìn dōu méi shì. Lǐ'ào ne… quán shī le.", "الرسائل بخير. وليو… مبلل جدًا.", "ar-Rasāʾil bi-khayr. Wa-Liyū… muballal jiddan."],
     ["leo", "angry", "Don't look at my hair!", "¡No me mires el pelo!", "Ne regarde pas mes cheveux !", "Não olha para o meu cabelo!", "别看我的头发！", "Bié kàn wǒ de tóufa!", "لا تنظر إلى شعري!", "Lā tanẓur ilā shaʿrī!"]]},
   {on:"leo nia", o:[
-    ["nia", "sad", "Look at the houses. They have no colours.", "Mira las casas. No tienen colores.", "Regarde les maisons. Elles n'ont pas de couleurs.", "Olha as casas. Elas não têm cores.", "看那些房子，没有颜色。", "Kàn nàxiē fángzi, méiyǒu yánsè.", "انظر إلى البيوت. بلا ألوان.", "Unẓur ilā al-buyūt. Bi-lā alwān."],
-    ["nia", "think", "Only my scarf has a colour. What is the word?", "Solo mi bufanda tiene color. ¿Cuál es la palabra?", "Seule mon écharpe a une couleur. C'est quoi, le mot ?", "Só o meu cachecol tem cor. Qual é a palavra?", "只有我的围巾有颜色。那个词是什么？", "Zhǐyǒu wǒ de wéijīn yǒu yánsè. Nàge cí shì shénme?", "وشاحي وحده له لون. ما الكلمة؟", "Wishāḥī waḥdahu lahu lawn. Mā al-kalima?"],
+    ["nia", "sad", "Look at the houses. They have no colors.", "Mira las casas. No tienen colores.", "Regarde les maisons. Elles n'ont pas de couleurs.", "Olha as casas. Elas não têm cores.", "看那些房子，没有颜色。", "Kàn nàxiē fángzi, méiyǒu yánsè.", "انظر إلى البيوت. بلا ألوان.", "Unẓur ilā al-buyūt. Bi-lā alwān."],
+    ["nia", "think", "Only my scarf has a color. What is the word?", "Solo mi bufanda tiene color. ¿Cuál es la palabra?", "Seule mon écharpe a une couleur. C'est quoi, le mot ?", "Só o meu cachecol tem cor. Qual é a palavra?", "只有我的围巾有颜色。那个词是什么？", "Zhǐyǒu wǒ de wéijīn yǒu yánsè. Nàge cí shì shénme?", "وشاحي وحده له لون. ما الكلمة؟", "Wishāḥī waḥdahu lahu lawn. Mā al-kalima?"],
     ["you", "", "Your scarf is [red]!", "¡Tu bufanda es [roja]!", "Ton écharpe est [rouge] !", "O seu cachecol é [vermelho]!", "你的围巾是[红色]的！", "Nǐ de wéijīn shì [hóngsè] de!", "وشاحك [أحمر]!", "Wishāḥuki [aḥmar]!"]], c:[
     ["nia", "cheer", "Red! Like the letter box! Like my scarf!", "¡Rojo! ¡Como el buzón! ¡Como mi bufanda!", "Rouge ! Comme la boîte aux lettres ! Comme mon écharpe !", "Vermelho! Como a caixa de correio! Como o meu cachecol!", "红色！跟邮筒一样！跟我的围巾一样！", "Hóngsè! Gēn yóutǒng yíyàng! Gēn wǒ de wéijīn yíyàng!", "أحمر! مثل صندوق البريد! مثل وشاحي!", "Aḥmar! Mithla ṣundūq al-barīd! Mithla wishāḥī!"],
     ["leo", "happy", "And I am yellow. A beautiful yellow.", "Y yo soy amarillo. Un amarillo precioso.", "Et moi, je suis jaune. Un très beau jaune.", "E eu sou amarelo. Um amarelo lindo.", "我是黄色的，很漂亮的黄色。", "Wǒ shì huángsè de, hěn piàoliang de huángsè.", "وأنا أصفر. أصفر جميل.", "Wa-anā aṣfar. Aṣfar jamīl."]]},
@@ -114,7 +142,7 @@ const TALE = {A1:[
   {on:"nia silence:sad", onc:"nia leo", o:[
     ["", "nia:wow", "The Silence is in the street. It is gray, like the rain.", "El Silencio está en la calle. Es gris, como la lluvia.", "Le Silence est dans la rue. Il est gris, comme la pluie.", "O Silêncio está na rua. Ele é cinza, como a chuva.", "沉默在街上。它是灰色的，像雨一样。", "Chénmò zài jiē shang. Tā shì huīsè de, xiàng yǔ yíyàng.", "الصمت في الشارع. هو رمادي مثل المطر.", "aṣ-Ṣamt fī ash-shāriʿ. Huwa ramādī mithla al-maṭar."],
     ["silence", "sad"],
-    ["nia", "angry", "It wants our colours! Quick!", "¡Quiere nuestros colores! ¡Rápido!", "Il veut nos couleurs ! Vite !", "Ele quer as nossas cores! Rápido!", "它想要我们的颜色！快！", "Tā xiǎng yào wǒmen de yánsè! Kuài!", "إنه يريد ألواننا! بسرعة!", "Innahu yurīd alwānanā! Bi-surʿa!"],
+    ["nia", "angry", "It wants our colors! Quick!", "¡Quiere nuestros colores! ¡Rápido!", "Il veut nos couleurs ! Vite !", "Ele quer as nossas cores! Rápido!", "它想要我们的颜色！快！", "Tā xiǎng yào wǒmen de yánsè! Kuài!", "إنه يريد ألواننا! بسرعة!", "Innahu yurīd alwānanā! Bi-surʿa!"],
     ["you", "", "Red, yellow, green… and [blue]!", "¡Rojo, amarillo, verde… y [azul]!", "Rouge, jaune, vert… et [bleu] !", "Vermelho, amarelo, verde… e [azul]!", "红、黄、绿……还有[蓝]！", "Hóng, huáng, lǜ… hái yǒu [lán]!", "أحمر، أصفر، أخضر… و[أزرق]!", "Aḥmar, aṣfar, akhḍar… wa-[azraq]!"]], c:[
     ["nia", "cheer", "The rain is over! Look at the sky!", "¡Ya no llueve! ¡Mira el cielo!", "Il ne pleut plus ! Regarde le ciel !", "Parou de chover! Olha o céu!", "雨停了！看天空！", "Yǔ tíng le! Kàn tiānkōng!", "توقف المطر! انظر إلى السماء!", "Tawaqqafa al-maṭar! Unẓur ilā as-samāʾ!"],
     ["nia", "think", "And look: there is a word on the letter. “Market”.", "Y mira: hay una palabra en la carta. «Mercado».", "Et regarde : il y a un mot sur la lettre. « Marché ».", "E olha: tem uma palavra na carta. “Mercado”.", "你看，信上有一个词：“市场”。", "Nǐ kàn, xìn shang yǒu yí ge cí: “shìchǎng”.", "وانظر: على الرسالة كلمة. «السوق».", "Wa-unẓur: ʿalā ar-risāla kalima. “as-Sūq”."],
@@ -165,7 +193,7 @@ const TALE = {A1:[
     ["you", "", "The market is [open]! For everyone!", "¡El mercado está [abierto]! ¡Para todos!", "Le marché est [ouvert] ! Pour tout le monde !", "O mercado está [aberto]! Para todo mundo!", "市场[开门]了！大家都来吧！", "Shìchǎng [kāimén] le! Dàjiā dōu lái ba!", "السوق [مفتوح]! للجميع!", "as-Sūq [maftūḥ]! Li-l-jamīʿ!"]], c:[
     ["bruno", "cheer", "It's gone! And look: the bowl is empty.", "¡Se fue! Y mira: el plato está vacío.", "Il est parti ! Et regarde : le bol est vide.", "Foi embora! E olha: o prato está vazio.", "它走了！你看，碗空了。", "Tā zǒu le! Nǐ kàn, wǎn kōng le.", "لقد ذهب! وانظر: الطبق فارغ.", "Laqad dhahab! Wa-unẓur: aṭ-ṭabaq fārigh."],
     ["leo", "cheer", "It likes our soup!", "¡Le gusta nuestra sopa!", "Il aime notre soupe !", "Ele gosta da nossa sopa!", "它喜欢我们的汤！", "Tā xǐhuan wǒmen de tāng!", "إنه يحب حساءنا!", "Innahu yuḥibb ḥasāʾanā!"],
-    ["mimi", "sad", "Excuse me… Where is my mum?", "Perdón… ¿Dónde está mi mamá?", "Excusez-moi… Où est ma maman ?", "Com licença… Onde está a minha mãe?", "请问……我妈妈在哪儿？", "Qǐngwèn… wǒ māma zài nǎr?", "عفوًا… أين أمي؟", "ʿAfwan… ayna ummī?"]]}
+    ["mimi", "sad", "Excuse me… Where is my mom?", "Perdón… ¿Dónde está mi mamá?", "Excusez-moi… Où est ma maman ?", "Com licença… Onde está a minha mãe?", "请问……我妈妈在哪儿？", "Qǐngwèn… wǒ māma zài nǎr?", "عفوًا… أين أمي؟", "ʿAfwan… ayna ummī?"]]}
 ]},
 {place:"cross", t:["Mimi is lost", "Mimi está perdida", "Mimi est perdue", "A Mimi está perdida", "咪咪迷路了", "ميمي تائهة", "Mīmi mílù le", "Mīmī tāʾiha"], sign:["Station", "Estación", "Gare", "Estação", "车站", "المحطة"], beats:[
   {on:"leo mimi", o:[
@@ -175,7 +203,7 @@ const TALE = {A1:[
     ["mimi", "happy", "Thank you! And he is very… yellow.", "¡Gracias! Y él es muy… amarillo.", "Merci ! Et lui, il est très… jaune.", "Obrigada! E ele é muito… amarelo.", "谢谢！他呢……真黄。", "Xièxie! Tā ne… zhēn huáng.", "شكرًا! وهو… أصفر جدًا.", "Shukran! Wa-huwa… aṣfar jiddan."],
     ["leo", "cheer", "I'm a lion!", "¡Soy un león!", "Je suis un lion !", "Eu sou um leão!", "我是狮子！", "Wǒ shì shīzi!", "أنا أسد!", "Anā asad!"]]},
   {on:"mimi nia", o:[
-    ["nia", "think", "What is your mum like? Is she tall?", "¿Cómo es tu mamá? ¿Es alta?", "Elle est comment, ta maman ? Elle est grande ?", "Como é a sua mamãe? Ela é alta?", "你妈妈长什么样子？高不高？", "Nǐ māma zhǎng shénme yàngzi? Gāo bu gāo?", "كيف تبدو أمك؟ هل هي طويلة؟", "Kayfa tabdū ummuki? Hal hiya ṭawīla?"],
+    ["nia", "think", "What is your mom like? Is she tall?", "¿Cómo es tu mamá? ¿Es alta?", "Elle est comment, ta maman ? Elle est grande ?", "Como é a sua mamãe? Ela é alta?", "你妈妈长什么样子？高不高？", "Nǐ māma zhǎng shénme yàngzi? Gāo bu gāo?", "كيف تبدو أمك؟ هل هي طويلة؟", "Kayfa tabdū ummuki? Hal hiya ṭawīla?"],
     ["mimi", "happy", "She is big and white. And she has a hat.", "Es grande y blanca. Y tiene un sombrero.", "Elle est grande et blanche. Et elle a un chapeau.", "Ela é grande e branca. E tem um chapéu.", "她又大又白，还有一顶帽子。", "Tā yòu dà yòu bái, hái yǒu yì dǐng màozi.", "هي كبيرة وبيضاء. ولها قبعة.", "Hiya kabīra wa-bayḍāʾ. Wa-lahā qubbaʿa."],
     ["you", "", "Your [mother] is a duck!", "¡Tu [madre] es una pata!", "Ta [mère] est une cane !", "A sua [mãe] é uma pata!", "你[妈妈]是一只鸭子！", "Nǐ [māma] shì yì zhī yāzi!", "[أمك] بطة!", "[Ummuki] baṭṭa!"]], c:[
     ["mimi", "cheer", "Yes! The most beautiful duck!", "¡Sí! ¡La pata más guapa!", "Oui ! La plus belle cane !", "Sim! A pata mais linda!", "对！最漂亮的鸭子！", "Duì! Zuì piàoliang de yāzi!", "نعم! أجمل بطة!", "Naʿam! Ajmal baṭṭa!"],
@@ -188,7 +216,7 @@ const TALE = {A1:[
     ["mimi", "wink", "I'm three, and I'm faster.", "Tengo tres años y soy más rápida.", "J'ai trois ans et je suis plus rapide.", "Eu tenho três anos e sou mais rápida.", "我三岁，我比你快。", "Wǒ sān suì, wǒ bǐ nǐ kuài.", "عمري ثلاث سنوات وأنا أسرع منك.", "ʿUmrī thalāth sanawāt wa-anā asraʿ minka."]]},
   {on:"leo mimi", o:[
     ["leo", "cheer", "Look, a bus! It goes to the station.", "¡Mira, un autobús! Va a la estación.", "Regarde, un bus ! Il va à la gare.", "Olha, um ônibus! Ele vai para a estação.", "看，公共汽车！它去车站。", "Kàn, gōnggòng qìchē! Tā qù chēzhàn.", "انظر، حافلة! إنها تذهب إلى المحطة.", "Unẓur, ḥāfila! Innahā tadhhab ilā al-maḥaṭṭa."],
-    ["mimi", "wow", "My mum is at the station! She has a… a…", "¡Mi mamá está en la estación! Tiene un… un…", "Ma maman est à la gare ! Elle a un… un…", "A minha mãe está na estação! Ela tem uma… uma…", "我妈妈在车站！她有一张……一张……", "Wǒ māma zài chēzhàn! Tā yǒu yì zhāng… yì zhāng…", "أمي في المحطة! معها… معها…", "Ummī fī al-maḥaṭṭa! Maʿahā… maʿahā…"],
+    ["mimi", "wow", "My mom is at the station! She has a… a…", "¡Mi mamá está en la estación! Tiene un… un…", "Ma maman est à la gare ! Elle a un… un…", "A minha mãe está na estação! Ela tem uma… uma…", "我妈妈在车站！她有一张……一张……", "Wǒ māma zài chēzhàn! Tā yǒu yì zhāng… yì zhāng…", "أمي في المحطة! معها… معها…", "Ummī fī al-maḥaṭṭa! Maʿahā… maʿahā…"],
     ["you", "", "A [ticket]! She is taking the train!", "¡Un [billete]! ¡Va a tomar el tren!", "Un [billet] ! Elle prend le train !", "Uma [passagem]! Ela vai pegar o trem!", "一张[票]！她要坐火车！", "Yì zhāng [piào]! Tā yào zuò huǒchē!", "[تذكرة]! ستسافر بالقطار!", "[Tadhkira]! Sa-tusāfir bi-l-qiṭār!"]], c:[
     ["mimi", "sad", "The train? Without me?", "¿El tren? ¿Sin mí?", "Le train ? Sans moi ?", "O trem? Sem mim?", "坐火车？不带我？", "Zuò huǒchē? Bú dài wǒ?", "القطار؟ من دوني؟", "al-Qiṭār? Min dūnī?"],
     ["leo", "angry", "No! Quick! To the station!", "¡No! ¡Rápido! ¡A la estación!", "Non ! Vite ! À la gare !", "Não! Rápido! Para a estação!", "不行！快！去车站！", "Bùxíng! Kuài! Qù chēzhàn!", "لا! بسرعة! إلى المحطة!", "Lā! Bi-surʿa! Ilā al-maḥaṭṭa!"]]},
@@ -199,7 +227,7 @@ const TALE = {A1:[
     ["leo", "wink", "She can't hear you. She is very fast.", "No te oye. Es muy rápida.", "Elle ne t'entend pas. Elle est très rapide.", "Ela não ouve você. Ela é muito rápida.", "她听不见，她跑得太快了。", "Tā tīng bu jiàn, tā pǎo de tài kuài le.", "لا تسمعك. إنها سريعة جدًا.", "Lā tasmaʿuk. Innahā sarīʿa jiddan."],
     ["nia", "sad", "There is a cow over there. No trains.", "Allí hay una vaca. No hay trenes.", "Là-bas, il y a une vache. Pas de trains.", "Lá tem uma vaca. Não tem trens.", "那边有一头牛，没有火车。", "Nàbian yǒu yì tóu niú, méiyǒu huǒchē.", "هناك بقرة. ولا توجد قطارات.", "Hunāka baqara. Wa-lā tūjad qiṭārāt."]]},
   {on:"leo pico", o:[
-    ["leo", "cheer", "I have an idea! I can sing! Her mum can hear me!", "¡Tengo una idea! ¡Puedo cantar! ¡Su mamá me puede oír!", "J'ai une idée ! Je peux chanter ! Sa maman peut m'entendre !", "Tenho uma ideia! Eu posso cantar! A mãe dela pode me ouvir!", "我有主意了！我来唱！她妈妈听得见！", "Wǒ yǒu zhǔyi le! Wǒ lái chàng! Tā māma tīng de jiàn!", "عندي فكرة! أستطيع أن أغني! أمها ستسمعني!", "ʿIndī fikra! Astaṭīʿ an ughannī! Ummuhā sa-tasmaʿunī!"],
+    ["leo", "cheer", "I have an idea! I can sing! Her mom can hear me!", "¡Tengo una idea! ¡Puedo cantar! ¡Su mamá me puede oír!", "J'ai une idée ! Je peux chanter ! Sa maman peut m'entendre !", "Tenho uma ideia! Eu posso cantar! A mãe dela pode me ouvir!", "我有主意了！我来唱！她妈妈听得见！", "Wǒ yǒu zhǔyi le! Wǒ lái chàng! Tā māma tīng de jiàn!", "عندي فكرة! أستطيع أن أغني! أمها ستسمعني!", "ʿIndī fikra! Astaṭīʿ an ughannī! Ummuhā sa-tasmaʿunī!"],
     ["pico", "wow", "No! No! No! Please, no!", "¡No! ¡No! ¡No! ¡Por favor, no!", "Non ! Non ! Non ! Pitié, non !", "Não! Não! Não! Por favor, não!", "不要！不要！求求你，不要！", "Bú yào! Bú yào! Qiúqiu nǐ, bú yào!", "لا! لا! لا! أرجوك، لا!", "Lā! Lā! Lā! Arjūk, lā!"],
     ["you", "", "Yes, Leo! Sing your [song]!", "¡Sí, Leo! ¡Canta tu [canción]!", "Oui, Leo ! Chante ta [chanson] !", "Sim, Leo! Canta a sua [música]!", "好，里奥！唱你的[歌]吧！", "Hǎo, Lǐ'ào! Chàng nǐ de [gē] ba!", "نعم يا ليو! غنِّ [أغنيتك]!", "Naʿam yā Liyū! Ghanni [ughniyatak]!"]], c:[
     ["leo", "cheer", "♪ I'm Leeeeo! I'm Leeeeo! ♪", "♪ ¡Soy Leeeeo! ¡Soy Leeeeo! ♪", "♪ Je suis Leeeeo ! Je suis Leeeeo ! ♪", "♪ Eu sou o Leeeeo! Eu sou o Leeeeo! ♪", "♪ 我是里奥！我是里里里奥！ ♪", "♪ Wǒ shì Lǐ'ào! Wǒ shì Lǐ-lǐ-lǐ'ào! ♪", "♪ أنا لييييو! أنا لييييو! ♪", "♪ Anā Liīīyū! Anā Liīīyū! ♪"],
@@ -210,7 +238,7 @@ const TALE = {A1:[
     ["leo", "sad", "Nobody likes my song…", "A nadie le gusta mi canción…", "Personne n'aime ma chanson…", "Ninguém gosta da minha música…", "没有人喜欢我的歌……", "Méiyǒu rén xǐhuan wǒ de gē…", "لا أحد يحب أغنيتي…", "Lā aḥad yuḥibb ughniyatī…"],
     ["you", "", "Sing, Leo! Mimi's [family] can hear you!", "¡Canta, Leo! ¡La [familia] de Mimi te oye!", "Chante, Leo ! La [famille] de Mimi t'entend !", "Canta, Leo! A [família] da Mimi ouve você!", "唱吧，里奥！咪咪的[家人]听得见！", "Chàng ba, Lǐ'ào! Mīmi de [jiārén] tīng de jiàn!", "غنِّ يا ليو! [عائلة] ميمي تسمعك!", "Ghanni yā Liyū! [ʿĀʾilat] Mīmī tasmaʿuk!"]], c:[
     ["duck", "cheer", "Mimi! What a horrible song! Thank you!", "¡Mimi! ¡Qué canción tan horrible! ¡Gracias!", "Mimi ! Quelle horrible chanson ! Merci !", "Mimi! Que música horrível! Obrigada!", "咪咪！这首歌真难听！谢谢！", "Mīmi! Zhè shǒu gē zhēn nántīng! Xièxie!", "ميمي! يا لها من أغنية فظيعة! شكرًا!", "Mīmī! Yā lahā min ughniya faẓīʿa! Shukran!"],
-    ["mimi", "cheer", "Mum! Mum! Mum!", "¡Mamá! ¡Mamá! ¡Mamá!", "Maman ! Maman ! Maman !", "Mamãe! Mamãe! Mamãe!", "妈妈！妈妈！妈妈！", "Māma! Māma! Māma!", "ماما! ماما! ماما!", "Māmā! Māmā! Māmā!"],
+    ["mimi", "cheer", "Mom! Mom! Mom!", "¡Mamá! ¡Mamá! ¡Mamá!", "Maman ! Maman ! Maman !", "Mamãe! Mamãe! Mamãe!", "妈妈！妈妈！妈妈！", "Māma! Māma! Māma!", "ماما! ماما! ماما!", "Māmā! Māmā! Māmā!"],
     ["leo", "think", "What time is it? Oh… the clock has no numbers.", "¿Qué hora es? Uy… el reloj no tiene números.", "Quelle heure est-il ? Oh… l'horloge n'a pas de chiffres.", "Que horas são? Ué… o relógio não tem números.", "几点了？咦……钟上没有数字。", "Jǐ diǎn le? Yí… zhōng shang méiyǒu shùzì.", "كم الساعة؟ أوه… الساعة بلا أرقام.", "Kam as-sāʿa? Ūh… as-sāʿa bi-lā arqām."]]}
 ]},
 {place:"clock", t:["The clock tower", "La torre del reloj", "La tour de l'horloge", "A torre do relógio", "钟楼", "برج الساعة", "Zhōnglóu", "Burj as-sāʿa"], beats:[

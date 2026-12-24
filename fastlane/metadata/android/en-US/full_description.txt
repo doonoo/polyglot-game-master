@@ -8,7 +8,7 @@ PolyMaster teaches languages through short games. Everything is built in: no acc
 
 <b>Learn step by step</b>
 <ul>
-<li>Story Mode teaches the course as one long illustrated story. Help Leo the lion bring the words and the colours back to a silent town: 20 chapters, A1 to B2, in every language.</li>
+<li>Story Mode teaches the course as one long illustrated story. Help Leo the lion bring the words and the colors back to a silent town: 20 chapters, A1 to B2, in every language.</li>
 <li>Each level covers grammar, everyday topics and real communication, the way the CEFR describes it.</li>
 <li>Mistakes come with a word-by-word comparison and a grammar tip. Other right answers count too, and small typos are forgiven.</li>
 <li>Bilingual stories with comprehension questions. Tap 🔊 to hear any sentence.</li>

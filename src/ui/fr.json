@@ -659,6 +659,8 @@
     "tl_wordsBack": "Les mots que vous avez retrouvés",
     "tl_score": "{r} bonnes réponses sur {a}",
     "tl_read": "Relire",
+    "tl_read1": "Lire",
+    "tl_ago": "L'histoire jusqu'ici",
     "tl_chOf": "{n} sur {d}",
     "tl_now": "Vous êtes ici",
     "tl_set": "Montrer les scènes de l'histoire",

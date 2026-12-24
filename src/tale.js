@@ -20,9 +20,9 @@ Object.assign(I18N.en, {
   tl_cont:"Continue", tl_skip:"Skip", tl_prev:"Previous line", tl_say:"Read the lines aloud", tl_mean:"Show the meaning", tl_you:"You",
   tl_pick:"One word is missing. Give it back!", tl_no:"Not that one. Try another word.",
   tl_gate:"Something is happening…", tl_gateBtn:"See what happens", tl_rule:"Rule", tl_book:"Olga's Big Book", tl_four:"The sentences of this stage",
-  tl_words:"Words", tl_go:"Start", tl_backQ:"Back to the question", tl_strip:"{n} of {d} right: the colour is coming back",
+  tl_words:"Words", tl_go:"Start", tl_backQ:"Back to the question", tl_strip:"{n} of {d} right: the color is coming back",
   tl_chWin:"Chapter {n} complete!", tl_lost:"The gray is back", tl_lostSub:"The Silence won this time. Try again: it is not so strong.", tl_retry:"Try again",
-  tl_sent:"Sentences you won back", tl_wordsBack:"Words you won back", tl_score:"{r} of {a} right", tl_read:"Read again", tl_chOf:"{n} of {d}", tl_now:"You are here",
+  tl_sent:"Sentences you won back", tl_wordsBack:"Words you won back", tl_score:"{r} of {a} right", tl_read:"Read again", tl_read1:"Read", tl_ago:"The story so far", tl_chOf:"{n} of {d}", tl_now:"You are here",
   tl_set:"Show the story scenes", tl_sand:"Choose a story stage", tl_sandN:"Start any stage of the story, locked or not.", tl_stage:"Stage {n}: {t}", tl_end:"The end", tl_lvEnd:"{lv} complete!"
 });
 Object.assign(I18N.es, {
@@ -31,7 +31,7 @@ Object.assign(I18N.es, {
   tl_gate:"Está pasando algo…", tl_gateBtn:"Mira qué pasa", tl_rule:"Regla", tl_book:"El gran libro de Olga", tl_four:"Las frases de esta etapa",
   tl_words:"Palabras", tl_go:"Empezar", tl_backQ:"Volver a la pregunta", tl_strip:"{n} de {d} bien: el color está volviendo",
   tl_chWin:"¡Capítulo {n} completo!", tl_lost:"Ha vuelto el gris", tl_lostSub:"Esta vez ganó el Silencio. Inténtalo otra vez: no es tan fuerte.", tl_retry:"Intentar otra vez",
-  tl_sent:"Frases que has recuperado", tl_wordsBack:"Palabras que has recuperado", tl_score:"{r} de {a} bien", tl_read:"Leer otra vez", tl_chOf:"{n} de {d}", tl_now:"Estás aquí",
+  tl_sent:"Frases que has recuperado", tl_wordsBack:"Palabras que has recuperado", tl_score:"{r} de {a} bien", tl_read:"Leer otra vez", tl_read1:"Leer", tl_ago:"La historia hasta ahora", tl_chOf:"{n} de {d}", tl_now:"Estás aquí",
   tl_set:"Mostrar las escenas de la historia", tl_sand:"Elegir una etapa de la historia", tl_sandN:"Empieza cualquier etapa de la historia, bloqueada o no.", tl_stage:"Etapa {n}: {t}", tl_end:"Fin", tl_lvEnd:"¡{lv} completo!"
 });
 const TL_KEY = "pgm-tale", TL_SAY = "pgm-tale-say", TL_MEAN = "pgm-tale-mean";
@@ -54,6 +54,7 @@ const tlCast = s => String(s || "").trim().split(/\s+/).filter(Boolean).map(x =>
 /* French puts a space before ! ? : ; and inside « »; a line must never break there */
 const tlNb = s => String(s).replace(/ ([!?:;»])/g, "\u00a0$1").replace(/« /g, "«\u00a0");
 Object.values(TALE).forEach(list => list.forEach(ch => { ch.t[2] = tlNb(ch.t[2]); ch.beats.forEach(b => b.o.concat(b.c).forEach(l => { if(l[4]) l[4] = tlNb(l[4]); })); }));
+for(const lv in TALE_AGO) TALE_AGO[lv][2] = tlNb(TALE_AGO[lv][2]);
 /* the seven words a chapter gives back, in one language */
 const tlWords = (lv, c, code) => { const ch = tlChapter(lv, c); return ch ? ch.beats.map(b => { const l = b.o.find(x => tlWord(x[2])); return l ? tlWord(l[TL_COL[code]]) : ""; }).filter(Boolean) : []; };
 
@@ -120,11 +121,14 @@ function tlSteps(ctx, halves, o){
   const out = [];
   halves.forEach(h => {
     const b = Math.floor(h / 2), beat = tlBeat(ctx.lv, b), close = h % 2 === 1; if(!beat) return;
-    if(b % 7 === 0 && !close && (o || {}).title !== false) out.push({title:1, b, h, close, c:Math.floor(b / 7)});
+    if(b % 7 === 0 && !close && (o || {}).title !== false) out.push({title:1, b, h, close, c:Math.floor(b / 7), ago:tlMissed(ctx.code, ctx.lv, Math.floor(b / 7))});
     beat[close ? "c" : "o"].forEach((l, n) => out.push({b, h, close, l, n, c:Math.floor(b / 7), ask:!close && !!tlWord(l[2])}));
   });
   return out;
 }
+/* the title page tells the story so far when a season begins, and when the chapters before this one were never seen:
+   a higher level to begin with, progress from before 3.8, a stage from Sandbox */
+const tlMissed = (code, lv, c) => c ? tlRead(code, lv, c - 1) < 14 : lv !== "A1";
 /* open the page on a list of scene halves; done() runs after the last line or Skip */
 function tlOpen(ctx, halves, o){
   o = o || {};
@@ -204,7 +208,7 @@ function tlDraw(){
   let html = "", waits = false;
   if(st.title){
     const ch = tlChapter(c.lv, st.c), rom = code === "zh" ? ch.t[6] : code === "ar" ? ch.t[7] : "";
-    html = `<div class="tl-title"><small>${esc(c.lv)} · ${esc(t("sy_chapter", {n:st.c + 1}))}</small><h2 lang="${TL_TAG(code)}" dir="${dir}">${esc(tlIn(ch.t, code))}</h2>${rom ? `<p class="tl-rom" dir="ltr">${esc(rom)}</p>` : ""}<p class="tl-m" dir="auto">${esc(tlIn(ch.t, c.nat))}</p></div>`;
+    html = `<div class="tl-title"><small>${esc(c.lv)} · ${esc(t("sy_chapter", {n:st.c + 1}))}</small><h2 lang="${TL_TAG(code)}" dir="${dir}">${esc(tlIn(ch.t, code))}</h2>${rom ? `<p class="tl-rom" dir="ltr">${esc(rom)}</p>` : ""}<p class="tl-m" dir="auto">${esc(tlIn(ch.t, c.nat))}</p></div>${st.ago ? `<div class="tl-ago"><b>${esc(t("tl_ago"))}</b><p dir="auto">${esc(tlIn(TALE_AGO[c.lv], uiLangFor(c)))}</p></div>` : ""}`;
   } else {
     const l = st.l, who = l[0], raw = l[TL_COL[code]] || "", w = tlWord(raw), got = !st.ask || st.got, dots = !!who && !raw;
     const rom = l[TL_ROM[code]] || "";
@@ -460,17 +464,20 @@ function tlMenu(){
   const code = LANG_CODE[setup.target], lv = setup.level, all = syStages(code, lv), cur = all.find(s => s.cur);
   if(!all.length || !TALE[lv]){ box.innerHTML = ""; return; }
   box.innerHTML = `<h3 class="tl-season">${esc(tlIn(TALE_SEASON[lv], UI.code))}</h3><ol class="tl-chs">` + TALE[lv].map((ch, c) => {
-    const st = all.filter(s => s.ch === c), n = st.filter(s => s.done).length, done = n === st.length, now = cur && cur.ch === c, read = tlRead(code, lv, c);
+    const st = all.filter(s => s.ch === c), n = st.filter(s => s.done).length, done = n === st.length, now = cur && cur.ch === c, seen = tlRead(code, lv, c), read = done ? 14 : seen, again = t(seen < read ? "tl_read1" : "tl_read");
     const body = `<span class="tl-thumb${done ? "" : now ? " part" : " gray"}" dir="ltr" style="--p:${st.length ? n / st.length : 0}">${tlScene(ch, code, done, "20 60 360 300", "xMidYMid slice")}</span>
       <span class="tl-cht"><b>${esc(tlIn(ch.t, UI.code))}</b><small>${esc(done ? "★ " + st.reduce((a, s) => a + (s.stars || 1), 0) + " / " + st.length * 3 : t("tl_chOf", {n, d:st.length}))}${now ? ` · ${esc(t("tl_now"))}` : ""}</small></span>`;
-    return `<li class="${done ? "done" : now ? "now" : ""}">${read > 1 ? `<button type="button" data-tlread="${c}" aria-label="${esc(tlIn(ch.t, UI.code) + ": " + t("tl_read"))}">${body}<span class="tl-again">${esc(t("tl_read"))}</span></button>` : `<div>${body}</div>`}</li>`;
+    return `<li class="${done ? "done" : now ? "now" : ""}">${read > 1 ? `<button type="button" data-tlread="${c}" aria-label="${esc(tlIn(ch.t, UI.code) + ": " + again)}">${body}<span class="tl-again">${esc(again)}</span></button>` : `<div>${body}</div>`}</li>`;
   }).join("") + `</ol>`;
 }
-/* read the scenes of a chapter again, as far as they have been seen */
+/* read the scenes of a chapter again, as far as they have been seen; a finished chapter to the end, also when it was
+   finished before it had a story. The first time through moves the bookmark, chapter after chapter. */
 function tlReadAgain(c){
-  const code = LANG_CODE[setup.target], lv = setup.level, n = tlRead(code, lv, c), top = window.scrollY || 0;
+  const code = LANG_CODE[setup.target], lv = setup.level, done = syStages(code, lv).filter(s => s.ch === c).every(s => s.done), n = done ? 14 : tlRead(code, lv, c), top = window.scrollY || 0;
   try{ Sound.tap(); }catch(e){}
-  tlOpen({code, nat:LANG_CODE[setup.native], lv, c, won:false}, Array.from({length:n}, (_, i) => c * 14 + i), {p:1, done:() => { showMenu(); window.scrollTo(0, top); }});
+  tlOpen({code, nat:LANG_CODE[setup.native], lv, c, won:false}, Array.from({length:n}, (_, i) => c * 14 + i), {p:1,
+    mark:() => { const rec = syRec(code, lv), at = rec["@"] || 0; if(done && at >= c * 14 && at < c * 14 + 14){ rec["@"] = c * 14 + 14; saveProfile(); } },
+    done:() => { showMenu(); window.scrollTo(0, top); }});
   TLP.last = t("tl_end");
 }
 /* the Start card shows where the story is */
@@ -588,4 +595,4 @@ function tlPaint(){
   document.querySelectorAll(".tlChk").forEach(x => { x.checked = tlOn; });
 }
 tlPaint();
-if(window.__PGM_TEST) window.__tale = {TALE, TALE_WHO, TALE_SEASON, TL_MUSIC, TA, places:Object.keys(TP_ART.PL), talePlace, TP_NIGHT, get P(){ return TLP; }, get later(){ return tlLater.length; }, tlCut, tlShare, tlDue, tlWords, tlWord, tlBare, tlCast, tlNext, tlPrev, tlTile, tlFinish, tlPicker, tlReadAgain, tlRead, tlOpen, setOn:v => { tlOn = v; tlPaint(); }};
+if(window.__PGM_TEST) window.__tale = {TALE, TALE_WHO, TALE_SEASON, TALE_AGO, TL_MUSIC, TA, places:Object.keys(TP_ART.PL), talePlace, TP_NIGHT, get P(){ return TLP; }, get later(){ return tlLater.length; }, tlCut, tlShare, tlDue, tlWords, tlWord, tlBare, tlCast, tlNext, tlPrev, tlTile, tlFinish, tlPicker, tlReadAgain, tlRead, tlOpen, setOn:v => { tlOn = v; tlPaint(); }};

@@ -19,6 +19,11 @@ const count = (s, re) => (String(s).match(re) || []).length;
 function script(){
   if(LV.join() !== Object.keys(T.TALE).join()) fail("levels", Object.keys(T.TALE).join());
   for(const lv of LV) if((T.TALE_SEASON[lv] || []).filter(Boolean).length !== 6) fail(lv, "season needs a name in six languages");
+  for(const lv of LV){
+    const ago = T.TALE_AGO[lv] || [];
+    if(ago.filter(Boolean).length !== 6 || ago.some(x => x.length > 260)) fail(lv, "the story so far: six languages, a few short sentences");
+    else if(/[^\s\u00a0!?…][!?;:»]|«[^\u00a0]| [!?;:»]/.test(ago[2]) || /[A-Za-z ]/.test(ago[4]) || /[A-Za-z]/.test(ago[5])) fail(lv, "the story so far: spaces or letters", ago[2]);
+  }
   for(const id in T.TALE_WHO){ if(T.TALE_WHO[id].filter(Boolean).length !== 6) fail(id, "needs a name in six languages"); if(!T.TA.H[id]) fail(id, "has no picture"); }
   const faces = new Set();
   for(const lv of LV){
@@ -251,6 +256,29 @@ const key = k => d.dispatchEvent(new w.KeyboardEvent("keydown", {key:k, bubbles:
   $("startBtn").click(); stage("lost after leaving the last scene", () => false); await sleep(400);
   if(P.S.status !== "gameover" || rang.filter(x => /stageClear/.test(x)).length !== 2) fail("no fanfare for a lost stage", P.S.status, rang.slice(-3).join());
   Object.assign(Snd, keep); $("overMenuBtn").click();
+
+  // the story so far: for whoever missed the part before, and only for them
+  const ago = () => (q("#tale .tl-ago") || {}).textContent || "", again = () => all("#syBox [data-tlread] .tl-again").map(x => x.textContent).join();
+  course("Spanish", "English"); $("startBtn").click();
+  if(ago()) fail("a new player starts at the beginning", ago());
+  key("Escape"); course("Spanish", "English", "B1"); $("startBtn").click();
+  if(!ago().includes(T.TALE_AGO.B1[0])) fail("a season should begin with the story so far", ago());
+  key("Escape"); course("Spanish", "English");
+  // two chapters cleared before 3.8: lessons in the path, unit reviews won, no bookmark
+  P.profile.path["es|A1"] = Y.syStages("es", "A1").filter(s => s.ch < 2 && s.kind === "l").map(s => s.t);
+  P.profile.sty["es|A1"] = {"#u1":3, "#u2":2};
+  w.__pickMode(5); w.__pickMode(16);
+  if(Y.syStages("es", "A1").find(s => s.cur).ch !== 2) fail("two chapters should count as cleared");
+  if(again() !== "Read,Read") fail("finished chapters can be read, also when they were finished before the story", again());
+  $("startBtn").click();
+  if(!T.P.steps[0].title || T.P.steps[0].c !== 2 || !ago().includes(T.TALE_AGO.A1[0])) fail("chapter 3 should begin with the story so far", ago());
+  key("Escape"); q('#syBox [data-tlread="0"]').click();
+  if(ago()) fail("chapter 1 is the beginning");
+  if(read("chapter 1, late").length !== 14 || again() !== "Read again,Read") fail("reading a finished chapter to the end", again());
+  q('#syBox [data-tlread="1"]').click(); if(ago()) fail("no story so far after reading chapter 1");
+  T.tlFinish(); if(again() !== "Read again,Read again") fail("the bookmark should follow", again(), JSON.stringify(P.profile.sty["es|A1"]));
+  $("startBtn").click(); if(ago() || T.P.steps[0].c !== 2) fail("chapter 3 after reading the chapters before", ago());
+  key("Escape");
 
   // the switch turns the scenes off, not the stage
   T.setOn(false); course("Spanish", "English"); $("startBtn").click();

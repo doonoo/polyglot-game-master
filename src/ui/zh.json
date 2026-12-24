@@ -659,6 +659,8 @@
     "tl_wordsBack": "你找回的词",
     "tl_score": "{a} 题答对 {r} 题",
     "tl_read": "再读一遍",
+    "tl_read1": "阅读",
+    "tl_ago": "前情提要",
     "tl_chOf": "{n} / {d}",
     "tl_now": "你在这里",
     "tl_set": "显示故事场景",
