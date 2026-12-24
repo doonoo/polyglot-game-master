@@ -162,7 +162,7 @@ button.tl-line:hover{background:var(--violet-soft)}
 .tl-stars i.on{color:var(--gold);animation:tlStar .5s cubic-bezier(.2,1.6,.4,1) backwards;animation-delay:calc(var(--i)*.16s)}
 @keyframes tlStar{from{opacity:0;transform:scale(.2) rotate(-40deg)}to{opacity:1;transform:none}}
 .tl-lostsub{margin:6px auto 4px;max-width:32ch}
-.tl-score{margin:4px 0 10px;color:var(--muted)}
+.tl-score{margin:4px 0 10px;color:var(--muted);text-wrap:balance}
 .tl-dots2{display:flex;justify-content:center;align-items:center;gap:9px;margin:0 0 4px}
 .tl-dots2 i{display:grid;place-items:center;width:14px;height:14px;border-radius:50%;background:var(--line);font:normal 1.15rem/1 sans-serif;color:var(--line)}
 .tl-dots2 i.on{background:var(--violet)}
@@ -208,6 +208,8 @@ body:has(#tale:not([hidden])) #stopRead{display:none!important}
 /* what the last answer set off stays behind on the game screen; anything new waits in tlLater */
 body:has(#tale:not([hidden])) :is(.toasts,#luBan,#fx,.jx-layer,.jx-banner,.jx-flash,.jx-vig,.jx-np){visibility:hidden!important}
 body:has(#over.tl:not([hidden])) .jx-np{visibility:hidden}
+/* on a phone the name of the song goes into the picture of the round, not on the answers */
+@media (max-width:760px){body:has(#game.tl-on:not([hidden]) #tlStrip:not(.none)) .jx-np{z-index:41;bottom:auto;top:calc(var(--mob-hud,160px) - 8px);right:12px;width:max-content;margin-inline:auto;translate:0 -100%}}
 body.noanim .tl-act.out{opacity:0}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) :is(.tl-pic,#tlStrip,#goScene,.tl-thumb) :is(.tl-bg,.tl-cast){filter:brightness(.92)}}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .tl-bg.gray{filter:grayscale(1) brightness(.86) contrast(.86)!important}}
