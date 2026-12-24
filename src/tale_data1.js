@@ -2,7 +2,7 @@
    One script for all six courses. TALE[level] = five chapters; a chapter = {place, t, sign, beats:[7]};
    a beat = {on, o, c}: who is on stage, the opening (before the rounds) and the closing (after them).
      on: ids left to right. "nia*" has no voice yet and is gray until the closing, "+pico" walks in with its first
-         line, "silence:angry" sets a mood. onc replaces it in the closing when the company changes.
+         line, "-silence" leaves when that happens, "silence:angry" sets a mood. onc replaces it in the closing when the company changes.
    A line = [who, mood, en, es, fr, pt, zh, pinyin, ar, transliteration]; who "you" is the player, "" tells the story.
    A line of just [who, mood] is "…": the Silence, and Leo while his voice is gone. The Silence speaks once, in the
    last chapter. In every opening one [word] is in brackets, in every column: that is the word the player puts back. Each chapter's seven words must differ, because the wrong tiles are the other ones.

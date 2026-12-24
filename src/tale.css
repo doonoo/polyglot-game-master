@@ -33,8 +33,9 @@
 @keyframes tlFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}
 
 /* balloons hang in the sky just above the roofs (y 60 of the drawing); a long one grows down over the houses, not over the cast */
-.tl-sky{position:absolute;z-index:2;inset:0 0 auto;max-height:calc(100% - min(100vw,860px)*.5);min-height:calc(100% - min(100vw*.93,70vh));display:flex;flex-direction:column;justify-content:flex-end;padding:12px 14px 20px;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none}
+.tl-sky{position:absolute;z-index:2;inset:0 0 auto;max-height:calc(100% - min(100vw,860px)*.5);min-height:calc(100% - min(100vw*.93,70vh));display:flex;flex-direction:column;padding:12px 14px 20px;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none}
 .tl-sky > :first-child{margin-top:auto}
+.tl-sky .tl-say{margin-top:0}
 /* the player answers from the near side of the picture */
 .tl-mine{flex:none;display:grid;grid-template-rows:0fr;max-height:62vh;overflow-y:auto;transition:grid-template-rows .3s cubic-bezier(.3,.7,.3,1);position:relative;z-index:2}
 .tl-mine > div{min-height:0;overflow:hidden;padding:0 14px}
@@ -53,6 +54,7 @@
 .tl-t[lang="ar"]{line-height:1.6}
 .tl-t[lang="zh-CN"]{letter-spacing:0}
 .tl-say mark{color:inherit;background:linear-gradient(transparent 62%,color-mix(in srgb,var(--gold) 70%,transparent) 62%);padding:0 .06em}
+.tl-nb{white-space:nowrap}
 .tl-gap{display:inline-block;min-width:2.6em;color:transparent;border-bottom:4px solid var(--gold);border-radius:3px;line-height:1.05;user-select:none}
 .tl-hear{position:absolute;top:4px;inset-inline-end:6px;border:0;background:transparent;font-size:1.05rem;padding:4px 8px;min-width:44px;min-height:40px;border-radius:12px}
 .tl-say.nar .tl-t{padding-inline-end:34px}
@@ -198,7 +200,7 @@ body.noanim .tl-act.out{opacity:0}
   #tale{max-width:none;display:grid;grid-template:"top top" auto "pic mine" 1fr "pic dock" auto/46% 54%}
   .tl-top{grid-area:top;padding-top:4px;padding-bottom:4px}
   #tale .tl-pic{grid-area:pic;overflow:visible}
-  .tl-sky{inset:0 auto 66px 100%;width:54vw;max-height:none;min-height:0;justify-content:center}
+  .tl-sky{inset:0 auto 66px 100%;width:54vw;max-height:none;min-height:0}
   .tl-sky > :first-child{margin:auto 0}
   .tl-say.npc::before{display:none}
   .tl-mine{grid-area:mine;align-self:center;max-height:100%}

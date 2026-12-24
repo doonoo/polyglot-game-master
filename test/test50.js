@@ -10,7 +10,7 @@ const dom = new JSDOM(html, {runScripts:"dangerously", pretendToBeVisual:true, u
 const w = dom.window, d = w.document, $ = id => d.getElementById(id), P = w.__pgm, Y = w.__story, T = w.__tale;
 const LV = ["A1", "A2", "B1", "B2"], LANGS = ["en", "es", "fr", "pt", "zh", "ar"], COL = {en:2, es:3, fr:4, pt:5, zh:6, zr:7, ar:8, an:9};
 const COURSES = [["es", "Spanish","English"],["en", "English","Spanish"],["fr", "French","English"],["pt", "Portuguese","English"],["zh", "Mandarin Chinese","English"],["ar", "Arabic","English"]];
-const MOODS = ["", "happy", "cheer", "sad", "think", "wow", "wink", "sleep", "angry"], SIGNS = ["cafe", "market", "cross", "hotel", "studio", "school", "news", "fest"];
+const MOODS = ["", "happy", "cheer", "sad", "think", "wow", "wink", "sleep", "angry", "smile"], SIGNS = ["cafe", "market", "cross", "hotel", "studio", "school", "news", "fest"];
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const q = s => d.querySelector(s), all = s => [...d.querySelectorAll(s)];
 const count = (s, re) => (String(s).match(re) || []).length;

@@ -49,8 +49,8 @@ const tlChapter = (lv, c) => (TALE[lv] || [])[c] || null;
 const tlBeat = (lv, b) => { const c = tlChapter(lv, Math.floor(b / 7)); return c ? c.beats[b % 7] : null; };
 /* a language's name for a character: the one the player reads the interface or the meanings in */
 const tlName = (who, code) => who === "you" ? t("tl_you") : tlIn(TALE_WHO[who], code);
-/* "nia*" → {id:"nia", mute:true}; "+pico" → comes in later; "silence:angry" → its mood */
-const tlCast = s => String(s || "").trim().split(/\s+/).filter(Boolean).map(x => { const m = /^(\+?)([a-z]+)(\*?)(?::([a-z]+))?$/.exec(x); return {id:m[2], late:!!m[1], mute:!!m[3], mood:m[4] || ""}; });
+/* "nia*" → {id:"nia", mute:true}; "+pico" → comes in later; "-silence" → leaves when that one comes in; "silence:angry" → its mood */
+const tlCast = s => String(s || "").trim().split(/\s+/).filter(Boolean).map(x => { const m = /^([+-]?)([a-z]+)(\*?)(?::([a-z]+))?$/.exec(x); return {id:m[2], late:m[1] === "+", gone:m[1] === "-", mute:!!m[3], mood:m[4] || ""}; });
 /* French puts a space before ! ? : ; and inside « »; a line must never break there */
 const tlNb = s => String(s).replace(/ ([!?:;»])/g, "\u00a0$1").replace(/« /g, "«\u00a0");
 Object.values(TALE).forEach(list => list.forEach(ch => { ch.t[2] = tlNb(ch.t[2]); ch.beats.forEach(b => b.o.concat(b.c).forEach(l => { if(l[4]) l[4] = tlNb(l[4]); })); }));
@@ -148,8 +148,17 @@ function tlPage(){
   if(tlEl.hidden) showOnly("tale"); else syncMood();
   window.scrollTo(0, 0);
 }
-/* where everybody stands: 1 to 4 characters */
+/* where everybody stands: 1 to 4 characters, [x, size] each; when a wide one (the Silence) would touch
+   its neighbours or the edge, the free room is shared out evenly instead */
 const TL_AT = {1:[[200, 1]], 2:[[106, 1], [292, 1]], 3:[[76, .88], [202, .88], [326, .88]], 4:[[58, .78], [152, .78], [250, .78], [344, .78]]};
+function tlPlaces(cast){
+  const at = TL_AT[Math.min(4, cast.length)] || TL_AT[4], k = at[0][1], half = cast.map(a => TA.W[a.id] * k / 2), x = cast.map((a, i) => (at[i] || at[3])[0]);
+  if(cast.length > 1 && x.some((v, i) => v - half[i] < 0 || v + half[i] > 400 || (i && v - half[i] < x[i - 1] + half[i - 1] - 6))){
+    const gap = (400 - 2 * half.reduce((a, b) => a + b, 0)) / (cast.length + 1);
+    let edge = 0; half.forEach((h, i) => { x[i] = Math.round(edge + gap + h); edge = x[i] + h; });
+  }
+  return x.map(v => [v, k]);
+}
 function tlStage(st){
   const c = TLP.ctx, beat = tlBeat(c.lv, st.b), on = st.close && beat.onc ? beat.onc : beat.on, key = st.b + (st.close ? "c" : "o"), pic = tlEl.querySelector(".tl-art"), ch = tlChapter(c.lv, st.c);
   if(TLP.place !== st.c + ch.place){
@@ -160,21 +169,24 @@ function tlStage(st){
   const cast = tlCast(on), svg = pic.querySelector(".tl-cast");
   if(TLP.cast !== key){
     const before = TLP.cast; TLP.cast = key;
-    const at = TL_AT[Math.min(4, cast.length)] || TL_AT[4];
+    const at = tlPlaces(cast);
     // the closing brings back what the opening lost: the voice, and then the colour
     TLP.people = cast.map((a, i) => ({...a, x:at[i][0], k:at[i][1], in:!a.late || (st.close && !beat.onc), mute:a.mute && !st.close, back:a.mute && st.close && before === st.b + "o"}));
     if(st.close && !beat.onc) tlCast(beat.on).forEach((a, i) => { if(a.mute && TLP.people[i]) TLP.people[i].back = before === st.b + "o" ? 1 : 0; });
     svg.innerHTML = TLP.people.map((a, i) => `<g class="tl-act${a.mute || a.back ? " mute" : ""}${a.in ? "" : " out"}${a.id === "silence" ? " sil" : ""}" data-who="${a.id}" style="--i:${i}" transform="translate(${a.x} 418) scale(${a.x > 210 && cast.length > 1 ? -a.k : a.k} ${a.k})"><g class="in"></g></g>`).join("");
   }
-  // moods: the one who speaks shows the line's mood, the others listen
+  // moods: the one who speaks shows the line's mood, the others listen. The Silence has only its looks to
+  // talk with, so its last one stays until the next, or until the scene changes cast.
+  const look = () => { for(let j = TLP.i; j >= 0; j--){ const x = TLP.steps[j]; if(x.b !== st.b || (beat.onc && x.close !== st.close)) break; if(x.l && x.l[0] === "silence" && x.l[1]) return x.l[1]; } return ""; };
   TLP.people.forEach((a, i) => {
     const g = svg.children[i], me = st.l && st.l[0] === a.id;
     if(me && !a.in){ a.in = true; g.classList.remove("out"); g.classList.add("enter"); }
-    const mood = a.mute ? "mute" : me ? st.l[1] || "happy" : a.mood || (a.id === "silence" ? "happy" : "happy");
+    const mood = a.mute ? "mute" : me ? st.l[1] || "happy" : (a.id === "silence" && look()) || a.mood || "happy";
     if(a.show !== mood){ a.show = mood; g.firstElementChild.innerHTML = TA.actor(a.id, mood); }
     g.classList.toggle("talk", !!me);
     if(a.back){ a.back = 0; setTimeout(() => g.classList.remove("mute"), animOn ? 60 : 0); }
   });
+  if(TLP.people.some(a => a.late && a.in)) TLP.people.forEach((a, i) => { if(a.gone) svg.children[i].classList.add("out"); });
 }
 function tlHasMean(ctx){ const v = tlGet(TL_MEAN); return v ? v === "on" : ctx.lv === "A1" || ctx.lv === "A2"; }
 function tlDraw(){
@@ -190,8 +202,14 @@ function tlDraw(){
     html = `<div class="tl-title"><small>${esc(c.lv)} · ${esc(t("sy_chapter", {n:st.c + 1}))}</small><h2 lang="${TL_TAG(code)}" dir="${dir}">${esc(tlIn(ch.t, code))}</h2>${rom ? `<p class="tl-rom" dir="ltr">${esc(rom)}</p>` : ""}<p class="tl-m" dir="auto">${esc(tlIn(ch.t, c.nat))}</p></div>`;
   } else {
     const l = st.l, who = l[0], raw = l[TL_COL[code]] || "", w = tlWord(raw), got = !st.ask || st.got, dots = !!who && !raw;
-    const rom = l[TL_ROM[code]] || "", cut = got ? null : "___";
-    const show = s => { const m = /^(.*?)\[([^\]]+)\](.*)$/s.exec(s); return !m || !st.ask ? esc(tlBare(s)) : esc(m[1]) + (got ? `<mark>${esc(m[2])}</mark>` : `<span class="tl-gap" aria-label="…">${esc(m[2])}</span>`) + esc(m[3]); };
+    const rom = l[TL_ROM[code]] || "";
+    const show = s => {
+      const m = /^(.*?)\[([^\]]+)\](.*)$/s.exec(s); if(!m || !st.ask) return esc(tlBare(s));
+      if(got) return esc(m[1]) + `<mark>${esc(m[2])}</mark>` + esc(m[3]);
+      // what touches the gap (l'___, ___ ?) stays on its line
+      const a = (code === "zh" ? /[“‘（《]$/ : /\S{0,6}$/).exec(m[1]), b = /^\u00a0?[.,!?:;…»”’)。，！？；：、؟،؛]+/.exec(m[3]), pre = a ? a[0] : "", post = b ? b[0] : "";
+      return esc(m[1].slice(0, m[1].length - pre.length)) + `<span class="tl-nb">${esc(pre)}<span class="tl-gap" aria-label="…">${esc(m[2].slice(0, 10))}</span>${esc(post)}</span>` + esc(m[3].slice(post.length));
+    };
     const mean = tlBare(l[TL_COL[c.nat]]), seeM = tlHasMean(c) || st.ask || st.m;
     html = `<div class="tl-say ${who === "you" ? "you" : who ? "npc" : "nar"}" data-who="${who}">
       ${who ? `<div class="tl-who"><b>${esc(tlName(who, uiLangFor(c)))}</b></div>` : ""}
@@ -207,12 +225,13 @@ function tlDraw(){
       html += `<div class="tl-ask"><p class="tl-hint">${esc(t(st.miss ? "tl_no" : "tl_pick"))}</p><div class="tl-tiles" dir="${dir}">${st.tiles.map((x, i) => `<button type="button" class="tile" data-tl="${i}" lang="${TL_TAG(code)}"${x.no ? " disabled" : ""}><span>${esc(x.w)}</span>${x.r ? `<small dir="ltr">${esc(x.r)}</small>` : ""}</button>`).join("")}</div></div>`;
     }
   }
+  html = `<div class="tl-fit">${html}</div>`;
   sky.innerHTML = you ? "" : html;
   if(you) mine.firstElementChild.innerHTML = html;
   mine.classList.toggle("on", you);
   mine.setAttribute("aria-hidden", String(!you)); mine.inert = !you;
   sky.scrollTop = mine.scrollTop = 0;
-  tlTail();
+  tlRoom(st); tlTail();
   tlEl.querySelector(".tl-dock").hidden = waits;
   tlEl.querySelector(".tl-prev").disabled = P.i === 0;
   next.textContent = last && P.last ? P.last : t("tl_cont");
@@ -222,12 +241,19 @@ function tlDraw(){
 }
 /* the interface language decides whose spelling of the names the tag shows; English courses in Spanish say Tomás */
 const uiLangFor = c => TL_LANG.includes(UI && UI.code) ? UI.code : c.nat;
+/* With very large text a long line can outgrow its place. It is drawn a little smaller, as little as it takes,
+   so nothing is cut off and the words to pick from stay on the screen. */
+function tlRoom(st){
+  const sky = tlEl.querySelector(".tl-sky"), mine = tlEl.querySelector(".tl-mine"), you = mine.classList.contains("on"), box = you ? mine.firstElementChild : sky, fit = box.firstElementChild, mh = getComputedStyle(mine).maxHeight;
+  const room = !you ? sky.clientHeight : /px$/.test(mh) ? parseFloat(mh) : tlEl.clientHeight - tlEl.querySelector(".tl-top").offsetHeight;
+  for(const z of [1, .92, .85, .78, .72, .66, .6]){ if(z > (st.z || 1)) continue; st.z = z; fit.style.zoom = z === 1 ? "" : z; if(box.scrollHeight <= room + 1) break; }
+}
 /* the balloon's tail points at whoever is speaking */
 function tlTail(){
   const say = tlEl.querySelector(".tl-say.npc"); if(!say) return;
-  const g = tlEl.querySelector(`.tl-act[data-who="${say.dataset.who}"] .in`), r = say.getBoundingClientRect(), a = g && g.getBoundingClientRect();
+  const g = tlEl.querySelector(`.tl-act[data-who="${say.dataset.who}"] .in`), r = tlEl.querySelector(".tl-sky").getBoundingClientRect(), a = g && g.getBoundingClientRect(), z = +say.parentNode.style.zoom || 1;
   if(!a || !r.width) return;
-  say.style.setProperty("--tail", Math.max(26, Math.min(r.width - 26, a.left + a.width / 2 - r.left)) + "px");
+  say.style.setProperty("--tail", Math.max(26, Math.min((r.width - 28) / z - 26, (a.left + a.width / 2 - r.left - 14) / z)) + "px");
 }
 function tlVoice(force){
   const P = TLP, st = P && P.steps && P.steps[P.i]; if(!st || !tlTts() || (!tlSay && !force) || (window.__PGM_TEST && !force)) return;
@@ -372,7 +398,7 @@ function tlFit(){
   el.classList.toggle("none", room < 400);
   if(typeof mobHud === "function") mobHud();
 }
-window.addEventListener("resize", () => { try{ tlFit(); if(!tlEl.hidden) tlTail(); }catch(e){} });
+window.addEventListener("resize", () => { try{ tlFit(); const st = !tlEl.hidden && TLP && TLP.steps && TLP.steps[TLP.i]; if(st && tlEl.querySelector(".tl-fit")){ st.z = 1; tlRoom(st); tlTail(); } }catch(e){} });
 
 /* ---------- the end of a stage ---------- */
 function tlOver(again){
@@ -384,8 +410,8 @@ function tlOver(again){
   const s = S.sty, code = LANG_CODE[S.target], nat = LANG_CODE[S.native], ch = tlChapter(s.lv, s.ch), won = S.status === "conquered", fin = s.kind === "c";
   const all = syStages(code, s.lv), mine = all.filter(x => x.ch === s.ch), lvEnd = won && all.every(x => x.done);
   const box = document.createElement("div"); box.id = "tlOver";
-  const last = fin && won, cast = !won ? ["leo:sad", "silence"] : last ? ["leo:cheer", "nia:cheer", "pico:cheer"] : ["leo:cheer"].concat(tlCast((tlBeat(s.lv, Math.max(0, (s.to || 2) / 2 - 1)) || {}).on).filter(a => a.id !== "leo" && a.id !== "silence").slice(0, 2).map(a => a.id + ":cheer"));
-  const at = TL_AT[cast.length], stars = s.stars || 1;
+  const last = fin && won, cast = !won ? ["leo:sad", "silence"] : last ? ["leo:cheer", ...(s.lv === "B2" && s.ch === TALE.B2.length - 1 ? ["silence:smile", "nia:cheer"] : ["nia:cheer", "pico:cheer"])] : ["leo:cheer"].concat(tlCast((tlBeat(s.lv, Math.max(0, (s.to || 2) / 2 - 1)) || {}).on).filter(a => a.id !== "leo" && a.id !== "silence").slice(0, 2).map(a => a.id + ":cheer"));
+  const at = tlPlaces(cast.map(a => ({id:a.split(":")[0]}))), stars = s.stars || 1;
   const title = !won ? t("tl_lost") : lvEnd ? t("tl_lvEnd", {lv:s.lv}) : last ? t("tl_chWin", {n:s.ch + 1}) : t("sy_winT");
   const lines = () => fin ? `<h3>${esc(t("tl_wordsBack"))}</h3><div class="tl-chips" dir="${TL_DIR(code)}">${tlWords(s.lv, s.ch, code).map(w => `<span lang="${TL_TAG(code)}">${esc(w)}</span>`).join("")}</div>`
     : `<h3>${esc(t("tl_sent"))}</h3><div class="tl-lines">${(s.own || []).map(n => COURSE[code][s.lv][s.idxs[0]].it[n]).filter(Boolean).map(it => { const x = canon(String(it[1])); return tlLine(code === "zh" ? xlSpace(x) : x, TL_ROM[code] ? XL_ROM[xlKey(x)] || "" : "", canon(String(it[0])), code, nat); }).join("")}</div>`;

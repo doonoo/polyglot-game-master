@@ -218,7 +218,7 @@ TALE.A2 = [
     ["you", "", "Right. First we have to [ask].", "Claro. Primero hay que [preguntar].", "C'est vrai. D'abord, il faut [demander].", "É verdade. Primeiro temos que [perguntar].", "对，我们得先[问]一下。", "Duì, wǒmen děi xiān [wèn] yíxià.", "صحيح. يجب أن [نسأل] أولًا.", "Ṣaḥīḥ. Yajib an [nasʾal] awwalan."]], c:[
     ["leo", "sad", "Ask? But it never answers.", "¿Preguntar? Pero si nunca contesta.", "Demander ? Mais il ne répond jamais.", "Perguntar? Mas ele nunca responde.", "问？可是它从来不回答。", "Wèn? Kěshì tā cónglái bù huídá.", "نسأل؟ لكنه لا يجيب أبدًا.", "Nasʾal? Lākinnahu lā yujīb abadan."],
     ["nia", "think", "Maybe nobody waited for the answer.", "Quizás nadie esperó la respuesta.", "Peut-être que personne n'a attendu la réponse.", "Talvez ninguém tenha esperado a resposta.", "也许没有人等过它的回答。", "Yěxǔ méiyǒu rén děng guo tā de huídá.", "ربما لم ينتظر أحد الجواب.", "Rubbamā lam yantaẓir aḥad al-jawāb."]]},
-  {on:"pico nia +silence", o:[
+  {on:"pico nia +silence", onc:"pico nia", o:[
     ["nia", "think", "Shh. There it is. Don't move. Don't speak.", "Chist. Ahí está. No te muevas. No hables.", "Chut. Le voilà. Ne bouge pas. Ne parle pas.", "Psiu. Lá está ele. Não se mexe. Não fala.", "嘘，它来了。别动，别说话。", "Xū, tā lái le. Bié dòng, bié shuōhuà.", "صه. ها هو. لا تتحرك. لا تتكلم.", "Ṣah. Hā huwa. Lā tataḥarrak. Lā tatakallam."],
     ["silence", "wow"],
     ["pico", "cheer", "HELLO! HELLO! HELLO!", "¡HOLA! ¡HOLA! ¡HOLA!", "SALUT ! SALUT ! SALUT !", "OI! OI! OI!", "你好！你好！你好！", "Nǐ hǎo! Nǐ hǎo! Nǐ hǎo!", "مرحبًا! مرحبًا! مرحبًا!", "Marḥaban! Marḥaban! Marḥaban!"],
