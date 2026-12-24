@@ -251,9 +251,9 @@ function tlRoom(st){
 /* the balloon's tail points at whoever is speaking */
 function tlTail(){
   const say = tlEl.querySelector(".tl-say.npc"); if(!say) return;
-  const g = tlEl.querySelector(`.tl-act[data-who="${say.dataset.who}"] .in`), r = tlEl.querySelector(".tl-sky").getBoundingClientRect(), a = g && g.getBoundingClientRect(), z = +say.parentNode.style.zoom || 1;
+  const g = tlEl.querySelector(`.tl-act[data-who="${say.dataset.who}"] .in`), sky = tlEl.querySelector(".tl-sky"), r = sky.getBoundingClientRect(), a = g && g.getBoundingClientRect(), z = +say.parentNode.style.zoom || 1, pad = parseFloat(getComputedStyle(sky).paddingLeft) || 14;
   if(!a || !r.width) return;
-  say.style.setProperty("--tail", Math.max(26, Math.min((r.width - 28) / z - 26, (a.left + a.width / 2 - r.left - 14) / z)) + "px");
+  say.style.setProperty("--tail", Math.max(26, Math.min((r.width - 2 * pad) / z - 26, (a.left + a.width / 2 - r.left - pad) / z)) + "px");
 }
 function tlVoice(force){
   const P = TLP, st = P && P.steps && P.steps[P.i]; if(!st || !tlTts() || (!tlSay && !force) || (window.__PGM_TEST && !force)) return;

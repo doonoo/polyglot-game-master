@@ -33,19 +33,23 @@
 @keyframes tlFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}
 
 /* balloons hang in the sky just above the roofs (y 60 of the drawing); a long one grows down over the houses, not over the cast */
-.tl-sky{position:absolute;z-index:2;inset:0 0 auto;max-height:calc(100% - min(100vw,860px)*.5);min-height:calc(100% - min(100vw*.93,70vh));display:flex;flex-direction:column;padding:12px 14px 20px;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none}
+.tl-sky{position:absolute;z-index:2;inset:0 0 auto;max-height:calc(100% - min(100vw,860px)*.5);min-height:calc(100% - min(100vw*.93,70vh));display:flex;flex-direction:column;padding:12px max(14px,calc(50% - 320px)) 20px;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none}
 .tl-sky > :first-child{margin-top:auto}
 .tl-sky .tl-say{margin-top:0}
 /* the player answers from the near side of the picture */
 .tl-mine{flex:none;display:grid;grid-template-rows:0fr;max-height:62vh;overflow-y:auto;transition:grid-template-rows .3s cubic-bezier(.3,.7,.3,1);position:relative;z-index:2}
-.tl-mine > div{min-height:0;overflow:hidden;padding:0 14px}
+.tl-mine > div{min-height:0;overflow:hidden;padding:0 max(14px,calc(50% - 320px))}
 .tl-mine.on{grid-template-rows:1fr}
 .tl-say{position:relative;background:var(--card);color:var(--ink);border-radius:22px;padding:14px 18px 15px;margin-top:14px;box-shadow:0 10px 26px -14px rgba(28,26,51,.55);animation:tlPop .22s cubic-bezier(.2,.9,.3,1.2)}
 @keyframes tlPop{from{opacity:.2;transform:translateY(8px) scale(.985)}to{opacity:1;transform:none}}
 /* the tail, cut from the same paper */
 .tl-say.npc::before{content:"";position:absolute;top:calc(100% - 3px);left:var(--tail,50%);width:28px;height:20px;margin-left:-14px;background:var(--card);clip-path:polygon(12% 0,88% 0,50% 100%)}
-.tl-say.you{background:var(--violet);color:#fff;margin:14px 0 14px 0;margin-inline-start:9%;box-shadow:none}
-.tl-say.you::after{content:"";position:absolute;top:calc(100% - 3px);inset-inline-end:34px;width:24px;height:15px;background:var(--violet);clip-path:polygon(8% 0,86% 0,70% 100%)}
+/* white words need a deeper violet than the buttons have in dark mode */
+:root{--tl-violet:var(--violet)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--tl-violet:var(--violet-deep)}}
+:root[data-theme="dark"]{--tl-violet:var(--violet-deep)}
+.tl-say.you{background:var(--tl-violet);color:#fff;margin:14px 0 14px 0;margin-inline-start:9%;box-shadow:none}
+.tl-say.you::after{content:"";position:absolute;top:calc(100% - 3px);inset-inline-end:34px;width:24px;height:15px;background:var(--tl-violet);clip-path:polygon(8% 0,86% 0,70% 100%)}
 .tl-say.nar{background:var(--ink);color:var(--bg);border-radius:14px}
 .tl-who{margin:0 0 2px;font-size:.92rem;line-height:1.2;color:var(--muted)}
 .tl-say.you .tl-who{color:rgba(255,255,255,.82)}
@@ -71,13 +75,13 @@
 @keyframes tlDot{0%,60%,100%{transform:none;opacity:.35}30%{transform:translateY(-5px);opacity:.9}}
 .tl-say.won mark{animation:tlWon .7s ease-out}
 @keyframes tlWon{0%{background-color:var(--gold);color:var(--ink)}100%{background-color:transparent}}
-.tl-title{position:relative;padding:18px 20px 20px;border-radius:22px;background:var(--violet);color:#fff;text-align:center;box-shadow:0 10px 26px -14px rgba(28,26,51,.55)}
+.tl-title{position:relative;padding:18px 20px 20px;border-radius:22px;background:var(--tl-violet);color:#fff;text-align:center;box-shadow:0 10px 26px -14px rgba(28,26,51,.55)}
 .tl-title small{font-size:.98rem;opacity:.9}
 .tl-title h2{margin:4px 0 0;font-size:clamp(1.7rem,8vw,2.4rem);line-height:1.12;text-wrap:balance}
 .tl-title h2[lang="ar"]{line-height:1.45}
 .tl-title .tl-m{color:rgba(255,255,255,.9)}
 .tl-ask{padding:4px 2px calc(16px + env(safe-area-inset-bottom,0px))}
-.tl-hint{margin:0 0 8px;font-weight:700}
+.tl-hint{margin:0 0 8px;font-size:1rem;font-weight:700}
 .tl-tiles{display:flex;flex-wrap:wrap;gap:10px}
 .tl-tiles .tile{flex:1 1 auto;min-height:56px;min-width:30%;max-width:100%;font-size:1.2rem;overflow-wrap:anywhere;color:var(--ink)}
 .tl-tiles .tile small{display:block;font:500 .8rem/1.2 "Atkinson Hyperlegible",sans-serif;color:var(--muted)}
@@ -209,4 +213,5 @@ body.noanim .tl-act.out{opacity:0}
   .tl-bookwrap{grid-area:2/1/3/3;padding-top:12px}
   .tl-bookwrap ~ .tl-dock{grid-area:3/1/4/3}
   .tl-perch{display:none}
+  #tlOver .tl-pic{max-width:calc(38vh*2.9);margin:0 auto 12px;border-radius:22px}
 }

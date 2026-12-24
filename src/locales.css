@@ -6,7 +6,12 @@ html:is([lang="ar"],[lang="zh"],[lang="fr"],[lang="pt"]) :is(.mode,.frcourse,.ch
 html[lang="zh"] :is(button,h1,h2,h3,.display){letter-spacing:normal}
 html[dir=rtl] :is(.mode,.frcourse,.sy-st,.gl,.stitem,.msBubble,.msPick,.card.lesson,#practiceRoom,.vabody,.word,.gnl,.gmt,.lbrow){text-align:start}
 html[dir=rtl] :is(button,input,select,h1,h2,h3,.display,small){letter-spacing:normal;line-height:1.55}
-html[dir=rtl] :is(#answer,#target,.lesson .words,.msText,.epQuestion,.sy-t,.frcourse .tx,.word,.choice,.pairgrid button,.tile,.dlg-bubble){unicode-bidi:plaintext}
+html[dir=rtl] :is(#answer,#chTarget,.lesson .words,.msText,.epQuestion,.sy-t,.frcourse .tx,.word,.choice,.pairgrid button,.tile,.dlg-bubble){unicode-bidi:plaintext}
 html[dir=rtl] :is(.lesson .strip .listen,.topbar .right){margin-left:0;margin-inline-start:auto}
 html[dir=rtl] :is(.epLaunch,#levels,#uiSel,#frLocale,.bar,.hp,.hearts,.timebar){direction:ltr}
 html[dir=rtl] .epLaunch button{unicode-bidi:isolate}
+html[dir=rtl] .hero .title{direction:ltr;text-align:right}
+html[dir=rtl] .hero::after{inset:auto auto -60px -40px}
+html[dir=rtl] .leoHero{right:auto;left:4px}
+html[dir=rtl] .leoHero .leoSay{right:auto;left:92%;border-radius:14px 14px 14px 4px}
+html[dir=rtl] .continue .go{scale:-1 1}

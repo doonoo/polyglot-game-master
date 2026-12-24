@@ -31,6 +31,7 @@ const mobTimed = () => !!(S && ((S.clock && S.clock !== "off") || (S.current && 
   #ansDock .keys{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
   #ansDock .actions{margin-top:6px}
   #feed > section{scroll-margin-top:calc(var(--mob-hud,64px) + 14px)}
+  #challengeCard .screen{scroll-margin-top:calc(var(--mob-hud,64px) + 6px)}
   .judge.jmini .ans, .judge.jmini .fbnotes{display:none}
   .judge.jmini{padding-top:10px;padding-bottom:10px}
   .lesson.lmini .in > :not(h3){display:none}
@@ -130,4 +131,16 @@ renderGame = wrap("renderGame", "mobile", renderGame, orig => function(fresh){
   }catch(e){}
   return r;
 });
-addEventListener("resize", () => { try{ if(mobOn()) mobHud(); }catch(e){} });
+/* When the phone's keyboard opens, half of the screen is gone: put the question back between the top bar and the
+   answer bar (the whole card if it fits, else the sentence), so nobody types an answer without seeing what for. */
+let mobTall = innerHeight;
+addEventListener("resize", () => { try{
+  const opened = innerHeight < mobTall - 120; mobTall = innerHeight;
+  if(!mobOn()) return;
+  mobHud();
+  if(opened && document.activeElement === $("answer")) requestAnimationFrame(() => {
+    const card = $("challengeCard"), q = card.querySelector(".screen"), dock = $("ansDock"), hud = document.querySelector("#game .hud"); if(card.hidden || !q || !dock || !hud) return;
+    const room = innerHeight - hud.offsetHeight - dock.offsetHeight - 14;
+    (q.getBoundingClientRect().bottom - card.getBoundingClientRect().top <= room ? card : q).scrollIntoView({block:"start"});
+  });
+}catch(e){} });

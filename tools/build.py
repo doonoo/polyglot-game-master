@@ -456,6 +456,8 @@ head = """<link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <script src="native-tts.js"></script>
 """
+# in Chrome on Android the page shrinks above the keyboard, as it does in the app, so the fixed answer bar stays in view
+out = rep(out, 'initial-scale=1, viewport-fit=cover">', 'initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">')
 assert out.count("</title>") == 1
 out = out.replace("</title>", "</title>\n" + head, 1)
 reg = """<script>
