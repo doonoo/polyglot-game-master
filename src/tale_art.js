@@ -147,7 +147,7 @@ const TA = (() => {
     const eye = side => {
       const x = side * 25;
       if(m === "cheer" || m === "smile") return l(`M${x - 13} -72 Q${x} -92 ${x + 13} -72`, "#3A2F63", 6);
-      const lid = m === "angry" ? p(side < 0 ? "M-44 -104 L-6 -88 L-6 -104Z" : "M44 -104 L6 -88 L6 -104Z", A) : low ? p(`M${x - 18} -104 L${x + 18} -104 L${x + 18} -${side < 0 ? 92 : 84} L${x - 18} -${side < 0 ? 84 : 92}Z`, A) : "";
+      const lid = m === "angry" ? p(`M${side * 46} -101 L${side * 4} -101 L${side * 4} -79 L${side * 46} -95Z`, A) + l(`M${side * 43} -95 L${side * 9} -82`, "#3A2F63", 5.500) : low ? p(`M${x - 18} -104 L${x + 18} -104 L${x + 18} -${side < 0 ? 92 : 84} L${x - 18} -${side < 0 ? 84 : 92}Z`, A) : "";
       return e(x, -78, 15.5, m === "wow" ? 21 : 19, "#fff") + e(x + lx, -76 + ly, m === "wow" ? 6 : 8, m === "wow" ? 7.500 : 10, "#3A2F63") + c(x + lx + 3, -80 + ly, 2.8, "#fff") + lid;
     };
     return e(0, 1, 52, 6, INK, ' opacity=".12"') + g("translate(0 -14)",
