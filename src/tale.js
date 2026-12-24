@@ -129,7 +129,7 @@ function tlSteps(ctx, halves, o){
 function tlOpen(ctx, halves, o){
   o = o || {};
   const steps = tlSteps(ctx, halves, o);
-  if(!steps.length) return o.done && o.done();
+  if(!steps.length){ if(o.mark) o.mark(); return o.done && o.done(); }
   TLP = {ctx, steps, i:0, p:o.p == null ? 1 : o.p, to:o.to == null ? null : o.to, done:o.done, mark:o.mark, kind:"scene", cast:"", place:""};
   tlPage();
   tlEl.innerHTML = tlTop(true) + `<div class="tl-pic"><div class="tl-art" dir="ltr"></div><div class="tl-sky" aria-live="polite"></div></div><div class="tl-mine" aria-live="polite"><div></div></div>
@@ -208,7 +208,7 @@ function tlDraw(){
       if(got) return esc(m[1]) + `<mark>${esc(m[2])}</mark>` + esc(m[3]);
       // what touches the gap (l'___, ___ ?) stays on its line
       const a = (code === "zh" ? /[“‘（《]$/ : /\S{0,6}$/).exec(m[1]), b = /^\u00a0?[.,!?:;…»”’)。，！？；：、؟،؛]+/.exec(m[3]), pre = a ? a[0] : "", post = b ? b[0] : "";
-      return esc(m[1].slice(0, m[1].length - pre.length)) + `<span class="tl-nb">${esc(pre)}<span class="tl-gap" aria-label="…">${esc(m[2].slice(0, 10))}</span>${esc(post)}</span>` + esc(m[3].slice(post.length));
+      return esc(m[1].slice(0, m[1].length - pre.length)) + `<span class="tl-nb">${esc(pre)}<span class="tl-gap" role="img" aria-label="…">${esc(m[2].slice(0, 10))}</span>${esc(post)}</span>` + esc(m[3].slice(post.length));
     };
     const mean = tlBare(l[TL_COL[c.nat]]), seeM = tlHasMean(c) || st.ask || st.m;
     html = `<div class="tl-say ${who === "you" ? "you" : who ? "npc" : "nar"}" data-who="${who}">

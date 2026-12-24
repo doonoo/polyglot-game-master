@@ -78,6 +78,8 @@ function script(){
 
 /* ---------- the screens ---------- */
 const clean = (where, s) => { if(/undefined|NaN|\[object|\[|\]/.test(s)) fail(where, "bad text on the page", /.{0,40}(?:undefined|NaN|\[object|\[|\]).{0,40}/.exec(s)[0]); };
+/* a line as it reads once the word is back: the gap keeps its place with at most ten letters of it */
+const shown = (p, word) => { const c = p.cloneNode(true), g = c.querySelector(".tl-gap"); if(g && g.textContent === word.slice(0, 10)) g.textContent = word; return c.textContent; };
 /* reads the scene on the page to its end; returns the halves it showed */
 function read(where, o){
   const seen = new Set(), X = T.P; let drawn = -1; o = o || {};
@@ -90,7 +92,7 @@ function read(where, o){
     else {
       const say = tl.querySelector(st.l[0] === "you" ? ".tl-mine .tl-say" : ".tl-sky .tl-say"), txt = T.tlBare(st.l[COL[X.ctx.code]]);
       if(!say) fail(where, "no balloon", st.l[0]);
-      else if(txt && say.querySelector(".tl-t").textContent !== txt) fail(where, "wrong text", say.querySelector(".tl-t").textContent, "|", txt);
+      else if(txt && shown(say.querySelector(".tl-t"), T.tlWord(st.l[COL[X.ctx.code]])) !== txt) fail(where, "wrong text", say.querySelector(".tl-t").textContent, "|", txt);
       else if(!txt && !say.querySelector(".tl-dots")) fail(where, "a line without words should be …");
       if(all("#tale .tl-act.talk").length !== (T.TALE_WHO[st.l[0]] ? 1 : 0)) fail(where, "one character talks at a time", st.l[0]);
     }
