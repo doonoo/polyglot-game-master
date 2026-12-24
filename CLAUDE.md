@@ -10,7 +10,7 @@ Read this first in any new chat about this project. It is the short version of e
 - Shipped three ways:
   1. **PWA on GitHub Pages**, from `.github/workflows/pages.yml`.
   2. **Android APK**: Capacitor 8, built by `.github/workflows/android.yml` on `v*` tags and attached to the GitHub release. Emmanuel installs and updates it with Obtainium.
-  3. **Claude artifact**: https://claude.ai/artifact/NVeWJ17k12j2Wc9X7SQigo (on 3.7.6; the old link https://claude.ai/artifact/Nrdr6CqmdSXVKztmUvtqhw stays on 3.2.0).
+  3. **Claude artifact**: https://claude.ai/artifact/NVeWJ17k12j2Wc9X7SQigo (on 3.8.0; the old link https://claude.ai/artifact/Nrdr6CqmdSXVKztmUvtqhw stays on 3.2.0).
 - A Spanish-speaking friend uses it to practice English, so both directions matter.
 
 ## Never do
