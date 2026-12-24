@@ -1,6 +1,6 @@
 /* ===================== Story Mode pictures: the places =====================
    One picture per chapter, drawn as flat paper layers in a 400 × 440 frame whose edges bleed far outside it
-   (x −320…720, y −250…440), so one drawing fills a phone, a wide screen and the thin strip on the question card
+   (x −320…720, y −700…440), so one drawing fills a phone, a wide screen and the thin strip on the question card
    (talePlace is always shown with overflow visible inside a clipped box). The ground is near y 300; the cast
    stands in front of it around y 415. Keep the eye-catcher between y 60 and 210, where nobody covers it.
    o.word = the word on the place's sign, in the course's language; o.g = the gray copy, where signs are blank
@@ -8,7 +8,7 @@
 const TP_ART = (() => {
   const {e, c, p, l, r, g, n} = TA;
   const X0 = -320, X1 = 720, WD = 1040;
-  const sky = (a, b, d, cx, cy) => r(X0, -250, WD, 700, 0, a) + (b ? c(cx == null ? 200 : cx, cy || 250, 330, b) : "") + (d ? c(cx == null ? 200 : cx, cy || 250, 215, d) : "");
+  const sky = (a, b, d, cx, cy) => r(X0, -700, WD, 1150, 0, a) + (b ? c(cx == null ? 200 : cx, cy || 250, 330, b) : "") + (d ? c(cx == null ? 200 : cx, cy || 250, 215, d) : "");
   const ground = (y, f) => r(X0, y, WD, 445 - y, 0, f);
   const cloud = (x, y, k, f) => g(`translate(${x} ${y}) scale(${k})`, c(-26, -8, 16, f), c(-4, -18, 22, f), c(22, -10, 17, f), r(-44, -12, 86, 20, 10, f));
   /* rolling hills: bumps across the whole width */
@@ -47,7 +47,7 @@ const TP_ART = (() => {
     const s = String(o.word || ""), wide = /[　-鿿]/.test(s) ? 1.05 : .58, fs = Math.min(h * (k || .62), (w - 14) / Math.max(1, [...s].length * wide));
     return r(x - w / 2, y - h / 2, w, h, Math.min(8, h * .22), f) + (o.g || !s ? "" : `<text x="${x}" y="${n(y + fs * .35)}" text-anchor="middle" font-family="'Bricolage Grotesque',system-ui,sans-serif" font-weight="700" font-size="${n(fs)}" fill="${ink}">${esc(s)}</text>`);
   }
-  const stars = (k, f) => { let s = ""; for(let i = 0; i < k; i++){ const x = X0 + (i * 137.5) % WD, y = -230 + (i * 89.3) % 400; s += c(n(x), n(y), i % 4 ? 1.5 : 2.4, f || "#FFF6D8", ` opacity="${i % 3 ? .75 : 1}"`); } return s; };
+  const stars = (k, f) => { let s = ""; for(let i = 0; i < k; i++){ const x = X0 + (i * 137.5) % WD, y = -420 + (i * 89.3) % 590; s += c(n(x), n(y), i % 4 ? 1.5 : 2.4, f || "#FFF6D8", ` opacity="${i % 3 ? .75 : 1}"`); } return s; };
   const bunting = (x0, y0, x1, y1, sag, cols) => { let s = l(`M${x0} ${y0} Q${(x0 + x1) / 2} ${(y0 + y1) / 2 + sag * 2} ${x1} ${y1}`, "#7A6A8E", 1.6); const k = Math.round(Math.abs(x1 - x0) / 20); for(let i = 1; i < k; i++){ const t = i / k, x = (1 - t) * (1 - t) * x0 + 2 * t * (1 - t) * (x0 + x1) / 2 + t * t * x1, y = (1 - t) * (1 - t) * y0 + 2 * t * (1 - t) * ((y0 + y1) / 2 + sag * 2) + t * t * y1; s += p(`M${n(x - 7)} ${n(y)} H${n(x + 7)} L${n(x)} ${n(y + 14)}Z`, cols[i % cols.length]); } return s; };
   const rain = k => { let s = ""; for(let i = 0; i < k; i++){ const x = X0 + (i * 61.8) % WD, y = -200 + (i * 97.3) % 560; s += l(`M${n(x)} ${n(y)} l-5 17`, "#7F93A8", 2.2, ' opacity=".55"'); } return s; };
   const crate = (x, y, w, h, f, k) => { let s = ""; const m = Math.floor(w / 10); for(let i = 0; i < m; i++) s += c(n(x + 6 + i * ((w - 12) / Math.max(1, m - 1))), y - h - 1 - (i % 2) * 3, 6.5, f) ; if(k) for(let i = 0; i < m - 1; i++) s += c(n(x + 11 + i * ((w - 12) / Math.max(1, m - 1))), y - h - 9, 6, f); return s + r(x, y - h, w, h, 2, "#C48A4E") + r(x, y - h / 2 - 1.2, w, 2.4, 0, "#9E6A36"); };

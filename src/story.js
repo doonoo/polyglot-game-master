@@ -36,8 +36,8 @@ const SY_HEARTS = 3, SY_CH = 5, SY_NEW = 4, SY_FINAL = 10;
 /* the old review units were six lessons each; the long courses still split their chapters that way */
 const SY_UNIT = 6;
 profile.sty = {};
-let syPick = "";        // the stage to start ("" = the next one to clear); set by Next, Play again and Sandbox
-let syFree = false;     // Sandbox may start any stage, locked or not
+let syPick = "";        // the stage the next start should play ("" = the next one to clear); set by Next and Sandbox, used once
+let syFree = false;     // Sandbox may start any stage, locked or not; used once
 
 const syRec = (code, lv) => { if(!profile.sty || typeof profile.sty !== "object") profile.sty = {}; return profile.sty[code + "|" + lv] || (profile.sty[code + "|" + lv] = {}); };
 const syPathDone = (code, lv) => new Set(Array.isArray((profile.path || {})[code + "|" + lv]) ? profile.path[code + "|" + lv] : []);
@@ -75,9 +75,9 @@ function syStages(code, lv){
   return out;
 }
 /* the stage to play: the one asked for, else the next to clear, else (all done) one that can still earn a star */
-function syFindStage(code, lv, key){
+function syFindStage(code, lv, key, free){
   const all = syStages(code, lv);
-  return all.find(s => s.key === key && (s.open || syFree)) || all.find(s => s.cur) || all.find(s => s.stars < 3) || all[0] || null;
+  return all.find(s => s.key === key && (s.open || free)) || all.find(s => s.cur) || all.find(s => s.stars < 3) || all[0] || null;
 }
 const syGames = st => gamesFor({mode:2, target:st.target, native:st.native, level:st.level});
 
@@ -101,7 +101,8 @@ function syItems(l, k, met){
   const pool = met && all.some(x => x.at) ? all.filter(x => x.at) : all;
   return pool.sort((a, b) => a.at - b.at || (len(a.it) + a.r * 14) - (len(b.it) + b.r * 14)).slice(0, k).sort((a, b) => len(a.it) - len(b.it));
 }
-function syBuild(st, sg, games){
+/* own = the four sentences of a lesson stage, as item indexes */
+function syBuild(st, sg, games, own){
   const code = LANG_CODE[st.target], list = COURSE[code][sg.lv], has = g => games.includes(g);
   const used = {}; let last = "";
   const take = (it, names) => {
@@ -123,13 +124,13 @@ function syBuild(st, sg, games){
   const done = syPathDone(code, sg.lv), earlier = list.map((l, i) => i).filter(i => done.has(list[i].t) && !sg.idxs.includes(i));
   const q = [];
   if(sg.kind === "l"){
-    const i = sg.idxs[0], own = syItems(list[i], SY_NEW), met = {}, kinds = uses();
+    const i = sg.idxs[0], met = {}, kinds = uses();
     const back = earlier.length ? pick(earlier) : -1;
     for(const ch of pick(SY_ORDERS)){
-      const x = own["ABCD".indexOf(ch) % own.length], p = met[x.n] ? 2 : 1;
-      met[x.n] = 1;
+      const n = own["ABCD".indexOf(ch) % own.length], p = met[n] ? 2 : 1;
+      met[n] = 1;
       if(q.length === 5 && back >= 0){ const o = syItems(list[back], 3, true); q.push(Object.assign(step(back, pick(o).n, 2, uses()), {b:1})); }
-      q.push(step(i, x.n, p, kinds));
+      q.push(step(i, n, p, kinds));
     }
   } else {
     // finale: the chapter's own sentences, two from before it when there is a before
@@ -154,8 +155,9 @@ function syQ(st){
   const s = st.sty, code = LANG_CODE[st.target], list = (COURSE[code] || {})[s.lv] || [];
   if(!Array.isArray(s.q) || !s.q.every(x => x && list[x.i] && list[x.i].it[x.n])){
     const left = Math.max(1, (s.need || s.rounds || 8) - (s.right || 0));
-    const idxs = (s.idxs || []).filter(i => list[i]);
-    s.q = syBuild(st, {kind:s.kind === "l" ? "l" : "c", lv:s.lv, idxs:idxs.length ? idxs : [0]}, syGames(st)).slice(-left);
+    s.idxs = (s.idxs || []).filter(i => list[i]); if(!s.idxs.length) s.idxs = [0];
+    s.own = s.kind === "l" ? syItems(list[s.idxs[0]], SY_NEW).map(x => x.n) : [];
+    s.q = syBuild(st, {kind:s.kind === "l" ? "l" : "c", lv:s.lv, idxs:s.idxs}, syGames(st), s.own).slice(-left);
     s.need = (s.right || 0) + s.q.length;
   }
   return s.q;
@@ -165,13 +167,17 @@ function syQ(st){
 freshState = wrap("freshState", "story", freshState, orig => function(o){
   const st = orig(o);
   if(o.mode === 16){
-    const code = LANG_CODE[st.target], sg = syFindStage(code, st.level, o.replayStage || syPick);
+    const code = LANG_CODE[st.target], was = o.replayStage && S && S.sty && S.sty.key === o.replayStage ? S.sty : null;
+    const free = syFree || !!(was && was.free), sg = syFindStage(code, st.level, o.replayStage || syPick, free);
+    syPick = ""; syFree = false;
     if(sg){
       st.level = sg.lv;
-      st.sty = {key:sg.key, kind:sg.kind, lv:sg.lv, idxs:sg.idxs, t:sg.t, n:sg.n, ch:sg.ch, pos:sg.pos, of:sg.of, asked:0, right:0, q:syBuild(st, sg, syGames(st))};
+      // Try again brings back the same sentences; Play again after a win takes the lesson's next ones
+      const keep = was && was.key === sg.key && S.status === "gameover" && was.own;
+      const own = sg.kind !== "l" ? [] : keep && keep.length ? keep.slice() : syItems(COURSE[code][sg.lv][sg.idxs[0]], SY_NEW).map(x => x.n);
+      st.sty = {key:sg.key, kind:sg.kind, lv:sg.lv, idxs:sg.idxs, t:sg.t, n:sg.n, ch:sg.ch, pos:sg.pos, of:sg.of, asked:0, right:0, own, q:syBuild(st, sg, syGames(st), own)};
       st.sty.need = st.sty.q.length;
-      tlPrepare(st, sg, !!o.replayStage);
-      syPick = sg.key;   // Play again replays this stage
+      tlPrepare(st, sg, !!o.replayStage, free);
     }
     st.hp = st.maxHp = SY_HEARTS; st.clock = "off";
     st.syllabus = [sg ? sg.t : t("m16n")]; st.done = [false];
@@ -210,7 +216,6 @@ applyResult = wrap("applyResult", "story", applyResult, orig => function(st, cor
     if(st.hp <= 0){ st.status = "gameover"; return; }
   }
   if(!q.length){ st.status = "conquered"; if(live) syClear(st); }
-  else if(correct) tlStep(st);
 });
 /* a cleared stage: the lesson joins the path record, stars = hearts left (best kept) */
 function syClear(st){
@@ -220,7 +225,6 @@ function syClear(st){
   rec[k] = Math.max(rec[k] || 0, stars);
   s.stars = stars;
   tlSeen(st, rec);
-  syPick = ""; syFree = false;   // the menu moves on to the next stage
   try{ luAward(st, stars); saveProfile(); }catch(e){}
 }
 progress = wrap("progress", "story", progress, orig => function(){
@@ -236,6 +240,7 @@ renderHud = wrap("renderHud", "story", renderHud, orig => function(){
   h.textContent = "❤️".repeat(Math.max(0, S.hp)) + "🖤".repeat(Math.max(0, SY_HEARTS - S.hp));
   h.setAttribute("aria-label", t("hearts", {hp:S.hp}));
   $("hudBadge").textContent = S.level + (S.sty ? " · " + S.sty.n : "");
+  if(S.sty) $("hudMode").textContent = uiLabel(S.sty.t);
 });
 /* the next stage after the one just played, for the end screen (this level, then the next level) */
 function syAfter(st){
@@ -277,4 +282,4 @@ showOver = wrap("showOver", "story", showOver, orig => function(){
     $("overRestart").prepend(b);
   }
 });
-if(window.__PGM_TEST) window.__story = {syStages, syFindStage, syAfter, sySplit, syBuild, syCan, syStart, SY_NEW, SY_FINAL, setPick:k => { syPick = k; syFree = false; }};
+if(window.__PGM_TEST) window.__story = {syStages, syFindStage, syAfter, sySplit, syBuild, syCan, syStart, SY_NEW, SY_FINAL, setPick:(k, free) => { syPick = k; syFree = !!free; }};
