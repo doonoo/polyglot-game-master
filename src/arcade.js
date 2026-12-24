@@ -100,7 +100,7 @@ function lbTable(k, hi){
   document.body.appendChild(back);
 })();
 let lbCur = null, lbArm = false;
-function lbKeys(){ return MODES.filter(m => m.id !== 2).map(m => String(m.id)).concat("atk"); }
+function lbKeys(){ return MODES.filter(m => m.id !== 2 && m.id !== 16).map(m => String(m.id)).concat("atk"); }
 function lbChipText(){ const c = $("menuLbBtn"); if(c){ c.textContent = "🏆 " + t("lb_chip"); c.setAttribute("aria-label", t("lb_title")); } }
 function lbRender(){
   const keys = lbKeys();
@@ -139,8 +139,8 @@ freshState = wrap("freshState", "arcade", freshState, orig => function(){ const 
 /* ---------- end screen: enter the run, show the board ---------- */
 showOver = wrap("showOver", "arcade", showOver, orig => function(){
   const r = orig.apply(this, arguments);
-  if(!S || (typeof TP !== "undefined" && TP.on)) return r;
   const old = $("lbOver"); if(old) old.remove();
+  if(!S || S.mode === 16 || (typeof TP !== "undefined" && TP.on)) return r;   // a story stage is not an arcade run
   const k = lbKey(S), had = !!(S.lbId && lbBoard(k).some(x => x.id === S.lbId));
   const rank = lbEnter(S);
   if(!rank) return r;
@@ -159,7 +159,7 @@ showOver = wrap("showOver", "arcade", showOver, orig => function(){
 showMenu = wrap("showMenu", "arcade", showMenu, orig => function(){
   const r = orig.apply(this, arguments);
   lbChipText();
-  if(S && S.status === "playing" && S.stats && S.stats.answered && !(typeof TP !== "undefined" && TP.on)){
+  if(S && S.mode !== 16 && S.status === "playing" && S.stats && S.stats.answered && !(typeof TP !== "undefined" && TP.on)){
     const k = lbKey(S), before = S.lbId ? lbBoard(k).findIndex(x => x.id === S.lbId) + 1 : 0;
     const rank = lbEnter(S);
     if(rank && (!before || rank < before)){ toast(t("lb_toast", {n:rank, mode:lbName(k)}), "badge"); }
