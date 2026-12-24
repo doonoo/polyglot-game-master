@@ -193,13 +193,14 @@ button.tl-line:hover{background:var(--violet-soft)}
 .tl-again{flex:none;max-width:30%;font-weight:700;font-size:.9rem;color:var(--violet);text-align:end;padding-inline-end:6px}
 .tl-pickch{margin:18px 0 8px;font-size:1.05rem}
 
-/* on the results page the pop-ups come in from below, away from the picture and the title */
+/* on the results page notes come in from below and the level banner sits in the sky of the picture: the title, the stars and Next stay free */
 body:has(#over.tl:not([hidden])) .toasts{top:auto;bottom:0;padding:0 16px calc(16px + env(safe-area-inset-bottom,0px))}
-body:has(#over.tl:not([hidden])) #luBan{top:auto!important;bottom:calc(70px + env(safe-area-inset-bottom,0px))!important}
+body:has(#over.tl:not([hidden])) #luBan{top:calc(10px + env(safe-area-inset-top,0px))!important}
 /* the narrator's floating "Stop reading" would sit on the balloon; the page has its own speaker button */
 body:has(#tale:not([hidden])) #stopRead{display:none!important}
 /* what the last answer set off stays behind on the game screen; anything new waits in tlLater */
-body:has(#tale:not([hidden])) :is(.toasts,#luBan,#fx){visibility:hidden}
+body:has(#tale:not([hidden])) :is(.toasts,#luBan,#fx,.jx-layer,.jx-banner,.jx-flash,.jx-vig,.jx-np){visibility:hidden!important}
+body:has(#over.tl:not([hidden])) .jx-np{visibility:hidden}
 body.noanim .tl-act.out{opacity:0}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) :is(.tl-pic,#tlStrip,#goScene,.tl-thumb) :is(.tl-bg,.tl-cast){filter:brightness(.92)}}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .tl-bg.gray{filter:grayscale(1) brightness(.86) contrast(.86)!important}}

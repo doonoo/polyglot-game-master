@@ -145,7 +145,7 @@ function tlTop(bar){
 function tlPage(){
   try{ Narrator.stop(); }catch(e){}
   tlEl.classList.toggle("fresh", tlEl.hidden);
-  if(tlEl.hidden) showOnly("tale"); else syncMood();
+  if(tlEl.hidden){ tlSince = Date.now(); try{ fxStop(); }catch(e){} showOnly("tale"); } else syncMood();
   window.scrollTo(0, 0);
 }
 /* where everybody stands: 1 to 4 characters, [x, size] each; when a wide one (the Silence) would touch
@@ -433,7 +433,14 @@ function tlOver(again){
   const go = $("syNextBtn"), slot = box.querySelector(".tl-cta");
   $("restartBtn").className = go ? "ghost" : "primary";
   slot.append(go || $("restartBtn"));
-  if(!again && tlDue(S)) tlPlay(tlDue(S));
+  if(!again && tlDue(S)) return tlPlay(tlDue(S));
+  if(tlOwed && won) tlCheer(box, again ? 0 : 250);
+  tlOwed = false;
+}
+/* the reward for a stage: the fanfare, and stars that spark as they land */
+function tlCheer(box, wait){
+  setTimeout(() => { try{ if(!tlBusy()) Sound.stageClear(); }catch(e){} }, wait);
+  box.querySelectorAll(".tl-stars .on").forEach((s, i) => setTimeout(() => { const c = juCenter(s); juBurst(c.x, c.y, 9, ["#F2B01E", "#FFD45C", "#FFFFFF"], 56); }, 380 + i * 160));
 }
 
 /* ---------- the menu ---------- */
@@ -546,12 +553,24 @@ syncMood = wrap("syncMood", "tale", syncMood, orig => function(){
 });
 
 /* ---------- layers ---------- */
-/* pop-ups and confetti earned by the last answer wait until the scene is over */
+/* The reward comes after the scene, never on top of it. The game sends its sounds, notes and confetti with an answer or
+   a second or two later, when somebody may be talking already. They wait, and come with the next page, as far apart as
+   they were meant to be; they go through the same door again, so one more scene makes them wait once more. */
 const tlLater = [];
-const tlFlush = () => { while(tlEl.hidden && tlLater.length) try{ tlLater.shift()(); }catch(e){} };
-toast = wrap("toast", "tale", toast, orig => function(...a){ if(tlEl.hidden || !TLP) return orig(...a); if(!/^(xp|combo|loot)$/.test(a[1] || "")) tlLater.push(() => orig(...a)); });
-luBanner = wrap("luBanner", "tale", luBanner, orig => function(...a){ if(!tlEl.hidden && TLP) tlLater.push(() => orig(...a)); else return orig(...a); });
-confetti = wrap("confetti", "tale", confetti, orig => function(...a){ if(!tlEl.hidden && TLP) tlLater.push(() => orig(...a)); else return orig(...a); });
+let tlSince = 0;         // when the scene came up
+const tlBusy = () => !tlEl.hidden && !!TLP, tlHold = f => { tlLater.push([Date.now() - tlSince, f]); };
+const tlFlush = () => { if(tlEl.hidden) for(const [ms, f] of tlLater.splice(0)) setTimeout(() => { try{ f(); }catch(e){} }, Math.min(2000, ms)); };
+toast = wrap("toast", "tale", toast, orig => function(...a){ if(!tlBusy()) return orig(...a); if(!/^(xp|combo)$/.test(a[1] || "")) tlHold(() => toast(...a)); });
+luBanner = wrap("luBanner", "tale", luBanner, orig => function(...a){ if(!tlBusy()) return orig(...a); tlHold(() => luBanner(...a)); });
+confetti = wrap("confetti", "tale", confetti, orig => function(...a){ if(!tlBusy()) return orig(...a); tlHold(() => confetti(...a)); });
+for(const k of ["levelUp", "badge", "loot"]) Sound[k] = (orig => function(...a){ if(!tlBusy()) return orig(...a); tlHold(() => Sound[k](...a)); })(Sound[k]);
+/* the answer that wins a stage only rings: the fanfare belongs to the results page, which may have to wait for a last scene */
+let tlOwed = false;
+playOutcome = wrap("playOutcome", "tale", playOutcome, orig => function(prevPlan){
+  tlOwed = !!(prevPlan && S && S.judgement && S.status === "conquered" && tlLive(S));
+  if(!tlOwed) return orig.apply(this, arguments);
+  try{ Sound.correct(); }catch(e){}
+});
 showOnly = wrap("showOnly", "tale", showOnly, orig => function(){ const r = orig.apply(this, arguments); if(tlEl.hidden) setTimeout(tlFlush, 0); return r; });
 renderGame = wrap("renderGame", "tale", renderGame, orig => function(fresh){ const r = orig.apply(this, arguments); if(S) tlGame(fresh); return r; });
 showOver = wrap("showOver", "tale", showOver, orig => function(){ const r = orig.apply(this, arguments); tlOver(false); return r; });
@@ -569,4 +588,4 @@ function tlPaint(){
   document.querySelectorAll(".tlChk").forEach(x => { x.checked = tlOn; });
 }
 tlPaint();
-if(window.__PGM_TEST) window.__tale = {TALE, TALE_WHO, TALE_SEASON, TL_MUSIC, TA, places:Object.keys(TP_ART.PL), talePlace, TP_NIGHT, get P(){ return TLP; }, tlCut, tlShare, tlDue, tlWords, tlWord, tlBare, tlCast, tlNext, tlPrev, tlTile, tlFinish, tlPicker, tlReadAgain, tlRead, tlOpen, setOn:v => { tlOn = v; tlPaint(); }};
+if(window.__PGM_TEST) window.__tale = {TALE, TALE_WHO, TALE_SEASON, TL_MUSIC, TA, places:Object.keys(TP_ART.PL), talePlace, TP_NIGHT, get P(){ return TLP; }, get later(){ return tlLater.length; }, tlCut, tlShare, tlDue, tlWords, tlWord, tlBare, tlCast, tlNext, tlPrev, tlTile, tlFinish, tlPicker, tlReadAgain, tlRead, tlOpen, setOn:v => { tlOn = v; tlPaint(); }};

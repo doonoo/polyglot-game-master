@@ -229,6 +229,29 @@ const key = k => d.dispatchEvent(new w.KeyboardEvent("keydown", {key:k, bubbles:
   $("continueBtn").click(); if(!T.P || T.P.i !== 0) fail("Continue should start the scene again");
   T.tlFinish(); if(T.P) T.tlFinish(); $("menuBtn").click();
 
+  // the reward waits for the end of the last scene: nothing rings, pops up or rains while somebody is talking
+  const Snd = w.__sfx.Sound, keep = {}, rang = [];
+  const toLast = () => { for(let k = 0; k < 120 && P.S.status === "playing"; k++){ if(T.P) T.tlFinish(); else if($("tlGate")) $("tlGate").querySelector("button").click(); else answer(true); } };
+  await sleep(300);                                   // the fanfares of the stages won above
+  for(const k of ["correct", "stageClear"]){ keep[k] = Snd[k]; Snd[k] = () => rang.push(k + (T.P ? " in the scene" : "")); }
+  course("Spanish", "English"); $("startBtn").click(); toLast();
+  if(!T.P || P.S.status !== "conquered") fail("the last scene should be open");
+  if(rang[rang.length - 1] !== "correct") fail("the last answer should ring", rang.slice(-2).join());
+  const held = T.later; Snd.levelUp(); Snd.badge(); w.__league.ev('toast("late prize", "badge")');
+  if(T.later !== held + 3) fail("sounds and notes that come during a scene should wait", held, T.later);
+  await sleep(450);
+  if(rang.some(x => /stageClear/.test(x))) fail("no fanfare over the last scene", rang.slice(-2).join());
+  T.tlFinish(); await sleep(900);
+  if(rang[rang.length - 1] !== "stageClear" || rang.filter(x => /stageClear/.test(x)).length !== 1) fail("one fanfare, on the results page", rang.slice(-3).join());
+  if(T.later || !/late prize/.test(q(".toasts").textContent)) fail("what waited should come with the results", T.later, q(".toasts").textContent);
+  $("restartBtn").click(); toLast(); await sleep(400);
+  if(T.P || rang.filter(x => /stageClear/.test(x)).length !== 2) fail("a stage without a last scene has its fanfare at once", rang.slice(-3).join());
+  $("syNextBtn").click(); toLast(); key("Escape"); await sleep(400);
+  if($("menu").hidden || rang.filter(x => /stageClear/.test(x)).length !== 2) fail("no fanfare in the menu", rang.slice(-3).join());
+  $("startBtn").click(); stage("lost after leaving the last scene", () => false); await sleep(400);
+  if(P.S.status !== "gameover" || rang.filter(x => /stageClear/.test(x)).length !== 2) fail("no fanfare for a lost stage", P.S.status, rang.slice(-3).join());
+  Object.assign(Snd, keep); $("overMenuBtn").click();
+
   // the switch turns the scenes off, not the stage
   T.setOn(false); course("Spanish", "English"); $("startBtn").click();
   if(!T.P || T.P.kind !== "card") fail("without scenes a stage starts with the book page");

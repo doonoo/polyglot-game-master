@@ -222,7 +222,7 @@ showOver = wrap("showOver", "juice", showOver, orig => function(){
     ti.classList.toggle("win", !!win);
     ti.setAttribute("aria-label", word);
     ti.innerHTML = [...word].map((c, i) => c === " " ? " " : `<span class="jx-l" aria-hidden="true" style="--i:${i}">${esc(c)}</span>`).join("");
-    if(win && juOn()){ const c = juCenter($("overEmoji")); [0, 350, 700].forEach(d => setTimeout(() => juBurst(c.x, c.y, 22, null, 160), d)); }
+    if(win && !tlLive(S)){ const c = juCenter($("overEmoji")); [0, 350, 700].forEach(d => setTimeout(() => juBurst(c.x, c.y, 22, null, 160), d)); }
   }catch(e){}
 });
 

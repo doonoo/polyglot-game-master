@@ -36,7 +36,7 @@ const EXPECTED = {
   mixSources:["langs"],
   norm:["langs"],
   numChallenge:["langmodes"],
-  playOutcome:["juice", "sfx", "gym"],
+  playOutcome:["juice", "sfx", "gym", "tale"],
   progress:["custom", "gym", "cards", "dialog", "story"],
   recordAnswer:["features4", "notify", "twoplayer", "levelup", "league", "path", "store"],
   recordTurn:["features4"],
