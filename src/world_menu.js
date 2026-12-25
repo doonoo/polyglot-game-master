@@ -189,7 +189,7 @@ function wmCard(el, id, fresh){
   let body = "";
   try{ if(st && d) body = wmLayers(d, st); }catch(e){}
   if(id === 16) pic.innerHTML = wmStory() || wmSvg("-20 96 440 216", wmArt(id));
-  else pic.innerHTML = wmSvg(id === "pd" ? "-110 140 480 176" : body ? d.box || WA_BAND : id === 6 ? "-130 122 560 190" : id === 11 ? "-60 112 500 196" : "-40 112 480 196", body || wmArt(id), body ? "meet" : "");
+  else pic.innerHTML = wmSvg(id === "pd" ? "-110 113 480 197" : body ? d.box || WA_BAND : id === 6 ? "-130 122 560 190" : id === 11 ? "-60 112 500 196" : "-40 112 480 196", body || wmArt(id), body ? "meet" : "");
   const old = b.querySelector(".wm-p"); if(old) old.replaceWith(pic); else b.prepend(pic);
   let box = el.children[1];
   if(!box){ box = document.createElement("div"); box.className = "wm-b"; el.append(box); }
@@ -258,8 +258,8 @@ function wmGo(id){
 
 /* ---------- Dialogues: after two talks one that can end in two ways (missions.js) ---------- */
 const wmEnds = (code, m) => { const v = (profile.missions || {})[code + "|" + m.id]; return v && Array.isArray(v.best) ? v.best.filter(x => x >= 0).length : 0; };
-$("startBtn").addEventListener("click", () => {
-  if(!wdHere() || setup.mode !== 12 || wmTwo() || dlgPick || profile.clock === "attack") return;
+window.addEventListener("click", e => {      // on the window: missions.js looks at the pick on the document
+  if(!e.target.closest || !e.target.closest("#startBtn") || !wdHere() || setup.mode !== 12 || wmTwo() || dlgPick || profile.clock === "attack") return;
   if(wdSaved(12, setup.target, setup.native, setup.level, "")) return;
   const p = wdP(), code = LANG_CODE[setup.target], two = msScenes().find(m => wmEnds(code, m) < 2);
   if(two && (p.talks || 0) >= 2){ p.talks = 0; dlgSetPick(MS_PRE + two.id); setTimeout(() => dlgSetPick(""), 0); }
@@ -309,9 +309,9 @@ function wmTalks(lv){
   const lvs = levelsFor(12, setup.target), ui = dlgUi(), code = LANG_CODE[setup.target];
   wmTalkLv = lvs.includes(lv || wmTalkLv) ? lv || wmTalkLv : lvs.includes(setup.level) ? setup.level : lvs[0];
   const keep = setup.level; setup.level = wmTalkLv; const two = msScenes(); setup.level = keep;
-  const row = (id, ico, name, note) => `<button type="button" class="ghost msCard" data-ms="go" data-id="${esc(id)}"><span>${ico} <b>${esc(name)}</b><small>${esc(note || "")}</small></span></button>`;
+  const row = (id, ico, name, note) => `<button type="button" class="ghost msCard" data-ms="go" data-id="${esc(id)}"><span><i aria-hidden="true">${ico}</i><b>${esc(name)}</b>${note ? `<small>${esc(note)}</small>` : ""}</span></button>`;
   PracticeRoom.show(t("wm_talkT"), langLabel(setup.target), `<div class="chips tl-lvs">${lvs.map(x => `<button type="button" class="chip${x === wmTalkLv ? " on" : ""}" data-ms="lv" data-lv="${x}" aria-pressed="${x === wmTalkLv}">${x}</button>`).join("")}</div>
-    <div class="msStack">${DLG.filter(d => d.lv === wmTalkLv).map(d => row(d.id, d.ico, d.t[ui] || d.t.en)).join("")}${two.map(m => row(MS_PRE + m.id, m.icon, m.title[ui] || m.title.en, t("wm_ends", {n:wmEnds(code, m)}))).join("")}</div>`, {
+    <div class="msStack wm-picks">${DLG.filter(d => d.lv === wmTalkLv).map(d => row(d.id, d.ico, d.t[ui] || d.t.en)).join("")}${two.map(m => row(MS_PRE + m.id, m.icon, m.title[ui] || m.title.en, t("wm_ends", {n:wmEnds(code, m)}))).join("")}</div>`, {
     lv:b => wmTalks(b.dataset.lv),
     go:b => {
       const id = b.dataset.id, lv = wmTalkLv; PracticeRoom.close();
@@ -381,7 +381,18 @@ function wmBoot(){
   if(!wdHere()) return;
   $("wmLang").before($("dailyCard"));      // the streak and the goal of the day above the modes, the rest below them
   $("wmPark").after(...["luCard", "stoCard"].map($).filter(Boolean));
-  wmRecall(); 
+  wmRecall();
+  if(!profile.answered && !wdP().set && !S && setup.mode === 1) setup.mode = FR_MODE();      // nobody has played here yet: the big button starts where "Start here" points
   wmLast = wdM(setup.mode); wmReady = true; renderMenu();
 }
+/* the trophies used to sit under the question, for one run only: they are kept now, so they live with the other numbers */
+renderStats = wrap("renderStats", "worldmenu", renderStats, orig => function(){
+  orig();
+  if(!wdHere()) return;
+  let el = $("stTro");
+  if(!el){ el = document.createElement("section"); el.id = "stTro"; el.className = "stcard"; $("stModes").parentNode.after(el); }
+  const got = profile.bdg || [], all = BADGES.filter(b => b.id !== "echo10" || got.includes(b.id));      // there are no listening rounds to win any more
+  el.innerHTML = `<h2>${esc(t("trophies"))} <small>${got.length}/${all.length}</small></h2><ul class="trophies">${all.map(b => { const has = got.includes(b.id);
+    return `<li class="${has ? "got" : ""}"><span class="ti" aria-hidden="true">${has ? b.ico : "🔒"}</span><span><b>${esc(t("b_" + b.id))}</b><small>${esc(t("b_" + b.id + "_d"))}</small></span></li>`; }).join("")}</ul>`;
+});
 if(window.__PGM_TEST) window.__wm = {wmGot, wmState, wmFar, wmBoot, wmRecall, wmIslands, wmTalks, wmEnds, WM_IDS, get open(){ return wmOpen; }, set open(v){ wmOpen = v; renderMenu(); }};

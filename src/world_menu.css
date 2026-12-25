@@ -5,6 +5,20 @@
 .wm-menu.wm-known .hero{padding-block:16px;min-height:0}
 .wm-menu.wm-known .hero :is(.lede,.glyphs){display:none}
 
+/* phones: the bar at the top in as few rows as it can; a globe in the list says what it is for, and a phone has no keys to explain */
+@media (max-width:639px){
+.wm-menu .topbar label{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.wm-menu .topbar select{max-width:11rem;padding-inline-start:34px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%237B78A0' stroke-width='1.7'%3E%3Ccircle cx='10' cy='10' r='8'/%3E%3Cellipse cx='10' cy='10' rx='3.6' ry='8'/%3E%3Cpath d='M2.5 7.4h15M2.5 12.6h15'/%3E%3C/svg%3E");background-repeat:no-repeat;background-size:17px;background-position:11px 50%}
+}
+@media (hover:none) and (pointer:coarse){.wm-menu #menuKbBtn{display:none}}
+
+#stTro h2 small{color:var(--muted);font-size:1rem}
+#stTro .trophies{gap:10px}
+#stTro .trophies li{opacity:1}
+#stTro .trophies li:not(.got) b{color:var(--muted)}
+#stTro .trophies li:not(.got) .ti{filter:grayscale(1);opacity:.6}
+@media (min-width:640px){#stTro .trophies{grid-template-columns:1fr 1fr}}
+
 #wmLang h2,#wmH{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 #wmLang{margin-bottom:14px}
 #goScene > svg{position:absolute;inset:0;width:100%;height:100%}
@@ -20,7 +34,7 @@
 .wm-p{position:relative;display:block;height:clamp(104px,29vw,132px);overflow:hidden;background:color-mix(in srgb,var(--c) 45%,#fff)}
 .wm-p > svg{position:absolute;inset:0;width:100%;height:100%}
 .wm-n{display:flex;align-items:center;flex:1;min-height:46px;box-sizing:border-box;padding:7px 12px 9px;background:var(--c)}
-.wm-n b{font-family:"Bricolage Grotesque",sans-serif;font-size:1.06rem;line-height:1.14;overflow-wrap:anywhere}
+.wm-n b{font-family:"Bricolage Grotesque",sans-serif;font-size:min(1.06rem,5.3vw);line-height:1.14;overflow-wrap:break-word;hyphens:auto;min-width:0}
 .wm-t:focus-visible{outline:0}
 .wm-t:focus-visible::before{content:"";position:absolute;inset:0;z-index:2;border:3px solid var(--violet);border-radius:18px;pointer-events:none}
 @media (hover:hover){.wm-t:hover .wm-p > svg{transform:scale(1.035)}.wm-p > svg{transition:transform .35s cubic-bezier(.2,.8,.3,1);transform-origin:50% 100%}}
@@ -32,7 +46,7 @@
 .wm.on .wm-t{flex:none}
 .wm-p.big{height:clamp(128px,38vw,190px)}
 .wm.on .wm-n{padding-inline:16px;padding-inline-end:44px}
-.wm.on .wm-n b{font-size:1.3rem}
+.wm.on .wm-n b{font-size:min(1.3rem,7.4vw)}
 .wm.on .wm-n::after{content:"";position:absolute;inset-inline-end:18px;bottom:19px;width:10px;height:10px;border:solid #1C1A33;border-width:3px 0 0 3px;transform:rotate(45deg)}
 .wm-b{padding:14px 16px 16px}
 .wm-d{margin:0 0 12px;font-size:1.05rem;line-height:1.4;text-wrap:pretty}
@@ -84,3 +98,8 @@ body.noanim :is(.wm-b,.wm-p > svg){animation:none!important;transition:none}
 .wm-slot #customBody .crules{display:grid;gap:8px}
 .wm-slot #customBody .crules label:not(.ctog){display:grid;grid-template-columns:minmax(0,1fr) minmax(0,54%);align-items:center;gap:10px}
 .wm-slot #customBody .crules select{width:100%;min-width:0}
+/* the list of conversations: the icon beside the name */
+.wm-picks .msCard{min-height:56px;padding:9px 14px}
+.wm-picks .msCard span{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:0 12px}
+.wm-picks .msCard i{grid-row:span 2;font-style:normal;font-size:1.5rem;line-height:1}
+.wm-picks .msCard b:last-child{grid-row:span 2}
