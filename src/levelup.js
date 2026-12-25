@@ -62,7 +62,7 @@ function luP(){
    and cut into small chapters, so a clear comes every few concepts instead of once per level. */
 const luChSize = d => d <= 4 ? 1 : d <= 12 ? 3 : d <= 40 ? 4 : 5;
 function luProg(st){
-  if(st !== S) return null;
+  if(st !== S || wdLive(st)) return null;   // a mode with a place of its own is played in rounds (world.js)
   let p; try{ p = progress(); }catch(e){ return null; }
   if(!p || !(p.d > 0) || st.mode === 16 || (st.mode === 9 && !(st.custom && st.custom.rounds))) return null;   // a Custom game with no set length has no chapters; Story Mode has its own (story.js)
   const cs = luChSize(p.d), chs = Math.ceil(p.d / cs);

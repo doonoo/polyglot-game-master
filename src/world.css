@@ -1,0 +1,93 @@
+/* ===== A place for every mode (world.js): the strip, one-line answers, the page for what is new, the results ===== */
+#game.wd-on :is(#luSeg,.hud-mid .bar,#lessonCard,#eventCard,#feed > details.panel,#thinkCard){display:none!important}
+#game.wd-on .hud-in{padding-top:8px;padding-bottom:8px}
+#game.wd-on #hudMode{font-family:"Bricolage Grotesque",sans-serif;font-weight:700;font-size:1.02rem;color:var(--ink)}
+#game.wd-on #hudProg{flex:none;align-self:center;font-weight:700;font-size:.95rem;color:var(--muted);font-variant-numeric:tabular-nums}
+#game.wd-on .hud-mid .lbl{align-items:baseline}
+@media (max-width:420px){#game.wd-on .hud-in{grid-template-columns:auto 1fr auto}#game.wd-on .hud-mid{grid-column:auto;grid-row:auto}#game.wd-on .hud-mid .lbl{display:block;line-height:1.2}#game.wd-on .hud-mid .lbl span{display:block}}
+
+/* the picture in the top bar */
+#wdStrip{--h:112px;position:relative;height:var(--h);max-width:640px;margin:0 auto;overflow:hidden;isolation:isolate;background:#D9DDE8}
+#wdStrip.tall{--h:134px}
+#wdStrip.low{--h:76px}
+#wdStrip.none{display:none}
+@media (min-width:640px){#wdStrip{--h:132px;border-radius:0 0 18px 18px}#wdStrip.tall{--h:150px}}
+#wdStrip > svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.wd-mv{transition:transform .8s cubic-bezier(.35,.7,.3,1)}
+.wd-mv .in,.wd-slots .in{transform-box:fill-box;transform-origin:50% 100%}
+.wd-mv.walk .in{animation:wdWalk .27s ease-in-out 3}
+.wd-mv.enter .in{animation:wdEnter .6s cubic-bezier(.3,.8,.3,1) backwards}
+@keyframes wdWalk{0%,100%{transform:none}30%{transform:rotate(-4deg) translateY(-3px)}70%{transform:rotate(4deg) translateY(-3px)}}
+@keyframes wdEnter{from{transform:translateX(130px)}to{transform:none}}
+.wd-slots .in.pop{animation:wdPop .6s cubic-bezier(.2,1.7,.4,1) .12s backwards}
+.wd-slots.hang .in{transform-origin:50% 0}
+@keyframes wdPop{from{transform:scale(.15)}60%{transform:scale(1.14)}to{transform:none}}
+
+/* a right answer in one line */
+#wdOk{display:flex;align-items:center;gap:12px;width:100%;margin:12px 0 0;padding:8px 14px;border:0;border-radius:16px;background:var(--green-soft);color:var(--ink);font:inherit;text-align:start;animation:wdOk .3s cubic-bezier(.2,.9,.3,1.2)}
+@keyframes wdOk{from{opacity:.2;transform:translateY(-8px)}to{opacity:1;transform:none}}
+#wdOk > i{flex:none;display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--green);color:#fff;font-style:normal;font-weight:800}
+#wdOk > span{flex:1;min-width:0;line-height:1.25}
+#wdOk b{display:block;font-family:"Bricolage Grotesque",sans-serif;font-size:1.05rem;overflow-wrap:anywhere}
+#wdOk small{display:block;color:var(--muted);font-size:.92rem;overflow-wrap:anywhere}
+#wdOk small.note{color:var(--ink)}
+#wdOk em{flex:none;color:var(--muted);font-style:normal}
+#wdOk:focus-visible{outline:3px solid var(--violet);outline-offset:2px}
+#game.wd-on #judgeCard.wd-off{display:none}
+#game.wd-on .mobmiss{border-radius:0}
+
+/* a wrong answer waits for Continue */
+#wdStop{position:sticky;bottom:0;z-index:6;max-width:640px;margin:0 auto;padding:10px 16px calc(14px + env(safe-area-inset-bottom,0px));background:linear-gradient(transparent,var(--bg) 14px)}
+@media (max-width:760px){#wdStop{position:fixed;left:0;right:0;max-width:none;background:var(--card);box-shadow:0 -8px 18px -10px rgba(28,26,51,.45)}#wdStop > button{display:block;max-width:640px;margin:0 auto}#game.wd-on:has(#wdStop) #feed{padding-bottom:120px}}
+
+/* the question */
+#wdRule{margin-inline-start:auto;flex:none;min-height:40px;padding:4px 13px;border:1px solid rgba(255,255,255,.4);border-radius:999px;background:transparent;color:inherit;font-weight:700;font-size:.92rem}
+#wdRule:hover{background:rgba(255,255,255,.14)}
+#game.wd-on .ch-head .listen{display:none}
+#wdAsk{margin:0 0 12px}
+#game.wd-on #ansDock{border-top:0}
+#game.wd-on #challengeCard{margin-top:12px}
+#game.wd-on .wrap{padding-top:8px}
+/* "One sentence has a mistake. Which one?" says it all */
+#game.wd-on #challengeCard[data-game="Spot the Mistake"] .screen{display:none}
+
+/* the page for something new is a page of Olga's book in the colour of the mode */
+.wd-book .tl-book{box-shadow:inset 10px 0 0 var(--gmc,var(--violet)),inset 13px 0 0 color-mix(in srgb,var(--gmc,var(--violet)) 30%,transparent),0 10px 26px -16px rgba(28,26,51,.6)}
+html[dir=rtl] .wd-book .tl-book{box-shadow:inset -10px 0 0 var(--gmc,var(--violet)),inset -13px 0 0 color-mix(in srgb,var(--gmc,var(--violet)) 30%,transparent),0 10px 26px -16px rgba(28,26,51,.6)}
+
+/* the results */
+#over.wd > :is(#overEmoji,#overTitle,#overText,#overStats,#overIsland){display:none!important}
+#over.wd-round > :not(#wdOver){display:none!important}
+#wdOver{text-align:center;margin-bottom:18px}
+#wdOver .tl-pic{height:min(38vh,340px);margin:-30px -16px 12px;border-radius:0 0 26px 26px}
+@media (min-width:700px){#wdOver .tl-pic{margin:0 0 16px;border-radius:26px}}
+#wdOver h2{margin:0;font-size:clamp(1.7rem,8vw,2.3rem);line-height:1.12;outline:0;text-wrap:balance}
+#wdOver h3{margin:20px 0 8px;font-size:1.05rem;text-align:start}
+#wdOver :is(.tl-lines,.tl-tip){text-align:start}
+.wd-sub{margin:6px auto 2px;max-width:34ch;font-size:1.05rem;line-height:1.38;text-wrap:balance}
+.wd-all{margin:12px 0 0}
+.wd-all .bar{height:14px}
+.wd-all small{display:block;margin-top:5px;color:var(--muted);font-size:.95rem}
+#over.wd #restartBtn.ghost{width:100%}
+#wdOver .wd-all.in-pic{margin:0}
+body:has(#over.wd:not([hidden])) .toasts{top:auto;bottom:0;padding:0 16px calc(16px + env(safe-area-inset-bottom,0px))}
+body:has(#over.wd:not([hidden])) #luBan{top:calc(10px + env(safe-area-inset-top,0px))!important}
+body:has(#over.wd:not([hidden])) .jx-np{visibility:hidden}
+/* news comes in over the picture, never over the question */
+body:has(#game.wd-on:not([hidden]) #wdStrip:not(.none)) .toasts{padding-top:calc(var(--wd-hud,60px) + env(safe-area-inset-top,0px) + 6px)}
+body:has(#game.wd-on:not([hidden]) #wdStrip:not(.none)) .jx-banner{top:calc(var(--wd-hud,60px) + env(safe-area-inset-top,0px) + 34px)}
+@media (max-width:760px){body:has(#game.wd-on:not([hidden]) #wdStrip:not(.none)) .jx-np{z-index:41;bottom:auto;top:calc(var(--mob-hud,160px) - 8px);right:12px;width:max-content;margin-inline:auto;translate:0 -100%}}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) #wdStrip > svg{filter:brightness(.92)}}
+:root[data-theme="dark"] #wdStrip > svg{filter:brightness(.92)}
+body.noanim :is(.wd-mv,.wd-mv .in,.wd-slots .in,#wdOk){transition:none;animation:none!important}
+@media (prefers-reduced-motion:reduce){:is(.wd-mv,.wd-mv .in,.wd-slots .in,#wdOk){transition:none;animation:none!important}}
+@media (orientation:landscape) and (max-height:520px){#wdOver .tl-pic{max-width:calc(38vh*2.9);margin:0 auto 12px;border-radius:22px}}
+/* what the round brought: loot, trophies, a new level */
+#wdNews{list-style:none;margin:16px 0 0;padding:0;display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
+#wdNews[hidden]{display:none}
+#wdNews li{display:flex;align-items:center;gap:8px;max-width:100%;box-sizing:border-box;padding:6px 14px 6px 10px;border-radius:999px;background:var(--gold-soft);text-align:start;line-height:1.25}
+#wdNews li.new{animation:wdNews .45s cubic-bezier(.2,1.4,.4,1) backwards;animation-delay:calc(.5s + var(--i)*.14s)}
+#wdNews i{flex:none;font-style:normal;font-size:1.2rem}
+#wdNews span{min-width:0;font-weight:700;font-size:.95rem;overflow-wrap:anywhere}
+@keyframes wdNews{from{opacity:0;transform:scale(.7)}to{opacity:1;transform:none}}
+body.noanim #wdNews li{animation:none!important}
