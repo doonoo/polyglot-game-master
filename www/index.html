@@ -1173,6 +1173,92 @@ body.noanim :is(.wd-hit,.wd-foe i,.wd-mv .in,#wdPlay .tile,#tiles .tile,#submitB
 body.noanim .wd-hit{opacity:1}
 @media (prefers-reduced-motion:reduce){:is(.wd-foe i,#game.wd-on #tiles .tile,#wdPlay .tile,#submitBtn.wd-ready,#wdAsk.new .wd-bub){animation:none!important;transition:none}.wd-mv:is(.dash,.lunge,.hurt,.fall,.talk) .in{animation:none!important}.wd-hit{animation-name:wdFade}}
 @keyframes wdFade{0%,70%{opacity:1}100%{opacity:0}}
+/* ===== The menu: a picture for every mode (world_menu.js) ===== */
+.wm-menu :is(#goChange,#modes,#modesMore,#moreBtn,#startBtn,#wmPark){display:none!important}
+.wm-menu section:has(> #modes){display:none}
+/* the title makes room once somebody plays */
+.wm-menu.wm-known .hero{padding-block:16px;min-height:0}
+.wm-menu.wm-known .hero :is(.lede,.glyphs){display:none}
+
+#wmLang h2,#wmH{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+#wmLang{margin-bottom:14px}
+#goScene > svg{position:absolute;inset:0;width:100%;height:100%}
+#wmGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(10.4rem,46%),1fr));grid-auto-flow:dense;gap:12px}
+@media (min-width:640px){#wmGrid{grid-template-columns:repeat(auto-fill,minmax(12rem,1fr));gap:14px}}
+
+/* thirteen don't make pairs: with no card open Sandbox gets a row of its own */
+@media (max-width:639px){#wmGrid:not(:has(.wm.on)) .wm[data-id="9"]{grid-column:1/-1}#wmGrid:not(:has(.wm.on)) .wm[data-id="9"] .wm-p{height:clamp(120px,36vw,170px)}}
+
+/* a tile: the picture, and the name on a band in the colour of the mode */
+.wm{display:flex;flex-direction:column;border-radius:18px;overflow:hidden;background:var(--card);isolation:isolate}
+.wm-t{position:relative;display:flex;flex-direction:column;flex:1;width:100%;padding:0;border:0;border-radius:0;background:none;box-shadow:none;color:#1C1A33;font:inherit;text-align:start;cursor:pointer}
+.wm-p{position:relative;display:block;height:clamp(104px,29vw,132px);overflow:hidden;background:color-mix(in srgb,var(--c) 45%,#fff)}
+.wm-p > svg{position:absolute;inset:0;width:100%;height:100%}
+.wm-n{display:flex;align-items:center;flex:1;min-height:46px;box-sizing:border-box;padding:7px 12px 9px;background:var(--c)}
+.wm-n b{font-family:"Bricolage Grotesque",sans-serif;font-size:1.06rem;line-height:1.14;overflow-wrap:anywhere}
+.wm-t:focus-visible{outline:0}
+.wm-t:focus-visible::before{content:"";position:absolute;inset:0;z-index:2;border:3px solid var(--violet);border-radius:18px;pointer-events:none}
+@media (hover:hover){.wm-t:hover .wm-p > svg{transform:scale(1.035)}.wm-p > svg{transition:transform .35s cubic-bezier(.2,.8,.3,1);transform-origin:50% 100%}}
+.wm-t:active .wm-n{filter:brightness(.95)}
+.wm-new{position:absolute;top:8px;inset-inline-start:8px;padding:3px 10px;border-radius:999px;background:#1C1A33;color:#fff;font-style:normal;font-weight:700;font-size:.86rem;line-height:1.3}
+
+/* the open one: the same picture, wider, with everything about the mode under it */
+.wm.on{grid-column:1/-1}
+.wm.on .wm-t{flex:none}
+.wm-p.big{height:clamp(128px,38vw,190px)}
+.wm.on .wm-n{padding-inline:16px;padding-inline-end:44px}
+.wm.on .wm-n b{font-size:1.3rem}
+.wm.on .wm-n::after{content:"";position:absolute;inset-inline-end:18px;bottom:19px;width:10px;height:10px;border:solid #1C1A33;border-width:3px 0 0 3px;transform:rotate(45deg)}
+.wm-b{padding:14px 16px 16px}
+.wm-d{margin:0 0 12px;font-size:1.05rem;line-height:1.4;text-wrap:pretty}
+.wm-far{margin:0 0 12px;color:var(--muted)}
+.wm-b .wd-all{margin:0 0 12px}
+.wm-b > .primary{width:100%;margin-top:4px;font-size:1.15rem}
+.wm-b > .primary small{margin-inline-start:6px;font-weight:500;font-size:.95rem;opacity:.9}
+.wm-b > .note{margin:8px 0 0}
+.wm-b > .note:empty{display:none}
+.wm-over{display:block;margin:6px auto -4px;padding:9px 16px;min-height:40px;border:0;background:none;box-shadow:none;color:var(--violet);font:700 .98rem/1.2 "Atkinson Hyperlegible",sans-serif;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.wm-over.sure{color:#C9303D}
+.wm-rank{margin:10px 0 0;text-align:center;color:var(--muted);font-size:.95rem}
+.wm-scene{position:absolute;inset:0;display:block}
+.wm-scene .tl-leo{height:78%}
+.wm.on.new .wm-b{animation:wmOpen .28s cubic-bezier(.2,.8,.3,1)}
+@keyframes wmOpen{from{opacity:0;transform:translateY(-10px)}to{opacity:1;transform:none}}
+body.noanim :is(.wm-b,.wm-p > svg){animation:none!important;transition:none}
+@media (prefers-reduced-motion:reduce){.wm.on.new .wm-b{animation:none}.wm-p > svg{transition:none}}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .wm-p > svg{filter:brightness(.92)}}
+:root[data-theme="dark"] .wm-p > svg{filter:brightness(.92)}
+
+/* the panels inside a card: what they ask without what they explain */
+.wm-slot .group{margin:0 0 12px}
+.wm-slot .group > h2,.wm-slot #levelNote:empty{display:none}
+.wm-slot .levels .lv{position:relative}
+.wm-slot .lv.wm-ok::after{content:"✓";margin-inline-start:5px;font-size:.9em}
+.wm-slot #stayRow{padding:6px 2px 0;border:0;margin:8px 0 0}
+.wm-slot #stayRow small{display:none}
+.wm-slot :is(#dlgHow,#dlgPickRow){display:none!important}
+.wm-slot #gymBody > :is(p,h3,.grow){display:none}
+.wm-slot #gymBody .glist{margin-top:12px}
+.wm-slot #gymBody .crules{margin-top:10px}
+.wm-slot #gymBody .crules label{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.wm-slot #gymBody .crules select{width:auto;min-width:6rem}
+.wm-going #gymBody :is(.glist,.crules){display:none!important}
+.wm-slot #cardHow{display:none}
+.wm-b > #syBox{margin-top:18px}
+
+/* Sandbox: folds, and rows that fit a phone */
+.wm-fold{border-top:1px solid var(--line)}
+.wm-fold > summary{display:flex;align-items:center;gap:4px 12px;min-height:50px;padding:8px 26px 8px 2px;position:relative;list-style:none;cursor:pointer}
+.wm-fold > summary::-webkit-details-marker{display:none}
+.wm-fold > summary::after{content:"";position:absolute;inset-inline-end:6px;top:50%;width:8px;height:8px;margin-top:-7px;border:solid var(--muted);border-width:0 2.5px 2.5px 0;transform:rotate(45deg)}
+.wm-fold[open] > summary::after{margin-top:-2px;transform:rotate(225deg)}
+.wm-fold > summary b{flex:none;max-width:56%}
+.wm-fold > summary small{flex:1;min-width:0;text-align:end;color:var(--muted);font-size:.95rem;line-height:1.25;overflow-wrap:anywhere}
+.wm-fold > :not(summary){margin-bottom:12px}
+.wm-fold + :not(.wm-fold){border-top:1px solid var(--line);padding-top:12px}
+.wm-slot #customBody .crules{display:grid;gap:8px}
+.wm-slot #customBody .crules label:not(.ctog){display:grid;grid-template-columns:minmax(0,1fr) minmax(0,54%);align-items:center;gap:10px}
+.wm-slot #customBody .crules select{width:100%;min-width:0}
 #frLanguage{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:0 0 10px}
 #frLocale{width:auto;min-width:0;max-width:100%;margin-inline-start:auto}
 html:is([lang="ar"],[lang="zh"],[lang="fr"],[lang="pt"]) :is(.mode,.frcourse,.chip,.gl,.ghost,.primary,.stitem,.vabtns button){
@@ -32480,16 +32566,18 @@ document.addEventListener("keydown", e => {
 }, true);
 
 /* ---------- every mode keeps its place ----------
-   A snapshot, not the whole run: the finished lessons by name (an update may add lessons), the review queue, the words and
-   the score. The question is not in it; coming back starts with a new one. In the profile, so a backup takes it along. */
-const WD_KEEP = new Set([1, 4, 5, 6, 7, 8, 10, 11, 12]), WD_SUB = {10:"gym", 11:"card", 12:"dlg"};      // the last three keep their state in a part of their own
-const wdKey = (mode, target, native, level, isl) => [wdM(mode), LANG_CODE[target], LANG_CODE[native], mode === 6 ? isl : mode === 10 ? "" : level].join("|");
+   A snapshot, not the whole run: the finished lessons by name (an update may add lessons), the review queue, the words, the
+   round and the score. The question is not in it; coming back starts with a new one. In the profile, so a backup takes it along. */
+const WD_KEEP = new Set([1, 3, 4, 5, 6, 7, 8, 10, 11, 12]), WD_SUB = {10:"gym", 11:"card", 12:"dlg"};      // the last three keep their state in a part of their own
+const wdKey = (mode, target, native, level, isl) => [wdM(mode), LANG_CODE[target], LANG_CODE[native], mode === 6 ? isl : mode === 3 || mode === 10 ? "" : level].join("|");      // Survivor and the gym have one run for all levels
 const wdKeyOf = st => wdKey(st.mode, st.target, st.native, st.level, st.islandId);
 const wdKeeps = st => !!(st && WD_KEEP.has(wdM(st.mode)) && st.status === "playing" && st.clock !== "attack" && st.stats && st.stats.answered > 0);
 let wdDrop = false;      // Start over: the run on screen is not worth keeping
 function wdStash(st){
   if(!wdKeeps(st) || luTP() || !wdHere()) return;
-  const o = {t:Date.now(), xp:st.xp || 0, stats:clone(st.stats), srs:st.srs.map(x => [x.k, x.type, x.m || "", x.c || 0]), cy:st.cycles || 0, no:st.rd ? st.rd.no : 1, met:(st.met || []).slice(-60), lu:st.lu ? st.lu.stars || 0 : 0};
+  const o = {t:Date.now(), xp:st.xp || 0, stats:clone(st.stats), srs:st.srs.map(x => [x.k, x.type, x.m || "", x.c || 0]), cy:st.cycles || 0, no:st.rd ? st.rd.no : 1, met:(st.met || []).slice(-60), lu:st.lu ? st.lu.stars || 0 : 0, lb:st.lbId || ""};
+  if(st.rd && !st.rd.end) o.rd = {no:st.rd.no, n:st.rd.n, r:st.rd.r, w:st.rd.w, got:st.rd.got.slice(-WD_LEN), miss:st.rd.miss.slice(-12), seen:st.rd.n};
+  if(st.mode === 3){ o.lv = st.level; o.hp = st.hp; }
   if(st.syllabus) o.done = st.syllabus.filter((_, i) => st.done[i]);
   if(st.hit && st.syllabus) o.hit = st.syllabus.map((k, i) => [k, st.hit[i]]).filter((x, i) => x[1] != null && !st.done[i]);
   if(st.cefr) o.cefr = 1;
@@ -32506,6 +32594,9 @@ function wdWake(st, o){
   st.srs = (Array.isArray(o.srs) ? o.srs : []).map(([k, type, m, c]) => ({k:String(k), type, m, c:+c || 0}));
   st.lu = {stars:+o.lu || 0, got:[], ev:null, n:0};
   st.rd = wdRound(+o.no || 1);
+  if(o.rd && Array.isArray(o.rd.got) && Array.isArray(o.rd.miss)) Object.assign(st.rd, clone(o.rd));
+  if(o.lb) st.lbId = String(o.lb);      // one run, one row on the scoreboard
+  if(st.mode === 3){ if(hasLevel(3, st.target, o.lv)) st.level = o.lv; if(+o.hp > 0) st.hp = +o.hp; }
   if(o.cefr) st.cefr = 1;
   const sub = WD_SUB[st.mode];
   if(sub){ if(o[sub]) st[sub] = clone(o[sub]); if(+o.hp > 0) st.hp = +o.hp; if(st.gym && st.gym.picks.length) st.level = st.gym.picks[0].lv; return st; }
@@ -32521,12 +32612,14 @@ function wdWake(st, o){
   return st;
 }
 /* what Play goes on with: the run on screen, a kept one, or nothing (then it starts a new one) */
+/* a workout at another level than the one chosen now is not the one to go on with */
+const wdGymOther = (target, gym) => { const p = gymPref(target), x = gym && gym.picks && gym.picks[0]; return !!(p && x && x.lv !== p); };
 function wdSaved(mode, target, native, level, isl){
   if(!WD_KEEP.has(wdM(mode))) return null;
   const key = wdKey(mode, target, native, level, isl);
-  if(S && S.status === "playing" && wdDef(S) && WD_KEEP.has(wdM(S.mode)) && S.clock !== "attack" && wdKeyOf(S) === key) return {key, now:true};
+  if(S && !(mode === 10 && wdGymOther(target, S.gym)) && S.status === "playing" && wdDef(S) && WD_KEEP.has(wdM(S.mode)) && S.clock !== "attack" && wdKeyOf(S) === key) return {key, now:true};
   const o = wdHere() && wdP().run[key];
-  return o ? {key, o} : null;
+  return o && !(mode === 10 && wdGymOther(target, o.gym)) ? {key, o} : null;
 }
 function wdResume(){
   const m = setup.mode, isl = m === 6 ? wdIsland(setup.target, setup.native) : "", got = profile.clock === "attack" ? null : wdSaved(m, setup.target, setup.native, setup.level, isl);
@@ -33922,6 +34015,394 @@ $("nativeSel").addEventListener("change", () => {
 });
 if(window.__PGM_TEST) window.__enx = {ENX_CONJ_T, ENXC, ENXV, ENXM, EN_BASE, enxNow, enxOf, enxSlip, enxConj, enxTricky, ENXD, CONJ_EN, TRICKY_EN};
 
+/* ===================== The menu: a picture for every mode (3.9) =====================
+   The modes used to be a list of thirteen texts far down the page, with the level, the lists to choose from and the Start
+   button below it. Now they are thirteen pictures right under the Start card. A tap opens one in place: what it is, how far
+   you are, the level and Play. Play goes on where you left off; what comes next is the game's business. Lists to choose
+   from (an island, a conversation, a story stage, a pattern) are in Sandbox only.
+
+     #wmBox      the grid. A tile is .wm with a button .wm-t (picture and name); the open one is .wm.on and also has .wm-b
+     #wmPark     where the panels of the modes (#levelGroup, #gymGroup, #customGroup) wait while no card shows them
+     .wm-fold    Sandbox's settings, folded: the summary says what is set
+     profile.wd.set   the course, the mode and the level of each course, so the menu opens the way it was left
+
+   The old list (#modes, #modesMore) stays in the page, hidden: other files put their badges and new names on it, and the
+   tests pick their modes there. Without this layer (tests, unless __WD_FORCE) the menu is the old one. */
+Object.assign(I18N.en, {
+  wm_h:"Modes", wm_play:"Play", wm_cont:"Continue", wm_over:"Start over", wm_sure:"Tap again to start over", wm_close:"Close",
+  wm1:"Mixed questions from the whole level. Every right answer waters Leo's garden.",
+  wm16:"A town lost its words, and you bring them back. New lessons start here.",
+  wm3:"Three hearts, no hints, from A1 to the top. How high can you climb?",
+  wm4:"Prices, dates, times and sums at Rosa's market stall.",
+  wm5:"Fifty words for every level, each with its photo.",
+  wm6:"Fifteen phrases about one part of your life. The island fills up as you learn them by heart.",
+  wm7:"Verb forms, tense by tense. Every right answer is one stop closer to the station.",
+  wm7z:"个, 本, 张 and the other little words Chinese needs. Every right answer is one stop closer to the station.",
+  wm8:"Words that look or sound alike. Light the lanterns to find the right way.",
+  wm10:"Three grammar points picked for you. Every right answer puts more weight on the bar.",
+  wm11:"Build sentences out of word cards and beat three foes. Long sentences and right answers in a row hit harder.",
+  wm12:"Talk to the people in town, one reply at a time.",
+  wm9:"Decide everything yourself: what you drill, how you answer, how long it lasts.",
+  wmpd:"One sentence at a time: type it until it sticks, then say it from memory.",
+  wm_best:"Best so far: {n} kg", wm_pd:"{n} of {d} patterns learned", wm_rounds:"Questions",
+  wm_one:"Choose one thing", wm_oneN:"Play exactly this, whatever comes next.", wm_isl:"An island", wm_talk:"A conversation", wm_stage:"A stage of the story", wm_pat:"A pattern drill",
+  wm_islT:"Choose an island", wm_talkT:"Choose a conversation", wm_on:"{n} on", wm_allon:"All on", wm_exact:"{n} picked", wm_nothing:"Nothing picked", wm_noend:"No end", wm_q:"{n} questions", wm_heart:"{n} hearts", wm_ends:"{n} of 2 endings"
+});
+Object.assign(I18N.es, {
+  wm_h:"Modos", wm_play:"Jugar", wm_cont:"Continuar", wm_over:"Empezar de nuevo", wm_sure:"Toca otra vez para empezar de nuevo", wm_close:"Cerrar",
+  wm1:"Preguntas variadas de todo el nivel. Cada acierto riega el jardín de Leo.",
+  wm16:"Un pueblo perdió sus palabras y tú se las devuelves. Las lecciones nuevas empiezan aquí.",
+  wm3:"Tres corazones, sin pistas, desde A1 hasta la cima. ¿Hasta dónde subes?",
+  wm4:"Precios, fechas, horas y sumas en el puesto de Rosa.",
+  wm5:"Cincuenta palabras por nivel, cada una con su foto.",
+  wm6:"Quince frases sobre una parte de tu vida. La isla se llena a medida que las aprendes de memoria.",
+  wm7:"Formas verbales, tiempo por tiempo. Cada acierto te acerca una parada a la estación.",
+  wm7z:"个, 本, 张 y las demás palabritas que el chino necesita. Cada acierto te acerca una parada a la estación.",
+  wm8:"Palabras que se parecen o suenan igual. Enciende los faroles para encontrar el camino.",
+  wm10:"Tres puntos de gramática elegidos para ti. Cada acierto pone más peso en la barra.",
+  wm11:"Forma frases con cartas de palabras y vence a tres rivales. Las frases largas y los aciertos seguidos pegan más fuerte.",
+  wm12:"Habla con la gente del pueblo, una respuesta a la vez.",
+  wm9:"Decide todo tú: qué practicas, cómo respondes y cuánto dura.",
+  wmpd:"Una frase a la vez: escríbela hasta que se te quede y luego dila de memoria.",
+  wm_best:"Tu mejor marca: {n} kg", wm_pd:"{n} de {d} patrones aprendidos", wm_rounds:"Preguntas",
+  wm_one:"Elegir una sola cosa", wm_oneN:"Juega justo esto, toque lo que toque.", wm_isl:"Una isla", wm_talk:"Una conversación", wm_stage:"Una etapa de la historia", wm_pat:"Un patrón",
+  wm_islT:"Elige una isla", wm_talkT:"Elige una conversación", wm_on:"{n} activos", wm_allon:"Todo activado", wm_exact:"{n} elegidos", wm_nothing:"Nada elegido", wm_noend:"Sin final", wm_q:"{n} preguntas", wm_heart:"{n} corazones", wm_ends:"{n} de 2 finales"
+});
+const WM_IDS = [16, 1, 12, 11, 5, 6, 4, 7, 8, 10, 3, "pd", 9], WM_PD = {ico:"🔁", color:"#FFCF70"};
+const wmColor = id => id === "pd" ? WM_PD.color : (MODES.find(m => m.id === id) || {}).color || "#B9AEFF";
+/* names come from the old list: other files rename a card there (Mandarin's measure words) */
+const wmName = id => { const b = id === "pd" ? $("pdOpen") : document.querySelector(`#menu .mode[data-mode="${id}"]`), n = b && b.querySelector("b"); return n && n.textContent || modeName(id); };
+const wmText = id => t(id === 7 && LANG_CODE[setup.target] === "zh" ? "wm7z" : "wm" + id);
+const wmTwo = () => !!TPS.on;
+
+/* ---------- the pictures ----------
+   A tile is a piece of the strip its mode has during a game, with things already growing in it. */
+const wmTen = got => Object.assign(wdRound(1), {n:got.length, r:got.length, got});
+function wmDemo(id){
+  const st = {mode:id, target:setup.target, native:setup.native, level:"A1", status:"playing", clock:"off", stats:{answered:9, correct:8, streak:3, best:3}, hp:3, srs:[], syllabus:[], done:[], met:[], cycles:0, current:null, rd:wmTen(Array(5).fill(1))};
+  if(id === 4) st.rd = wmTen(["7", "$12", "8:30", "50", "3"]);
+  if(id === 5) st.rd = wmTen(["☕", "🐶", "🌧️", "🍎", "🚲", "🏠", "🐟", "🎸"]);
+  if(id === 6){ st.islandId = islandsFor(setup.target)[0].id; st.syllabus = Array.from({length:15}, (_, i) => "p" + i); st.done = st.syllabus.map((_, i) => i < 12); }
+  if(id === 9){ st.custom = {rounds:0, hearts:0}; st.rd = wmTen(Array(10).fill(1)); }
+  if(id === 10){ st.gym = {rounds:15, picks:[]}; st.level = "A1"; }
+  if(id === 11) st.card = {foe:0, hp:100, max:170, chain:2, best:2, dealt:70};
+  if(id === 12) st.dlg = {order:["cafe"], si:0, ti:0, right:0, asked:0};
+  return st;
+}
+/* which part of the strip a tile shows: x, y, width, height */
+const WM_BOX = {1:[78, 158, 236, 153], 3:[84, 96, 268, 174], 4:[-92, 140, 270, 175], 5:[176, 134, 264, 172], 6:[-116, 136, 270, 175], 7:[60, 150, 250, 162], 8:[74, 142, 262, 170], 9:[-60, 126, 500, 188], 10:[58, 92, 336, 218], 11:[36, 122, 290, 188], 12:[52, 112, 322, 209], 16:[60, 126, 286, 186], pd:[-76, 112, 262, 170]};
+function wmLayers(d, st, mood){
+  const at = (x, y, k, svg) => svg ? `<g transform="translate(${x} ${y}) scale(${k} ${Math.abs(k)})">${svg}</g>` : "", who = d.who(st, mood || "happy"), put = near => who.filter(x => (x[0][0] === "+") === near).map(x => at(...x.slice(1))).join("");
+  return d.back(st) + (d.slots ? d.slots(st).map(x => at(...x)).join("") : "") + put(false) + (d.front ? d.front(st) : "") + put(true);
+}
+function wmArt(id){
+  const code = LANG_CODE[setup.target];
+  if(id === 16) return talePlace("village", {plain:1, word:wdSign("village", code)}) + TA.g("translate(150 304) scale(.66)", TA.actor("leo", "happy")) + TA.g("translate(256 304) scale(-.66 .66)", TA.actor("nia", "happy"));
+  if(id === "pd") return WA.place.wire() + WA.place.wires() + TA.g(`translate(-40 ${WA.wireY(-40) + 2}) scale(.62)`, TA.actor("pico", "cheer")) + [2, 2, 1, 1, 0].map((s, i) => { const x = 34 + i * 54; return TA.g(`translate(${x} ${WA.wireY(x)}) scale(1.35)`, WA.bird(i, s)); }).join("");
+  const st = wmDemo(id);
+  if(id === 8){ const it = ((TRICKY[code] || {}).A1 || []).find(x => x && x.o && x.o.length > 1 && x.o.every(w => String(w).length < 8)), o = it ? it.o : ["?", "?"];
+    return WA.place.wood() + Array.from({length:10}, (_, i) => TA.g(`translate(${-46 + i * 44} 290)`, WA.lantern(i < 5))).join("") + TA.g("translate(236 300) scale(1.1)", WA.signpost(o[0], o[1])) + TA.g("translate(134 304) scale(.66)", TA.actor("leo", "think")); }
+  // the two who fight stand closer together than in a game
+  if(id === 11) return WA.place.arena({k:0}) + TA.g("translate(112 306) scale(.7)", TA.actor("leo", "happy")) + TA.g("translate(256 306) scale(.9)", WA.foe(0, "angry"));
+  return wmLayers(WD[id], st, id === 10 ? "cheer" : "happy");
+}
+const wmSvg = (box, body, how) => `<svg viewBox="${box}" preserveAspectRatio="xMidYMax ${how || "slice"}" aria-hidden="true" focusable="false">${body}</svg>`;
+/* drawn once and kept: the menu is rendered again with every tap. Drawing waits until the page is up. */
+const wmKept = new Map();
+let wmQueue = [], wmTimer = 0;
+function wmPic(id){
+  const key = [id, id === 8 || id === 12 || id === 16 || id === 6 ? setup.target : ""].join("|");
+  let el = wmKept.get(key);
+  if(!el){
+    el = document.createElement("span"); el.className = "wm-p"; el.dir = "ltr"; wmKept.set(key, el);
+    const draw = () => { if(el.firstChild) return; try{ el.innerHTML = wmSvg(WM_BOX[id].join(" "), wmArt(id)); }catch(e){} };
+    el.wmDraw = draw;
+    if(window.__PGM_TEST) draw(); else { wmQueue.push(draw); clearTimeout(wmTimer); wmTimer = setTimeout(wmPump, 60); }
+  }
+  return el;
+}
+function wmPump(){ const f = wmQueue.shift(); if(!f) return; f(); wmTimer = setTimeout(wmPump, 0); }
+
+/* ---------- how far you are ---------- */
+/* what Play would go on with, or null */
+function wmGot(id){
+  if(id === "pd" || wmTwo() || profile.clock === "attack") return null;
+  const m = id === 1 ? setup.mode === 2 ? 2 : 1 : id;
+  if(id === 9 || id === 16) return S && S.status === "playing" && S.mode === id && S.target === setup.target && S.native === setup.native && (id === 9 || S.level === setup.level) ? {now:true} : null;
+  return wdSaved(m, setup.target, setup.native, setup.level, id === 6 ? wdIsland(setup.target, setup.native) : "");
+}
+/* the state it was left in, good enough for a picture and a line of text */
+function wmState(id, got){
+  if(!got) return null;
+  if(got.now) return S;
+  const st = {mode:id, target:setup.target, native:setup.native, level:setup.level, status:"playing", clock:"off", stats:{answered:0, correct:0, streak:0, best:0}, hp:3, srs:[], done:[], met:[], cycles:0, current:null};
+  if(id === 6){ st.islandId = wdIsland(setup.target, setup.native); st.island = (ISLANDS.find(i => i.id === st.islandId) || {})[LANG_CODE[setup.native]] || ""; }
+  try{ return wdWake(st, got.o); }catch(e){ return null; }
+}
+/* [how many, of how many, in words] or just a line of text */
+function wmFar(id, st){
+  const code = LANG_CODE[setup.target];
+  if(id === "pd"){ const n = (typeof DRILLS === "undefined" ? [] : DRILLS).filter(d => { const x = (profile.drills || {})[code + "|" + d.id]; return x && x.done > 0; }).length; return n ? [n, DRILLS.length, t("wm_pd", {n, d:DRILLS.length})] : null; }
+  if(id === 3){ const b = +wdP().best[code] || 0; return b ? t("wd3_old", {n:b}) : null; }
+  if(id === 10){ const lv = gymPlan(setup.target, gymPref(setup.target)).lv, all = lv ? gymLessons(setup.target, lv) : [], n = all.filter(x => gymSolid(setup.target, lv, x)).length; return all.length ? [n, all.length, t("gLvSolid", {lv, s:n, n:all.length})] : null; }
+  if(!st) return null;
+  if(id === 1){ const g = wdStages(st), n = g.filter(x => x === 3).length, up = g.filter(x => x && x < 3).length; return [n, g.length, t("wd1_all", {lv:st.level, n, d:g.length}) + (up ? " · " + t("wd1_grow", {n:up}) : "")]; }
+  if(id === 4) return wdBar(st, "wd4_all"); if(id === 7) return wdBar(st, "wd7_all"); if(id === 8) return wdBar(st, "wd8_all");
+  if(id === 5) return [st.vocabCleared || 0, 50, t("wd5_all", {lv:st.level, n:st.vocabCleared || 0, d:50})];
+  if(id === 6){ const g = wdIsle(st), n = g.filter(x => x === 3).length; return [n, g.length, t("wd6_all", {n, d:g.length, name:uiLabel(st.island)})]; }
+  if(id === 11) return [st.card.foe, CARD_FOES.length, t("wd11_foes", {n:st.card.foe, d:CARD_FOES.length})];
+  return null;
+}
+
+/* ---------- the grid ---------- */
+let wmOpen = 0, wmLast = null, wmLevel = "";      // wmLevel: the level chosen before Island Hopper, which has only one
+const WM_PARK = ["levelGroup", "gymGroup", "customGroup", "islandGroup"];
+(() => {
+  if(!wdHere()) return;
+  const box = document.createElement("section"); box.id = "wmBox"; box.className = "group"; box.setAttribute("aria-labelledby", "wmH");
+  box.innerHTML = `<h2 id="wmH"></h2><div id="wmGrid"></div>`;
+  const park = document.createElement("div"); park.id = "wmPark"; park.hidden = true;
+  $("goChange").after(box); box.after(park);
+  $("menu").classList.add("wm-menu");
+  const lang = $("targetSel").closest("section"); lang.id = "wmLang"; box.before(lang);      // the course stands right above the modes: everything below depends on it
+  box.addEventListener("click", wmClick);
+})();
+function wmPark(){ if(!$("wmPark")) return; if($("syBox")) $("levelGroup").append($("syBox")); $("wmPark").append(...WM_PARK.map($).filter(Boolean), $("startNote")); }
+function wmDraw(){
+  const grid = $("wmGrid"), cur = wdM(setup.mode);
+  if(!grid) return;
+  // somebody else chose a mode (the welcome sheet, a link to Sandbox): show its card
+  if(wmLast !== null && wmLast !== cur && wmOpen !== "pd") wmOpen = cur;
+  if(wmOpen && wmOpen !== "pd" && wmOpen !== cur) wmOpen = cur;
+  wmLast = cur;
+  $("wmH").textContent = t("wm_h");
+  $("menu").classList.toggle("wm-known", (profile.answered || 0) > 0);
+  if(!grid.children.length) grid.innerHTML = WM_IDS.map(id => `<div class="wm" data-id="${id}" style="--c:${wmColor(id)}"><button type="button" class="wm-t" data-wm="${id}"><span class="wm-n"><b></b></span></button></div>`).join("");
+  for(const el of grid.children){
+    const id = el.dataset.id === "pd" ? "pd" : +el.dataset.id, on = wmOpen === id, b = el.firstChild, was = el.classList.contains("on");
+    el.classList.toggle("on", on); b.setAttribute("aria-expanded", String(on));
+    b.querySelector("b").textContent = wmName(id);
+    const old = b.querySelector(".wm-p");
+    if(on) wmCard(el, id, !was);
+    else {
+      if(el.children[1]) el.children[1].remove();
+      const pic = wmPic(id); if(old !== pic){ if(old) old.remove(); b.prepend(pic); }
+    }
+    wmBadge(b, id);
+  }
+  if(!wmOpen) $("wmPark").before($("startNote"));
+}
+/* "Start here", until the first game is over (firstrun.js decides) */
+function wmBadge(b, id){
+  const src = document.querySelector(`#modes .mode[data-mode="${id}"] .frbadge:not([hidden])`); let x = b.querySelector(".wm-new");
+  if(!src){ if(x) x.remove(); return; }
+  if(!x){ x = document.createElement("i"); x.className = "wm-new"; b.append(x); }
+  x.textContent = src.textContent;
+}
+/* the open one */
+function wmCard(el, id, fresh){
+  const b = el.firstChild, got = wmGot(id), st = wmState(id, got), far = wmFar(id, st), d = id === "pd" ? null : WD[id];
+  const pic = document.createElement("span"); pic.className = "wm-p big"; pic.dir = "ltr";
+  let body = "";
+  try{ if(st && d) body = wmLayers(d, st); }catch(e){}
+  if(id === 16) pic.innerHTML = wmStory() || wmSvg("-20 96 440 216", wmArt(id));
+  else pic.innerHTML = wmSvg(id === "pd" ? "-110 140 480 176" : body ? d.box || WA_BAND : id === 6 ? "-130 122 560 190" : id === 11 ? "-60 112 500 196" : "-40 112 480 196", body || wmArt(id), body ? "meet" : "");
+  const old = b.querySelector(".wm-p"); if(old) old.replaceWith(pic); else b.prepend(pic);
+  let box = el.children[1];
+  if(!box){ box = document.createElement("div"); box.className = "wm-b"; el.append(box); }
+  const ms = id === "pd" ? 0 : luP().mstar[luModeKey(id)] || 0, rk = ms ? luRank(ms) : null;
+  box.innerHTML = `<p class="wm-d">${esc(wmText(id))}</p>` +
+    (Array.isArray(far) ? `<div class="wd-all"><div class="bar"><i style="width:${Math.round(100 * far[0] / Math.max(1, far[1]))}%"></i></div><small>${esc(far[2])}</small></div>` : far ? `<p class="wm-far">${esc(far)}</p>` : "") +
+    `<div class="wm-slot"></div>
+    <button type="button" class="primary" data-wmgo="${id}">${esc(t(got ? "wm_cont" : "wm_play"))}${got && st && d && st.status === "playing" ? ` <small>${esc(wmProg(d, st))}</small>` : ""}</button>
+    ${got && id !== 16 ? `<button type="button" class="wm-over" data-wmover="${id}">${esc(t("wm_over"))}</button>` : ""}` +
+    (rk ? `<p class="wm-rank">${rk.ico ? rk.ico + " " : ""}${ms} ⭐${rk.next ? ` · ${esc(t("luNextRank", {n:rk.next.need, rank:rk.next.name}))}` : ""}</p>` : "");
+  box.querySelector(".primary").after($("startNote"));
+  if(id === 16 && $("syBox")) box.append($("syBox"));      // the chapters to read again come after Play
+  const slot = box.querySelector(".wm-slot");
+  if(id === 9) box.querySelector(".wm-rank")?.remove();
+  if(id === 10) slot.append($("gymGroup"));
+  else if(id === 9) slot.append($("customGroup"));
+  else if(id !== "pd" && id !== 3 && id !== 6) slot.append($("levelGroup"));
+  if(!slot.children.length) slot.remove();
+  slot.classList.toggle("wm-going", !!got);
+  // the levels finished in this mode
+  const code = LANG_CODE[setup.target]; for(const x of $("levels").children) x.classList.toggle("wm-ok", !!wdP().lv[[id, code, x.dataset.lv].join("|")]);
+  if(fresh){ el.classList.add("new"); setTimeout(() => el.classList.remove("new"), 700); }
+}
+const wmProg = (d, st) => { try{ return st.rd && st.rd.n || st.mode > 8 || st.mode === 3 ? d.prog(st) : ""; }catch(e){ return ""; } };
+/* the chapter that comes next, as on the Start card */
+function wmStory(){
+  try{
+    const code = LANG_CODE[setup.target], all = syStages(code, setup.level), sg = all.find(x => x.cur) || all.find(x => x.stars < 3) || all[0], ch = sg && tlChapter(sg.lv, sg.ch);
+    if(!ch) return "";
+    const mine = all.filter(x => x.ch === sg.ch), n = mine.filter(x => x.done).length;
+    return `<span class="wm-scene" style="--p:${n / Math.max(1, mine.length)}">${tlScene(ch, code, n === mine.length, "-20 96 440 216")}<span class="tl-leo">${tlActor("leo", "happy")}</span></span>`;
+  }catch(e){ return ""; }
+}
+function wmClick(e){
+  const b = e.target.closest("[data-wm],[data-wmgo],[data-wmover]"); if(!b) return;
+  if(b.dataset.wm){
+    const id = b.dataset.wm === "pd" ? "pd" : +b.dataset.wm, el = b.parentNode;
+    try{ Sound.unlock(); Sound.tap(); }catch(err){}
+    if(wmOpen === id) wmOpen = 0;
+    else { wmOpen = id; if(id !== "pd"){ if(!(id === 1 && setup.mode === 2)) setup.mode = id; wmLast = wdM(setup.mode); } }
+    wmKeep = [b.dataset.wm]; renderMenu();
+    if(wmOpen === id) wmShow(el);
+    return;
+  }
+  const id = (b.dataset.wmgo || b.dataset.wmover) === "pd" ? "pd" : +(b.dataset.wmgo || b.dataset.wmover);
+  if(b.dataset.wmgo) return wmGo(id);
+  if(!b.classList.contains("sure")){ b.classList.add("sure"); b.textContent = t("wm_sure"); setTimeout(() => { if(b.isConnected){ b.classList.remove("sure"); b.textContent = t("wm_over"); } }, 4000); return; }
+  try{ Sound.start(); }catch(err){}
+  wdStartOver();
+}
+let wmKeep = null;
+/* the whole card in view, its Play button first of all */
+function wmShow(el){
+  const go = () => {
+    const r = el.getBoundingClientRect(), h = window.innerHeight, y = r.height + 24 > h || r.top < 0 ? r.top - 12 : r.bottom > h - 12 ? r.bottom - h + 12 : 0;
+    if(y) window.scrollBy({top:y, behavior:animOn && !matchMedia("(prefers-reduced-motion:reduce)").matches ? "smooth" : "auto"});
+  };
+  requestAnimationFrame(go);
+}
+function wmGo(id){
+  try{ Sound.unlock(); }catch(e){}
+  if(id === "pd") return $("pdOpen").click();
+  if((id === 9 || id === 16) && wmGot(id)) return $("continueBtn").click();
+  $("startBtn").click();
+}
+
+/* ---------- Dialogues: after two talks one that can end in two ways (missions.js) ---------- */
+const wmEnds = (code, m) => { const v = (profile.missions || {})[code + "|" + m.id]; return v && Array.isArray(v.best) ? v.best.filter(x => x >= 0).length : 0; };
+$("startBtn").addEventListener("click", () => {
+  if(!wdHere() || setup.mode !== 12 || wmTwo() || dlgPick || profile.clock === "attack") return;
+  if(wdSaved(12, setup.target, setup.native, setup.level, "")) return;
+  const p = wdP(), code = LANG_CODE[setup.target], two = msScenes().find(m => wmEnds(code, m) < 2);
+  if(two && (p.talks || 0) >= 2){ p.talks = 0; dlgSetPick(MS_PRE + two.id); setTimeout(() => dlgSetPick(""), 0); }
+  else p.talks = (p.talks || 0) + 1;
+  try{ saveProfile(); }catch(e){}
+}, true);
+
+/* ---------- Sandbox ---------- */
+/* its panel in folds: every head says what is set, so nothing has to be opened to know */
+const wmFolds = new Set();
+function wmSand(){
+  const el = $("customBody"); if(!el || !wdHere() || el.querySelector(".wm-fold")) return;
+  const cfg = curCfg(), pts = ptSel(cfg, LANG_CODE[setup.target]).filter(k => ptFind(setup.target, k)).length, heads = [...el.querySelectorAll(":scope > h3")], next = (h, n) => { const a = []; let x = h.nextElementSibling; while(x && a.length < n && x.tagName !== "H3"){ a.push(x); x = x.nextElementSibling; } return a; };
+  const [pre, what, lvs, games, rules, ans, help] = heads; if(!help) return;
+  const fold = (id, title, sum, nodes) => {
+    const d = document.createElement("details"); d.className = "wm-fold"; d.open = wmFolds.has(id);
+    d.innerHTML = `<summary><b>${esc(title)}</b><small>${esc(sum)}</small></summary>`; d.append(...nodes);
+    d.addEventListener("toggle", () => { d.open ? wmFolds.add(id) : wmFolds.delete(id); });
+    return d;
+  };
+  const text = h => (h.firstChild.textContent || "").trim(), n = sel => el.querySelectorAll(sel).length, val = k => { const s = el.querySelector(k); return s ? s.options[s.selectedIndex].textContent.trim() : ""; };
+  const chips = next(what, 1), lvc = next(lvs, 1), exact = $("cPts"), g = next(games, 1), src = CSRC.filter(s => cfg.sources[s.id]), on = n("[data-cg].on"), off = n('.ctog input:not([data-cb="strict"]):not(:checked)');
+  const out = [];
+  out.push(fold("what", text(what), pts ? t("wm_exact", {n:pts}) : (src.length === CSRC.length ? t("wm_allon") : src.map(s => t("cs_" + s.id)).join(", ")) + " · " + cfg.levels.join(", "), [chips[0], lvc[0], exact].filter(Boolean)));
+  const all = games.querySelector("small"); if(all) g[0].before(all);
+  out.push(fold("games", text(games), t("wm_on", {n:on}), [all, g[0]].filter(Boolean)));
+  const box = rules.nextElementSibling, timed = val('[data-ctime]');
+  out.push(fold("rules", text(rules), [cfg.rounds ? t("wm_q", {n:cfg.rounds}) : t("wm_noend"), cfg.hearts ? t("wm_heart", {n:cfg.hearts}) : "", /^t:0$/.test((el.querySelector("[data-ctime]") || {}).value) ? "" : timed].filter(Boolean).join(", "), [box]));
+  out.push(fold("ans", text(ans), val('[data-cs="answer"]'), [ans.nextElementSibling]));
+  const hb = help.nextElementSibling, ho = hb.querySelectorAll("input:not(:checked)").length;
+  out.push(fold("help", text(help), ho ? t("wm_on", {n:hb.querySelectorAll("input:checked").length}) : t("wm_allon"), [hb]));
+  const one = document.createElement("div"); one.className = "wm-one";
+  one.innerHTML = `<p class="note">${esc(t("wm_oneN"))}</p><div class="chips"><button type="button" class="chip" data-wmsand="talk">💬 ${esc(t("wm_talk"))}</button><button type="button" class="chip" data-wmsand="isl">🏝️ ${esc(t("wm_isl"))}</button><button type="button" class="chip" data-tlsand="1">🗺️ ${esc(t("wm_stage"))}</button><button type="button" class="chip" data-pdsand="1">🔁 ${esc(t("wm_pat"))}</button></div>`;
+  out.push(fold("one", t("wm_one"), "", [one]));
+  const presets = next(pre, 1), save = el.querySelector(".csave"), warn = el.querySelector("p.note.warn");
+  el.replaceChildren(...[presets[0], ...out, warn, save].filter(Boolean));
+}
+renderCustom = wrap("renderCustom", "worldmenu", renderCustom, orig => function(){ const r = orig.apply(this, arguments); try{ wmSand(); }catch(e){} return r; });
+/* the lists: an island, a conversation */
+function wmIslands(){
+  const nat = LANG_CODE[setup.native], code = LANG_CODE[setup.target], won = wdP().isl[code] || [];
+  PracticeRoom.show(t("wm_islT"), langLabel(setup.target), `<div class="msStack">${islandsFor(setup.target).map(i => `<button type="button" class="ghost msCard" data-ms="go" data-id="${esc(i.id)}"><span><b>${esc(uiLabel(i[nat] || i.en))}</b><small>${won.includes(i.id) ? "✓" : ""}</small></span></button>`).join("")}</div>`,
+    {go:b => { PracticeRoom.close(); setup.mode = 6; setup.island = b.dataset.id; $("startBtn").click(); }}, null, {ico:"🏝️", name:modeName(6), color:wmColor(6), lv:setup.level});
+}
+let wmTalkLv = "";
+function wmTalks(lv){
+  const lvs = levelsFor(12, setup.target), ui = dlgUi(), code = LANG_CODE[setup.target];
+  wmTalkLv = lvs.includes(lv || wmTalkLv) ? lv || wmTalkLv : lvs.includes(setup.level) ? setup.level : lvs[0];
+  const keep = setup.level; setup.level = wmTalkLv; const two = msScenes(); setup.level = keep;
+  const row = (id, ico, name, note) => `<button type="button" class="ghost msCard" data-ms="go" data-id="${esc(id)}"><span>${ico} <b>${esc(name)}</b><small>${esc(note || "")}</small></span></button>`;
+  PracticeRoom.show(t("wm_talkT"), langLabel(setup.target), `<div class="chips tl-lvs">${lvs.map(x => `<button type="button" class="chip${x === wmTalkLv ? " on" : ""}" data-ms="lv" data-lv="${x}" aria-pressed="${x === wmTalkLv}">${x}</button>`).join("")}</div>
+    <div class="msStack">${DLG.filter(d => d.lv === wmTalkLv).map(d => row(d.id, d.ico, d.t[ui] || d.t.en)).join("")}${two.map(m => row(MS_PRE + m.id, m.icon, m.title[ui] || m.title.en, t("wm_ends", {n:wmEnds(code, m)}))).join("")}</div>`, {
+    lv:b => wmTalks(b.dataset.lv),
+    go:b => {
+      const id = b.dataset.id, lv = wmTalkLv; PracticeRoom.close();
+      setup.mode = 12; setup.level = lv; dlgSetPick(id);
+      try{ if(id.startsWith(MS_PRE)) $("startBtn").click(); else wdStartOver(); } finally { dlgSetPick(""); }
+    }
+  }, null, {ico:"💬", name:modeName(12), color:wmColor(12), lv:wmTalkLv});
+}
+$("customBody").addEventListener("click", e => { const b = e.target.closest("[data-wmsand]"); if(b) b.dataset.wmsand === "isl" ? wmIslands() : wmTalks(); });
+
+/* ---------- the menu opens the way it was left ---------- */
+function wmRemember(){
+  const p = wdP(), code = LANG_CODE[setup.target], old = p.set || {}, now = {m:setup.mode, t:setup.target, n:setup.native, lv:Object.assign({}, old.lv, {[code]:wmLevel || setup.level})};
+  if(JSON.stringify(old) === JSON.stringify(now)) return;
+  p.set = now; try{ saveProfile(); }catch(e){}
+}
+function wmRecall(){
+  const set = wdP().set, o = S && S.status === "playing" ? {m:S.mode, t:S.target, n:S.native, lv:Object.assign({}, (set || {}).lv, /^(3|6|10)$/.test(S.mode) ? {} : {[LANG_CODE[S.target]]:S.level})} : set;
+  if(!o || !LANG_CODE[o.t] || !LANG_CODE[o.n]) return;
+  setup.target = o.t; setup.native = o.n;
+  if(MODES.some(m => m.id === o.m)) setup.mode = o.m;
+  const lv = (o.lv || {})[LANG_CODE[o.t]]; if(LEVELS.includes(lv)) setup.level = lv;
+  fillLangSelects();
+}
+/* another course: the level this player has there */
+for(const id of ["targetSel", "nativeSel"]) $(id).addEventListener("change", () => {
+  if(!wdHere()) return;
+  const lv = ((wdP().set || {}).lv || {})[LANG_CODE[setup.target]]; if(lv && lv !== setup.level && hasLevel(wdM(setup.mode), setup.target, lv)){ setup.level = lv; renderMenu(); }
+});
+
+/* ---------- layers ---------- */
+let wmBusy = false, wmReady = false;      // ready once the saved game and the remembered course are known (wmBoot)
+renderMenu = wrap("renderMenu", "worldmenu", renderMenu, orig => function(){
+  if(!wmReady || wmBusy) return orig.apply(this, arguments);      // busy: a layer below starts over (langs.js)
+  const a = document.activeElement, at = wmKeep ? `[data-wm="${wmKeep[0]}"]` : a && a.closest && a.closest("#wmBox") ? ["lv", "glv", "wm", "wmgo"].filter(k => k in a.dataset).map(k => `[data-${k}="${a.dataset[k]}"]`)[0] : "";
+  wmKeep = null; wmPark(); wmBusy = true;
+  if(wmLevel && setup.mode !== 6){ setup.level = wmLevel; wmLevel = ""; } else if(!wmLevel && setup.mode === 6) wmLevel = setup.level;
+  let r; try{ r = orig.apply(this, arguments); } finally { wmBusy = false; }
+  try{ wmDraw(); wmRemember(); }catch(e){ console.warn("menu", e); }
+  if(at){ const b = document.querySelector("#wmBox " + at); if(b && document.activeElement !== b) wdFocus(b); }
+  return r;
+});
+/* the Start card: the place of the run it goes on with */
+goRender = wrap("goRender", "worldmenu", goRender, orig => function(){
+  const r = orig.apply(this, arguments), go = $("goCard"); if(!go || !wmReady) return r;
+  const run = S && S.status === "playing", m = wdM(run ? S.mode : setup.mode); if(m === 16) return r;
+  const d = WD[m]; let pic = $("goScene"); if(!d) return r;
+  const got = run ? {now:true} : wmGot(m), st = run ? S : wmState(m, got); let body = "";
+  try{ if(st && !(run && luTP())) body = wmLayers(d, st); }catch(e){}
+  if(!pic){ pic = document.createElement("span"); pic.id = "goScene"; pic.dir = "ltr"; go.prepend(pic); }
+  pic.innerHTML = wmSvg(body ? d.box || WA_BAND : "-40 112 480 196", body || wmArt(m));
+  go.classList.add("tl");
+  if(got && !run) $("goLabel").textContent = t("go_cont");
+  const note = st && !(run && luTP()) ? wmProg(d, st) : "";
+  $("goNote").textContent = note; $("goNote").hidden = !note;
+  go.setAttribute("aria-label", $("goLabel").textContent + ": " + $("goInfo").textContent + (note ? ". " + note : ""));
+  return r;
+});
+showMenu = wrap("showMenu", "worldmenu", showMenu, orig => function(){
+  if(wmReady){ wmOpen = 0; if(S && MODES.some(m => m.id === S.mode)){ Object.assign(setup, {mode:S.mode, target:S.target, native:S.native}); if(S.mode !== 3 && S.mode !== 10 && S.mode !== 6 && hasLevel(wdM(S.mode), S.target, S.level)) setup.level = S.level; setup.island = ""; wmLast = wdM(S.mode); fillLangSelects(); } }
+  const r = orig.apply(this, arguments);
+  if(wmReady) renderMenu();
+  return r;
+});
+/* once everything is loaded (boot.js calls this) */
+function wmBoot(){
+  if(!wdHere()) return;
+  $("wmLang").before($("dailyCard"));      // the streak and the goal of the day above the modes, the rest below them
+  $("wmPark").after(...["luCard", "stoCard"].map($).filter(Boolean));
+  wmRecall(); 
+  wmLast = wdM(setup.mode); wmReady = true; renderMenu();
+}
+if(window.__PGM_TEST) window.__wm = {wmGot, wmState, wmFar, wmBoot, wmRecall, wmIslands, wmTalks, wmEnds, WM_IDS, get open(){ return wmOpen; }, set open(v){ wmOpen = v; renderMenu(); }};
+
 function sail(id){
   const old = S;
   const past = (old.pastIslands || []).concat(old.islandId ? [old.islandId] : []).slice(-20);
@@ -34189,6 +34670,7 @@ initMenu();
   renderReadUi();
   const saved = loadSave();
   if(saved){ S = saved; refreshContinue(); }
+  wmBoot();
 })();
 })();
 </script>

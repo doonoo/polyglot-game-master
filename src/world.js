@@ -470,16 +470,18 @@ document.addEventListener("keydown", e => {
 }, true);
 
 /* ---------- every mode keeps its place ----------
-   A snapshot, not the whole run: the finished lessons by name (an update may add lessons), the review queue, the words and
-   the score. The question is not in it; coming back starts with a new one. In the profile, so a backup takes it along. */
-const WD_KEEP = new Set([1, 4, 5, 6, 7, 8, 10, 11, 12]), WD_SUB = {10:"gym", 11:"card", 12:"dlg"};      // the last three keep their state in a part of their own
-const wdKey = (mode, target, native, level, isl) => [wdM(mode), LANG_CODE[target], LANG_CODE[native], mode === 6 ? isl : mode === 10 ? "" : level].join("|");
+   A snapshot, not the whole run: the finished lessons by name (an update may add lessons), the review queue, the words, the
+   round and the score. The question is not in it; coming back starts with a new one. In the profile, so a backup takes it along. */
+const WD_KEEP = new Set([1, 3, 4, 5, 6, 7, 8, 10, 11, 12]), WD_SUB = {10:"gym", 11:"card", 12:"dlg"};      // the last three keep their state in a part of their own
+const wdKey = (mode, target, native, level, isl) => [wdM(mode), LANG_CODE[target], LANG_CODE[native], mode === 6 ? isl : mode === 3 || mode === 10 ? "" : level].join("|");      // Survivor and the gym have one run for all levels
 const wdKeyOf = st => wdKey(st.mode, st.target, st.native, st.level, st.islandId);
 const wdKeeps = st => !!(st && WD_KEEP.has(wdM(st.mode)) && st.status === "playing" && st.clock !== "attack" && st.stats && st.stats.answered > 0);
 let wdDrop = false;      // Start over: the run on screen is not worth keeping
 function wdStash(st){
   if(!wdKeeps(st) || luTP() || !wdHere()) return;
-  const o = {t:Date.now(), xp:st.xp || 0, stats:clone(st.stats), srs:st.srs.map(x => [x.k, x.type, x.m || "", x.c || 0]), cy:st.cycles || 0, no:st.rd ? st.rd.no : 1, met:(st.met || []).slice(-60), lu:st.lu ? st.lu.stars || 0 : 0};
+  const o = {t:Date.now(), xp:st.xp || 0, stats:clone(st.stats), srs:st.srs.map(x => [x.k, x.type, x.m || "", x.c || 0]), cy:st.cycles || 0, no:st.rd ? st.rd.no : 1, met:(st.met || []).slice(-60), lu:st.lu ? st.lu.stars || 0 : 0, lb:st.lbId || ""};
+  if(st.rd && !st.rd.end) o.rd = {no:st.rd.no, n:st.rd.n, r:st.rd.r, w:st.rd.w, got:st.rd.got.slice(-WD_LEN), miss:st.rd.miss.slice(-12), seen:st.rd.n};
+  if(st.mode === 3){ o.lv = st.level; o.hp = st.hp; }
   if(st.syllabus) o.done = st.syllabus.filter((_, i) => st.done[i]);
   if(st.hit && st.syllabus) o.hit = st.syllabus.map((k, i) => [k, st.hit[i]]).filter((x, i) => x[1] != null && !st.done[i]);
   if(st.cefr) o.cefr = 1;
@@ -496,6 +498,9 @@ function wdWake(st, o){
   st.srs = (Array.isArray(o.srs) ? o.srs : []).map(([k, type, m, c]) => ({k:String(k), type, m, c:+c || 0}));
   st.lu = {stars:+o.lu || 0, got:[], ev:null, n:0};
   st.rd = wdRound(+o.no || 1);
+  if(o.rd && Array.isArray(o.rd.got) && Array.isArray(o.rd.miss)) Object.assign(st.rd, clone(o.rd));
+  if(o.lb) st.lbId = String(o.lb);      // one run, one row on the scoreboard
+  if(st.mode === 3){ if(hasLevel(3, st.target, o.lv)) st.level = o.lv; if(+o.hp > 0) st.hp = +o.hp; }
   if(o.cefr) st.cefr = 1;
   const sub = WD_SUB[st.mode];
   if(sub){ if(o[sub]) st[sub] = clone(o[sub]); if(+o.hp > 0) st.hp = +o.hp; if(st.gym && st.gym.picks.length) st.level = st.gym.picks[0].lv; return st; }
@@ -511,12 +516,14 @@ function wdWake(st, o){
   return st;
 }
 /* what Play goes on with: the run on screen, a kept one, or nothing (then it starts a new one) */
+/* a workout at another level than the one chosen now is not the one to go on with */
+const wdGymOther = (target, gym) => { const p = gymPref(target), x = gym && gym.picks && gym.picks[0]; return !!(p && x && x.lv !== p); };
 function wdSaved(mode, target, native, level, isl){
   if(!WD_KEEP.has(wdM(mode))) return null;
   const key = wdKey(mode, target, native, level, isl);
-  if(S && S.status === "playing" && wdDef(S) && WD_KEEP.has(wdM(S.mode)) && S.clock !== "attack" && wdKeyOf(S) === key) return {key, now:true};
+  if(S && !(mode === 10 && wdGymOther(target, S.gym)) && S.status === "playing" && wdDef(S) && WD_KEEP.has(wdM(S.mode)) && S.clock !== "attack" && wdKeyOf(S) === key) return {key, now:true};
   const o = wdHere() && wdP().run[key];
-  return o ? {key, o} : null;
+  return o && !(mode === 10 && wdGymOther(target, o.gym)) ? {key, o} : null;
 }
 function wdResume(){
   const m = setup.mode, isl = m === 6 ? wdIsland(setup.target, setup.native) : "", got = profile.clock === "attack" ? null : wdSaved(m, setup.target, setup.native, setup.level, isl);

@@ -265,4 +265,5 @@ initMenu();
   renderReadUi();
   const saved = loadSave();
   if(saved){ S = saved; refreshContinue(); }
+  wmBoot();
 })();

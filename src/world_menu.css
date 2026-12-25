@@ -1,0 +1,86 @@
+/* ===== The menu: a picture for every mode (world_menu.js) ===== */
+.wm-menu :is(#goChange,#modes,#modesMore,#moreBtn,#startBtn,#wmPark){display:none!important}
+.wm-menu section:has(> #modes){display:none}
+/* the title makes room once somebody plays */
+.wm-menu.wm-known .hero{padding-block:16px;min-height:0}
+.wm-menu.wm-known .hero :is(.lede,.glyphs){display:none}
+
+#wmLang h2,#wmH{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+#wmLang{margin-bottom:14px}
+#goScene > svg{position:absolute;inset:0;width:100%;height:100%}
+#wmGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(10.4rem,46%),1fr));grid-auto-flow:dense;gap:12px}
+@media (min-width:640px){#wmGrid{grid-template-columns:repeat(auto-fill,minmax(12rem,1fr));gap:14px}}
+
+/* thirteen don't make pairs: with no card open Sandbox gets a row of its own */
+@media (max-width:639px){#wmGrid:not(:has(.wm.on)) .wm[data-id="9"]{grid-column:1/-1}#wmGrid:not(:has(.wm.on)) .wm[data-id="9"] .wm-p{height:clamp(120px,36vw,170px)}}
+
+/* a tile: the picture, and the name on a band in the colour of the mode */
+.wm{display:flex;flex-direction:column;border-radius:18px;overflow:hidden;background:var(--card);isolation:isolate}
+.wm-t{position:relative;display:flex;flex-direction:column;flex:1;width:100%;padding:0;border:0;border-radius:0;background:none;box-shadow:none;color:#1C1A33;font:inherit;text-align:start;cursor:pointer}
+.wm-p{position:relative;display:block;height:clamp(104px,29vw,132px);overflow:hidden;background:color-mix(in srgb,var(--c) 45%,#fff)}
+.wm-p > svg{position:absolute;inset:0;width:100%;height:100%}
+.wm-n{display:flex;align-items:center;flex:1;min-height:46px;box-sizing:border-box;padding:7px 12px 9px;background:var(--c)}
+.wm-n b{font-family:"Bricolage Grotesque",sans-serif;font-size:1.06rem;line-height:1.14;overflow-wrap:anywhere}
+.wm-t:focus-visible{outline:0}
+.wm-t:focus-visible::before{content:"";position:absolute;inset:0;z-index:2;border:3px solid var(--violet);border-radius:18px;pointer-events:none}
+@media (hover:hover){.wm-t:hover .wm-p > svg{transform:scale(1.035)}.wm-p > svg{transition:transform .35s cubic-bezier(.2,.8,.3,1);transform-origin:50% 100%}}
+.wm-t:active .wm-n{filter:brightness(.95)}
+.wm-new{position:absolute;top:8px;inset-inline-start:8px;padding:3px 10px;border-radius:999px;background:#1C1A33;color:#fff;font-style:normal;font-weight:700;font-size:.86rem;line-height:1.3}
+
+/* the open one: the same picture, wider, with everything about the mode under it */
+.wm.on{grid-column:1/-1}
+.wm.on .wm-t{flex:none}
+.wm-p.big{height:clamp(128px,38vw,190px)}
+.wm.on .wm-n{padding-inline:16px;padding-inline-end:44px}
+.wm.on .wm-n b{font-size:1.3rem}
+.wm.on .wm-n::after{content:"";position:absolute;inset-inline-end:18px;bottom:19px;width:10px;height:10px;border:solid #1C1A33;border-width:3px 0 0 3px;transform:rotate(45deg)}
+.wm-b{padding:14px 16px 16px}
+.wm-d{margin:0 0 12px;font-size:1.05rem;line-height:1.4;text-wrap:pretty}
+.wm-far{margin:0 0 12px;color:var(--muted)}
+.wm-b .wd-all{margin:0 0 12px}
+.wm-b > .primary{width:100%;margin-top:4px;font-size:1.15rem}
+.wm-b > .primary small{margin-inline-start:6px;font-weight:500;font-size:.95rem;opacity:.9}
+.wm-b > .note{margin:8px 0 0}
+.wm-b > .note:empty{display:none}
+.wm-over{display:block;margin:6px auto -4px;padding:9px 16px;min-height:40px;border:0;background:none;box-shadow:none;color:var(--violet);font:700 .98rem/1.2 "Atkinson Hyperlegible",sans-serif;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.wm-over.sure{color:#C9303D}
+.wm-rank{margin:10px 0 0;text-align:center;color:var(--muted);font-size:.95rem}
+.wm-scene{position:absolute;inset:0;display:block}
+.wm-scene .tl-leo{height:78%}
+.wm.on.new .wm-b{animation:wmOpen .28s cubic-bezier(.2,.8,.3,1)}
+@keyframes wmOpen{from{opacity:0;transform:translateY(-10px)}to{opacity:1;transform:none}}
+body.noanim :is(.wm-b,.wm-p > svg){animation:none!important;transition:none}
+@media (prefers-reduced-motion:reduce){.wm.on.new .wm-b{animation:none}.wm-p > svg{transition:none}}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .wm-p > svg{filter:brightness(.92)}}
+:root[data-theme="dark"] .wm-p > svg{filter:brightness(.92)}
+
+/* the panels inside a card: what they ask without what they explain */
+.wm-slot .group{margin:0 0 12px}
+.wm-slot .group > h2,.wm-slot #levelNote:empty{display:none}
+.wm-slot .levels .lv{position:relative}
+.wm-slot .lv.wm-ok::after{content:"✓";margin-inline-start:5px;font-size:.9em}
+.wm-slot #stayRow{padding:6px 2px 0;border:0;margin:8px 0 0}
+.wm-slot #stayRow small{display:none}
+.wm-slot :is(#dlgHow,#dlgPickRow){display:none!important}
+.wm-slot #gymBody > :is(p,h3,.grow){display:none}
+.wm-slot #gymBody .glist{margin-top:12px}
+.wm-slot #gymBody .crules{margin-top:10px}
+.wm-slot #gymBody .crules label{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.wm-slot #gymBody .crules select{width:auto;min-width:6rem}
+.wm-going #gymBody :is(.glist,.crules){display:none!important}
+.wm-slot #cardHow{display:none}
+.wm-b > #syBox{margin-top:18px}
+
+/* Sandbox: folds, and rows that fit a phone */
+.wm-fold{border-top:1px solid var(--line)}
+.wm-fold > summary{display:flex;align-items:center;gap:4px 12px;min-height:50px;padding:8px 26px 8px 2px;position:relative;list-style:none;cursor:pointer}
+.wm-fold > summary::-webkit-details-marker{display:none}
+.wm-fold > summary::after{content:"";position:absolute;inset-inline-end:6px;top:50%;width:8px;height:8px;margin-top:-7px;border:solid var(--muted);border-width:0 2.5px 2.5px 0;transform:rotate(45deg)}
+.wm-fold[open] > summary::after{margin-top:-2px;transform:rotate(225deg)}
+.wm-fold > summary b{flex:none;max-width:56%}
+.wm-fold > summary small{flex:1;min-width:0;text-align:end;color:var(--muted);font-size:.95rem;line-height:1.25;overflow-wrap:anywhere}
+.wm-fold > :not(summary){margin-bottom:12px}
+.wm-fold + :not(.wm-fold){border-top:1px solid var(--line);padding-top:12px}
+.wm-slot #customBody .crules{display:grid;gap:8px}
+.wm-slot #customBody .crules label:not(.ctog){display:grid;grid-template-columns:minmax(0,1fr) minmax(0,54%);align-items:center;gap:10px}
+.wm-slot #customBody .crules select{width:100%;min-width:0}
