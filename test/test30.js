@@ -117,7 +117,8 @@ const click = sel => { const b = d.querySelector(sel); if(!b) return false; b.cl
   run({answer:"mc"}, ch => { if(!switchable(ch)) return; tot++; if(Array.isArray(ch.opts) && d.querySelector("#tiles.mc")) tapped++; });
   if(!tot || tapped < tot * 0.6) fail("answer style mc: few option rounds", tapped, tot);
   tapped = 0; typed = 0;
-  run({answer:"mix"}, ch => { if(!switchable(ch)) return; if(Array.isArray(ch.opts) && d.querySelector("#tiles.mc")) tapped++; else typed++; }, 40);
+  // a game has few rounds that can be either, so one game can deal them all the same way: play on until both came up
+  for(let g = 0; g < 8 && !(tapped && typed); g++) run({answer:"mix"}, ch => { if(!switchable(ch)) return; if(Array.isArray(ch.opts) && d.querySelector("#tiles.mc")) tapped++; else typed++; }, 40);
   if(!tapped || !typed) fail("answer style mixed not mixed", tapped, typed);
   // course order: grammar lessons of A1 in order
   const order = [];
@@ -127,9 +128,31 @@ const click = sel => { const b = d.querySelector(sel); if(!b) return false; b.cl
   let shortOk = 0, shortN = 0;
   run({len:"short", sources:{g:true, t:true, f:true, verbs:false, tricky:false, numbers:false, vocab:false}, games:{"Classic Mine":true}}, ch => { if(ch.k === "p") return; shortN++; if(C.cWords(ch) <= 6) shortOk++; if(ch.game === "Classic Mine" && String(P.variantsOf(ch)[0]).split(/\s+/).length > 7) fail("short run gave a long Classic Mine", P.variantsOf(ch)[0]); });
   if(shortOk < shortN * 0.85) fail("short sentences", shortOk, shortN);
-  let longOk = 0, longN = 0;
-  run({len:"long", sources:{g:true, t:true, f:true, verbs:false, tricky:false, numbers:false, vocab:false}, games:{"Classic Mine":true}, levels:["B1", "B2"]}, ch => { if(ch.k === "p") return; longN++; if(C.cWords(ch) >= 7) longOk++; else if(process.env.DBG) console.log("SHORT", ch.game, ch.target, JSON.stringify(ch.acc)); });
-  if(longOk < longN * 0.85) fail("long sentences", longOk, longN);
+  // long ones stay long, game after game: until 3.8.1 only 18 of 30 rounds or so were still long after a few games,
+  // because the sentences seen least recently come first and a lesson has few long ones
+  const LS = {g:true, t:true, f:true, verbs:false, tricky:false, numbers:false, vocab:false};
+  const said = ch => ch.game === "Reverse Mine" || !ch.mean ? P.canon((ch.acc || [])[0] || "") : ch.mean;
+  const longs = [], tooShort = []; let kinds = 0;
+  for(let g = 0; g < 8; g++){
+    let ok = 0, n = 0; const diff = new Set();
+    run({len:"long", order:"shuffle", review:true, sources:LS, levels:["B1"]}, ch => { if(ch.k === "p") return; n++; diff.add(said(ch)); if(C.cWords(ch) >= 7) ok++; else tooShort.push(ch.game + ": " + ch.target); });
+    longs.push(ok + "/" + n); kinds = diff.size;
+  }
+  if(tooShort.length) fail("long sentences", longs.join(" "), JSON.stringify(tooShort.slice(0, 3)));
+  if(kinds < 20) fail("long sentences repeat themselves", kinds, "different in 30 rounds");
+  // course order: lesson after lesson, passing over those without a long sentence
+  const walk = [];
+  run({len:"long", order:"course", review:false, sources:Object.assign({}, LS, {t:false, f:false}), levels:["B1"]}, (ch, pl) => { if(C.cWords(ch) >= 7) walk.push(pl.idx); }, 10);
+  if(walk.length !== 10 || walk.some((x, i) => i && x < walk[i - 1])) fail("long sentences in course order", walk.join(","));
+  // Arabic has hardly any sentence with 7 words: the longest there are, and not the same few again and again
+  const arab = P.COURSE.ar.A1.flatMap(c => c.it).map(it => P.canon(it[1]).split(" ").length).sort((a, b) => b - a), few = new Set(), under = [];
+  P.setup.target = "Arabic"; $("targetSel").value = "Arabic"; P.profile.custom = null; w.__pickMode(9);
+  run({len:"long", order:"shuffle", review:false, sources:LS, levels:["A1"], games:{"Classic Mine":true}}, ch => { if(ch.k === "p") return; few.add(said(ch)); if(ch.game === "Classic Mine" && P.canon(ch.acc[0]).split(" ").length < arab[19]) under.push(ch.acc[0]); });
+  if(under.length) fail("Arabic long sentences: not the longest ones", under.length, under[0], "shortest allowed", arab[19]);
+  if(few.size < 12) fail("Arabic long sentences repeat themselves", few.size);
+  // the checks below play sentences, typed, without misses coming back (with four of them open, the Sandbox asks nothing else)
+  P.setup.target = "Spanish"; $("targetSel").value = "Spanish"; P.profile.custom = null; w.__pickMode(9);
+  P.profile.custom = Object.assign(C.curCfg(), {sources:LS, answer:"type", order:"course", review:false});
   // lessons off, hint button off, grammar tips off
   let lessonShown = 0, hint = 0, tips = 0;
   run({lessons:false, hints:false, tips:false}, ch => { if(ch.hint) hint++; const lc = $("lessonCard"); if(lc && !lc.hidden && lc.querySelector(".lw, .words li")) lessonShown++; });

@@ -32,9 +32,52 @@ function customVocab(tgt, lv){ return typeof XLV !== "undefined" && XLV[tgt] ? X
 const PT_ICO = {g:"📐", t:"🏷️", f:"💬"};
 // sentence length of a round: the longest of what is shown and what is accepted (judging games keep
 // the sentence in acc / target; their verdict answers like "✓ Yes" are skipped)
-function cWords(ch){
-  const wc = x => { let v = String(x || ""); try{ v = canon(v); }catch(e){} return /[✓✗]/.test(v) ? 0 : v.split(/\s+/).filter(w => /[\p{L}\p{N}_]/u.test(w)).length; };
-  return Math.max(wc(ch.target), ...(ch.acc || []).map(wc), 0);
+const cCount = x => { let v = String(x || ""); try{ v = canon(v); }catch(e){} return /[✓✗]/.test(v) ? 0 : v.split(/\s+/).filter(w => /[\p{L}\p{N}_]/u.test(w)).length; };
+function cWords(ch){ return Math.max(cCount(ch.target), ...(ch.acc || []).map(cCount), 0); }
+/* Short / long sentences: which sentence comes next (3.8.1; it used to try lessons until a round had the length, and
+   since the sentences seen least recently come first, a lesson's few long ones were soon out of reach).
+   Of all sentences in the chosen lessons that have the length and can be played as the round's game, one of the third
+   not seen for longest. Some courses have hardly any with 7 words (Arabic, the A1 levels): then the longest ones there.
+   A miss that comes back keeps to its lesson, course order to the next lesson that has one.
+   → {src, lv, idx, i} = where the sentence is, or null. */
+const C_LEN_MIN = 20, cLens = new WeakMap();
+function cLenPick(st, plan){
+  const cfg = st.custom, long = cfg.len === "long", base = MCG_BASE[plan.game] || MG2_BASE[plan.game] || plan.game;
+  const combos = customCombos(cfg, st.target).filter(c => c.mode === plan.mode && c.games.includes(plan.game)), all = [];
+  for(const c of combos){
+    const m = Object.assign({}, st, {mode:c.mode, level:c.lv, cefr:0});
+    for(const idx of c.idxs){
+      const con = conceptAt(m, idx);
+      ((con && con.it) || []).forEach((it, i) => {
+        if(!cLens.has(it)) cLens.set(it, [cCount(it[0]), cCount(it[1])]);
+        const [a, b] = cLens.get(it), T = canon(it[1]);
+        const plays = base === "Syntax Scramble" ? b >= 3 && T.split(" ").length <= 10 : base === "Error Hunter" ? !!it[3] : base === "Cloze Combat" ? !!(it[2] && blank(T, it[2])) : base === "Word Duel" ? !!(it[2] && duelOpts(con, it)) : true;
+        all.push({src:c.src, lv:c.lv, idx, i, key:it[1], n:long ? -b : Math.max(a, b), plays, at:itSeen(it[1])});
+      });
+    }
+  }
+  let L = all.filter(x => x.plays); if(!L.length) L = all;
+  if(!L.length) return null;
+  const by = L.map(x => x.n).sort((a, b) => a - b), edge = Math.max(long ? -7 : 6, by[Math.min(C_LEN_MIN, by.length) - 1]);
+  L = L.filter(x => x.n <= edge);
+  const of = (src, lv, idx) => L.filter(x => x.src === src && x.lv === lv && x.idx === idx), own = of(plan.src, plan.lv, plan.idx);
+  if(plan.redo && own.length) L = own;
+  else {
+    const last = new Set((st.recentK || []).map(k => String(k).split("|").slice(1).join("|")));
+    const fresh = L.filter(x => !last.has(x.key)); if(fresh.length) L = fresh;
+    if(cfg.order === "course"){
+      const flat = cFlat(combos), from = Math.max(0, flat.findIndex(([c, i]) => c.src === plan.src && c.lv === plan.lv && i === plan.idx));
+      for(let k = 0; k < flat.length; k++){ const [c, i] = flat[(from + k) % flat.length], here = of(c.src, c.lv, i); if(here.length){ L = here; break; } }
+    }
+  }
+  const cut = L.map(x => x.at).sort((a, b) => a - b)[Math.floor((L.length - 1) / 3)];
+  return pick(L.filter(x => x.at <= cut));
+}
+// the chosen content in course order: levels A1→B2, then lesson / item order
+function cFlat(combos){
+  const flat = [];
+  for(const lv of LEVELS) for(const c of combos) if(c.lv === lv) for(const i of c.idxs.slice().sort((a, b) => a - b)) flat.push([c, i]);
+  return flat;
 }
 function ptLessons(target, lv){
   const L = (COURSE[LANG_CODE[target]] || {})[lv] || [], xl = L.some(c => c.xl);
@@ -133,9 +176,8 @@ makePlanCore = wrap("makePlanCore", "custom", makePlanCore, orig => function(st,
   if(!combos.length) return {kind:"mix", src:"g", mode:2, lv:"A1", idx:0, game:"Classic Mine"};
   let cb = combos[Math.floor(rolls.s * combos.length)], idx = cb.idxs[Math.floor(rolls.c * cb.idxs.length)];
   if(cfg.order === "course"){
-    // walk the content in course order: levels A1→B2, then lesson / item order, then start over
-    const flat = [];
-    for(const lv of LEVELS) for(const c of combos) if(c.lv === lv) for(const i of c.idxs.slice().sort((a, b) => a - b)) flat.push([c, i]);
+    // walk the content in course order, then start over
+    const flat = cFlat(combos);
     if(flat.length){ const f = flat[(st.cpos || 0) % flat.length]; cb = f[0]; idx = f[1]; }
   }
   const games = cb.games.filter(g => g !== st.lastGame).length > 1 ? cb.games.filter(g => g !== st.lastGame) : cb.games;
@@ -164,18 +206,11 @@ generate = wrap("generate", "custom", generate, orig => function(st, plan){
       e = pick(vpool.length ? vpool : list);
     }
   } else {
+    // sentence length: choose the sentence first, then make the round from it
+    const len = st.custom.len, one = (plan.mode === 2 || plan.mode === 8) && len && len !== "any" ? cLenPick(st, plan) : null;
+    if(one){ plan.src = one.src; plan.lv = m.level = one.lv; plan.idx = one.idx; }
     m.syllabus = syllabusFor(m); m.done = m.syllabus.map(() => false);
-    const len = st.custom.len, sentence = plan.mode === 2 || plan.mode === 8;
-    const fits = r => { if(!len || len === "any" || !sentence || !r || !r.challenge || r.challenge.k === "p") return true;
-      const n = cWords(r.challenge);
-      return len === "short" ? n <= 6 : n >= 7; };
-    // sentence length: try other lessons / items of the same kind until one fits (then give up gracefully)
-    const pool = sentence && len && len !== "any" ? (customCombos(st.custom, st.target).find(c => c.src === plan.src && c.lv === plan.lv) || {idxs:[plan.idx]}).idxs : [plan.idx];
-    for(let k = 0; k < (pool.length > 1 ? 30 : 8); k++){
-      const idx = k ? pool[Math.floor(Math.random() * pool.length)] : plan.idx;
-      res = orig(m, {kind:"syllabus", idx:Math.min(idx, m.syllabus.length - 1), game:plan.game, boss:false});
-      if(fits(res)){ if(idx !== plan.idx) plan.idx = idx; break; }
-    }
+    res = orig(m, Object.assign({kind:"syllabus", idx:Math.min(plan.idx, m.syllabus.length - 1), game:plan.game, boss:false}, one ? {only:one.i} : {}));
   }
   const src = plan.src === "pt" ? {id:"g", ico:"📍"} : (CSRC.find(s => s.id === plan.src) || CSRC[0]);
   const ptOn = plan.src !== "pt" && ptSel(st.custom, LANG_CODE[st.target]).some(k => ptParse(k).kind === plan.src);

@@ -5,3 +5,4 @@ Story Mode: the translation is now up to you.
 - Want it all the time? Switch on EN (your language) at the top.
 - The words you choose from are fairer: only one of them fits the gap.
 - Pictures fill the screen on laptops.
+- Sandbox: long sentences stay long, however much you play.

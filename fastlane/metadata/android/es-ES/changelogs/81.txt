@@ -5,3 +5,4 @@ Modo historia: ahora tú decides si ves la traducción.
 - ¿La quieres siempre? Activa ES (tu idioma) arriba.
 - Las palabras que eliges son más justas: solo una encaja en el hueco.
 - Los dibujos llenan la pantalla en el portátil.
+- Sandbox: las frases largas siguen siendo largas.
