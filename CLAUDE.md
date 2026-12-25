@@ -190,6 +190,7 @@ Read this first in any new chat about this project. It is the short version of e
   - anim.js skips its MutationObserver under `__PGM_TEST`: tests play thousands of turns in one synchronous loop, and undelivered mutation records kept every old node alive (test.js used to peak near 6 GB and get killed; now about 2 GB). test.js also closes each simulated page.
   - Tests set `window.__PGM_TEST = true`, which exposes `window.__pgm` (S, setup, COURSE, variantsOf, gradeLocal, expand, tipsFor…).
   - Test pages keep timers running, so a new test file must end with `process.exit(0)`.
+  - Rounds are random. A check that needs a certain game or result must play on until it comes up (with a high cap, like `MUST` in test16), never count on a fixed number of rounds: tests 9, 16, 17, 20, 44 and 47 each failed on GitHub or here by bad luck until they did. To repeat such a failure, give the page fixed dice: set `w.Math.random` to a seeded generator in `beforeParse`.
 - For real-browser checks, use Playwright with `/usr/bin/google-chrome`. Chrome has a native `SpeechRecognition`; override both `SpeechRecognition` and `webkitSpeechRecognition` when faking voice.
 
 ## Release checklist (each version)
