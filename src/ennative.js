@@ -418,8 +418,8 @@ const enxLabel = (c, s) => (UI_PACKS[c] && UI_PACKS[c].labels && UI_PACKS[c].lab
 const enxNote = (c, s) => s ? String(s).split("\n").map(x => uiNote(x, c)).join("\n") : s;
 const ENX_CACHE = {conj:{}, tricky:{}};
 const CONJ_EN = CONJ.en, TRICKY_EN = TRICKY.en;
-// verb drill titles and tense names: the usual English names of the tenses (how English is taught everywhere),
-// in CONJ.en order, instead of the Spanish ones (the packs' machine translations of them read badly)
+// verb drill titles and tense names in CONJ.en order: the usual English names of the tenses, instead of the Spanish
+// ones. The interface packs translate both (labels / tenses), so a Portuguese interface shows "presente simples".
 const ENX_CONJ_T = ["To be: present", "To be: negative", "Present simple: I, you, we, they", "Present simple: he / she + -s",
   "Present simple: -es", "Present simple: -ies", "Have and has", "Negative: don't and doesn't", "Questions: do and does", "Present review",
   "To be: past (was / were)", "Past simple: regular (-ed)", "Past simple: spelling changes", "Irregular past I", "Irregular past II",
@@ -431,7 +431,7 @@ const ENX_CONJ_T = ["To be: present", "To be: negative", "Present simple: I, you
   "Final boss: every tense"];
 const ENX_TENSE = {bePres:"present", beNeg:"negative", bePast:"past", pres:"present simple", presNeg:"present simple negative",
   presQ:"present simple question", past:"past simple", pastNeg:"past simple negative", pastQ:"past simple question", prog:"present continuous",
-  goingTo:"future with going to", will:"future with will", presPerf:"present perfect", presPerfNeg:"present perfect negative",
+  goingTo:"future with going to", will:"future with will", presPerf:"present perfect simple", presPerfNeg:"present perfect negative",
   pastProg:"past continuous", would:"conditional (would)", usedTo:"used to", pastPerf:"past perfect", presPerfProg:"present perfect continuous",
   futProg:"future continuous", futPerf:"future perfect", condPerf:"conditional perfect", pastPerfProg:"past perfect continuous"};
 function enxConj(c){

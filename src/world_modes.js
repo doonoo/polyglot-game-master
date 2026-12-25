@@ -164,7 +164,7 @@ WD[4] = {
 };
 
 /* ---------- 5 Lexicon Onslaught ---------- */
-const wdWord = (st, k) => { const e = VMAP[LANG_CODE[st.target]] && VMAP[LANG_CODE[st.target]][wdLow(k)]; if(!e) return "📷"; const m = /^xl_(\w+)_(\d+)$/.exec(e.cat || ""); return wordPic(e, m && WL[m[1]].units[+m[2]].ico); };
+const wdWord = (st, k) => { const e = VMAP[LANG_CODE[st.target]] && VMAP[LANG_CODE[st.target]][wdLow(k)]; if(!e) return "📷"; const m = /^(?:xl|enx)_(\w+)_(\d+)$/.exec(e.cat || ""); return wordPic(e, m && WL[m[1]].units[+m[2]].ico); };
 WD[5] = {
   len:WD_LEN, host:"mimi", hang:true, look:"wd_words",
   teach:(st, c) => !!(c.plan.swarm && c.lesson.words.length),
