@@ -203,7 +203,7 @@ html[dir=rtl] .tl-book{border-radius:22px 8px 8px 22px;box-shadow:inset -10px 0 
 .tl-chs li > :is(div,button){display:flex;align-items:center;gap:12px;width:100%;padding:8px;border:2px solid var(--line);border-radius:18px;background:var(--card);color:inherit;font:inherit;text-align:start;min-width:0}
 .tl-chs li > button:hover{border-color:var(--violet)}
 .tl-chs li.now > :is(div,button){border-color:var(--violet);background:var(--violet-soft)}
-.tl-thumb{flex:none;width:72px;height:60px;border-radius:12px;display:block}
+.tl-thumb{flex:none;width:72px;height:60px;border-radius:12px;display:block;content-visibility:auto}
 .tl-thumb:not(.gray):not(.part){--p:1!important}
 .tl-thumb.gray{--p:0!important}
 .tl-chs li:not(.done):not(.now){opacity:.78}

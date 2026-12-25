@@ -155,23 +155,24 @@ function wdWho(box, list, first){
 /* a keyboard or a small screen needs the room more than the picture does (tale.js does the same for its strip) */
 function wdFit(){
   const el = $("wdStrip"), card = $("challengeCard"); if(!el || $("game").hidden) return;
-  card.classList.remove("wd-tight");
+  card.classList.remove("wd-tight"); $("game").classList.remove("wd-short");
   const hud = document.querySelector("#game .hud-in"), dock = $("ansDock"), h = window.innerHeight || 800;
   const used = (hud ? hud.offsetHeight : 60) + (dock && !dock.hidden && dock.parentNode === $("game") ? dock.offsetHeight : 0), room = h - used;
   el.classList.toggle("low", room < 560 && room >= 400);
   el.classList.toggle("none", room < 400);
   document.documentElement.style.setProperty("--wd-hud", (hud ? hud.offsetHeight : 60) + "px");
   mobHud();
-  // the last choice or tile still under the answer bar? First the card gets tighter, then the picture lower.
+  // the last choice or tile still under the answer bar? First the card gets tighter, then the picture lower and the answer box one line high.
   if(!mobOn() || card.hidden) return;
-  const last = !$("tiles").hidden ? $("tiles") : !$("pairs").hidden ? $("pairs") : card.querySelector(".screen"), ok = $("wdOk"), top = ok ? ok.offsetHeight + 12 : 0;
-  const over = () => last.getBoundingClientRect().bottom + window.scrollY - top > h - (dock && !dock.hidden ? dock.offsetHeight : 0) - 4;
-  if(over()){ card.classList.add("wd-tight"); if(over() && !el.classList.contains("none")){ el.classList.add("low"); mobHud(); } }
+  const parts = [$("tiles"), $("pairs"), $("wdAsk"), card.querySelector(".screen")].filter(e => e && e.offsetHeight), ok = $("wdOk"), top = ok ? ok.offsetHeight + 12 : 0;
+  const over = () => Math.max(0, ...parts.map(e => e.getBoundingClientRect().bottom)) + window.scrollY - top > h - (dock && !dock.hidden ? dock.offsetHeight : 0) - 4;
+  if(over()){ card.classList.add("wd-tight"); if(over() && !el.classList.contains("none")){ el.classList.add("low"); mobHud(); } if(over()){ $("game").classList.add("wd-short"); mobDock(); } }
 }
 window.addEventListener("resize", () => { try{ wdFit(); }catch(e){} });
 
 /* ---------- the game page ---------- */
-const wdStops = () => !!(S.judgement && !S.judgement.correct && S.current && !mobTimed() && !(S.rd && S.rd.end));
+/* with a clock only when a page comes next: it would cover the explanation */
+const wdStops = () => !!(S.judgement && !S.judgement.correct && S.current && !(S.rd && S.rd.end) && (!mobTimed() || wdFresh()));
 /* the rule or the words of this question have not been on a page yet in this run */
 function wdFresh(){
   const d = wdDef(S), c = S.current;

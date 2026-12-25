@@ -243,6 +243,7 @@ body.noanim :is(.wd-shots button,.wd-board span){animation:none!important}
 #game.wd-on .wd-tight #wdAsk .wd-draw{max-height:min(120px,17vh)}
 #game.wd-on .wd-tight .wd-bub{padding-block:7px 8px}
 #game.wd-on .wd-tight .wd-face{width:48px;height:48px}
+@media (max-width:760px){#game.wd-short #ansDock #answer{field-sizing:content;min-height:0}#game.wd-short #ansDock .actions button{padding-block:7px;line-height:1.2}#game.wd-short #ansDock .actions .ghost{font-size:.88rem}}
 #game.wd-on #judgeCard .mobtog{display:none}
 
 /* ---------- Card Clash ---------- */
