@@ -157,8 +157,10 @@ function mcBuild(st, ch){
   // closer lengths first, so the right answer doesn't stand out
   const n0 = right.split(" ").length;
   const sib = s.slice().sort((a, b) => Math.abs(String(a).split(" ").length - n0) - Math.abs(String(b).split(" ").length - n0));
-  take(w, 2);
-  take(mcPerturb(right, ch, s), 1);
+  // one word or one verb form: other real ones, a made-up one ("lere" for "leer") only when there are too few (3.9)
+  const real = ch.k === "w" || ch.k === "c";
+  take(w, real ? 3 : 2);
+  if(!real) take(mcPerturb(right, ch, s), 1);
   take(sib, 3);
   take(mcPerturb(right, ch, s), 3);
   if(out.length < 2) return;                 // not enough honest options: keep it a typing round
@@ -179,9 +181,11 @@ generate = wrap("generate", "mc", generate, orig => function(st){
 });
 
 /* ---------- playing: options instead of the text box ---------- */
-const mcLive = () => { const ch = S && S.current && S.current.challenge; return !!(ch && Array.isArray(ch.opts) && ch.game !== "Word Duel" && (S.mc || ch.mcon || MCG.has(ch.game) || ch.dvar === "gap")); };
+const mcOpts = () => { const ch = S && S.current && S.current.challenge; return !!(ch && Array.isArray(ch.opts) && ch.game !== "Word Duel" && (S.mc || ch.mcon || MCG.has(ch.game) || ch.dvar === "gap")); };
+/* 3.9: wherever there is one thing to pick (Word Duel, Odd One Out, a gap with word tiles), the tap is the answer */
+const mcLive = () => mcOpts() || !!(S && S.current && wdLive(S) && !$("tiles").hidden && $("tiles").dataset.mode === "pick");
 tileItems = wrap("tileItems", "mc", tileItems, orig => function(ch){
-  if(ch && S && S.current && ch === S.current.challenge && mcLive()) return {mode:"pick", items:ch.opts, keepScreen:true, mc:true};
+  if(ch && S && S.current && ch === S.current.challenge && mcOpts()) return {mode:"pick", items:ch.opts, keepScreen:true, mc:true};
   return orig.apply(this, arguments);
 });
 let mcBusy = false;
@@ -191,7 +195,7 @@ renderExtras = wrap("renderExtras", "mc", renderExtras, orig => function(fresh){
   tiles.classList.toggle("mc", live);
   if(live){
     mcBusy = false;
-    $("chTarget").parentElement.hidden = false;
+    if(mcOpts()) $("chTarget").parentElement.hidden = false;
     $("answer").hidden = true; $("accentKeys").hidden = true; $("submitBtn").hidden = true;
     const lab = document.querySelector('label[for="answer"]'); if(lab) lab.hidden = true;
     const mic = $("micBtn"); if(mic) mic.hidden = true;

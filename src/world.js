@@ -27,11 +27,11 @@
    } */
 Object.assign(I18N.en, {
   wd_of:"{n} of {d}", wd_cont:"Continue", wd_next:"Next round", wd_round:"Round {n} done!", wd_perfect:"Perfect round!", wd_score:"{r} right, {w} missed", wd_score0:"{r} right, nothing missed", wd_look:"Worth another look", wd_words:"Words",
-  wd_go:"Start", wd_new:"New", wd_rule:"Rule", wd_more:"What the card says", wd_lv:"{lv} complete!", wd_again:"Play again", wd_over:"The end of this run", wd_done:"{n} of {d}"
+  wd_go:"Start", wd_rule:"Rule", wd_pairs:"All pairs matched", wd_more:"What the card says", wd_lv:"{lv} complete!", wd_again:"Play again", wd_over:"The end of this run", wd_done:"{n} of {d}"
 });
 Object.assign(I18N.es, {
   wd_of:"{n} de {d}", wd_cont:"Continuar", wd_next:"Siguiente ronda", wd_round:"¡Ronda {n} terminada!", wd_perfect:"¡Ronda perfecta!", wd_score:"{r} bien, {w} mal", wd_score0:"{r} bien, ningún fallo", wd_look:"Para repasar", wd_words:"Palabras",
-  wd_go:"Empezar", wd_new:"Nuevo", wd_rule:"Regla", wd_more:"Qué dice la tarjeta", wd_lv:"¡{lv} completo!", wd_again:"Jugar otra vez", wd_over:"Fin de la partida", wd_done:"{n} de {d}"
+  wd_go:"Empezar", wd_rule:"Regla", wd_pairs:"Todas las parejas", wd_more:"Qué dice la tarjeta", wd_lv:"¡{lv} completo!", wd_again:"Jugar otra vez", wd_over:"Fin de la partida", wd_done:"{n} de {d}"
 });
 const WD = {}, WD_LEN = 10, WD_NS = "http://www.w3.org/2000/svg";
 const wdM = m => m === 2 ? 1 : m;
@@ -69,6 +69,7 @@ applyResult = wrap("applyResult", "world", applyResult, orig => function(st, cor
   orig.apply(this, arguments);
   rd.n++;
   if(correct){ rd.r++; rd.got.push(d.got ? d.got(st, plan, ch, pre) : 1); if(rd.got.length > 40) rd.got.shift(); } else rd.w++;
+  rd.pairs = Array.isArray(ch.pairs) ? ch.pairs : null;
   if(st.bossJust === "lost") rd.foe = 1;      // it comes back in another round, not in this one
   if(d.after) d.after(st, correct, plan, rd);
   if(st.event) rd.up = lv;                    // the level that is finished now
@@ -179,8 +180,11 @@ function wdGame(fresh){
   const pop = wdStrip();
   if(fresh && j && j.correct && pop) wdSpark(pop);
   wdAsk(d);
+  // how to answer a verb round is said three times, not every time
+  if(S.current && S.stats.answered > 2) for(const k in GMT) if(GMT[k].cHow && $("chTask").textContent.includes(GMT[k].cHow)) $("chTask").textContent = $("chTask").textContent.replace(GMT[k].cHow, "").trim();
   const stop = wdStops();
   if(stop) $("challengeCard").hidden = true;
+  if(j) wdCard(j);
   wdOkLine(!!(j && j.correct && !rd.end));
   wdStopBar(stop);
   wdRuleBtn(d);
@@ -189,8 +193,16 @@ function wdGame(fresh){
   if(!tlEl.hidden || g.hidden) return;
   if(rd.end) return wdOver();
   if(stop){ if(fresh){ window.scrollTo(0, 0); wdFocus($("wdStop").firstChild); } return; }
-  if(wdFresh()) return wdBook(false);
+  if(wdFresh()) return fresh && j && j.correct && !window.__PGM_TEST ? wdPause() : wdBook(false);
   if(fresh) wdTop();
+}
+/* a new page after a right answer: the picture first, then the page */
+let wdPauseT = 0;
+function wdPause(){
+  const at = S.current;
+  $("challengeCard").hidden = true; mobDock(); window.scrollTo(0, 0);
+  clearTimeout(wdPauseT);
+  wdPauseT = setTimeout(() => { if(S && S.current === at && !$("game").hidden && tlEl.hidden) wdBook(false); }, animOn && !matchMedia("(prefers-reduced-motion:reduce)").matches ? 1100 : 500);
 }
 /* a new question starts at the top of the page when it fits there, else right under the picture */
 function wdTop(){
@@ -207,20 +219,48 @@ function wdSpark(el){
   requestAnimationFrame(() => { const r = el.getBoundingClientRect(); if(r.width && !$("game").hidden) juBurst(r.left + r.width / 2, r.top + r.height / 2, 9, ["#F2B01E", "#FFD45C", "#FFFFFF", "#4FD195"], 42); });
 }
 
+/* the answer card at one look: the right answer with what was missing marked, what it means, what you said, and one reason.
+   feedback.js has worked all of it out; it used to say the answer three times. */
+function wdCard(j){
+  const jc = $("judgeCard"), box = jc.querySelector(".ans"), code = j.qal || LANG_CODE[S.target]; if(!box || box.classList.contains("wd-card")) return;
+  const mean = jc.querySelector(".fbmean"), btns = [...box.querySelectorAll("button")], fb = jc.querySelector(".fb"), text = s => code === "zh" ? xlSpace(String(s)) : String(s);
+  box.classList.add("wd-card");
+  if(j.rw && (j.rw.fix || Array.isArray(j.rw.rows))){      // the judging games have rows of their own
+    if(mean && fbNorm(box.textContent).includes(fbNorm(mean.querySelector("span").textContent))) mean.remove();
+    return;
+  }
+  const pairs = j.qgame === "Match Madness" && S.rd.pairs, yours = j.gaveUp || !j.yours || pairs ? "" : fbFill(j), al = yours && !j.correct ? fbAlign(yours, j.answer) : null;
+  const marks = list => text(list.map(x => x.c === "ok" ? esc(x.w) : `<span class="dx dx-${x.c}">${esc(x.w)}</span>`).join(" "));
+  // the marks show what was swapped, missing or too much; a note is for what they can't show
+  const plain = ["fbSwap", "fbMissing", "fbExtra"].map(k => t(k, {y:"\u0001", b:"\u0001", w:"\u0001"}).split("\u0001")[0]).filter(Boolean);
+  const notes = [...box.querySelectorAll(".fbnotes:not(.fbtips) li")].map(x => x.textContent).filter(x => !plain.some(p => x.startsWith(p))), tips = [...box.querySelectorAll(".fbtips li")].map(x => x.textContent);
+  const rule = String(uiFeedback(j.feedback) || "").split("\n").slice(1).join("\n").trim(), note = j.correct && /\*\*/.test(j.feedback) ? md(uiFeedback(j.feedback)) : "";
+  const why = [...notes.map(esc), rule ? md(rule) : tips.length ? esc(tips[0]) : "", note].filter(Boolean), rom = TL_ROM[code] ? XL_ROM[xlKey(j.answer || "")] || "" : "";
+  box.innerHTML = pairs ? `<ul class="wd-pairs">${pairs.map(p => `<li><b dir="auto">${esc(text(p[0]))}</b> <span dir="auto">${esc(text(p[1]))}</span></li>`).join("")}</ul>` :
+    `<p class="wd-right" dir="auto">${al ? marks(al.ba) : esc(text(j.answer))}</p>${rom ? `<p class="wd-rom" dir="ltr">${esc(rom)}</p>` : ""}${mean ? `<p class="wd-mean" dir="auto"><i aria-hidden="true">💬</i> ${mean.querySelector("span").innerHTML}</p>` : ""}
+    ${yours && fbNorm(yours) !== fbNorm(j.answer) ? `<p class="wd-yours"><b>${esc(t("you"))}</b> <span dir="auto">${al ? marks(al.ya) : esc(text(yours))}</span></p>` : ""}
+    ${why.map(x => `<div class="wd-why">${x}</div>`).join("")}`;
+  if(btns.length){ const row = document.createElement("div"); row.className = "wd-btns"; row.append(...btns); box.append(row); }
+  if(mean) mean.remove(); if(fb) fb.hidden = true;
+}
+/* what was said and what it means */
+function wdSaid(j){
+  const code = LANG_CODE[S.target], sp = s => code === "zh" ? xlSpace(String(s)) : String(s), fix = j.rw && (j.rw.fix || (Array.isArray(j.rw.rows) && (j.rw.rows.find(r => /^✏️/.test(r[0])) || [])[1]));
+  const said = j.qgame === "Match Madness" ? t("wd_pairs") : sp(fix || j.answer), mean = fbMeanText(j), note = /\*\*/.test(j.feedback) || j.alt ? md(uiFeedback(j.feedback)) : "";
+  return `<i aria-hidden="true">✓</i><span><b dir="auto">${esc(said)}</b>${mean && fbNorm(mean) !== fbNorm(said) ? `<small dir="auto">${esc(mean)}</small>` : ""}${note ? `<small class="note">${note}</small>` : ""}</span>`;
+}
 /* a right answer: one line. A tap opens the whole card (tips, listen, the lesson's own way to say it). */
 let wdOpen = false;
 function wdOkLine(on){
   let b = $("wdOk"); const jc = $("judgeCard"), j = S.judgement;
   if(!on){ if(b) b.remove(); jc.classList.remove("wd-off"); wdOpen = false; return; }
   if(!b){
-    b = document.createElement("button"); b.id = "wdOk"; b.type = "button"; b.title = t("wd_more");
+    b = document.createElement("button"); b.id = "wdOk"; b.type = "button"; b.className = "wd-ok"; b.title = t("wd_more");
     b.addEventListener("click", () => { wdOpen = !wdOpen; try{ Sound.tap(); }catch(e){} wdOkLine(true); });
     jc.before(b);
   }
   const id = String(S.stats.answered); if(b.dataset.id !== id){ b.dataset.id = id; wdOpen = false; }
-  const code = LANG_CODE[S.target], sp = s => code === "zh" ? xlSpace(String(s)) : String(s), fix = j.rw && (j.rw.fix || (Array.isArray(j.rw.rows) && (j.rw.rows.find(r => /^✏️/.test(r[0])) || [])[1]));
-  const said = j.qgame === "Match Madness" ? j.headline : sp(fix || j.answer), mean = fbMeanText(j), note = /\*\*/.test(j.feedback) || j.alt ? md(uiFeedback(j.feedback)) : "";
-  b.innerHTML = `<i aria-hidden="true">✓</i><span><b dir="auto">${esc(said)}</b>${mean && fbNorm(mean) !== fbNorm(said) ? `<small dir="auto">${esc(mean)}</small>` : ""}${note ? `<small class="note">${note}</small>` : ""}</span><em aria-hidden="true">${wdOpen ? "▴" : "▾"}</em>`;
+  b.innerHTML = wdSaid(j) + `<em aria-hidden="true">${wdOpen ? "▴" : "▾"}</em>`;
   b.setAttribute("aria-expanded", String(wdOpen));
   jc.classList.toggle("wd-off", !wdOpen);
   jc.classList.remove("jmini");
@@ -248,22 +288,24 @@ function wdGoOn(){
 }
 /* 📖 in the question's head opens the page again */
 function wdRuleBtn(d){
-  let b = $("wdRule"); const c = S.current, on = !!(d.teach && c && c.plan && !c.plan.boss && (c.lesson.body || c.lesson.words.length));
+  let b = $("wdRule"); const c = S.current, on = !!(d.teach && c && c.plan && !c.plan.boss && (c.lesson.body || c.lesson.words.length) && !(d.hide && d.hide(S, c)));
   if(!on){ if(b) b.remove(); return; }
   if(!b){ b = document.createElement("button"); b.id = "wdRule"; b.type = "button"; b.addEventListener("click", () => { try{ Sound.tap(); }catch(e){} wdBook(true); }); document.querySelector("#challengeCard .ch-head").append(b); }
-  b.textContent = "📖 " + t("wd_rule");
+  b.textContent = "📖 " + t(d.look || "wd_rule");
 }
 /* the part of the question card that belongs to the mode: a clock face, a departure board, two signs… */
 function wdAsk(d){
-  const card = $("challengeCard"), html = S.current && d.ask ? d.ask(S, S.current.challenge) || "" : "";
+  const card = $("challengeCard"), ask = S.current && !$("lisBox") && d.ask ? d.ask(S, S.current.challenge) : null, [html, own] = ask || ["", false];   // own: it says what the plain question says, so that is hidden
   card.dataset.wd = wdM(S.mode); card.dataset.game = S.current ? S.current.challenge.game : "";
   let box = $("wdAsk");
+  card.classList.toggle("wd-own", !!own);
   if(!html){ if(box) box.remove(); return; }
   if(!box){ box = document.createElement("div"); box.id = "wdAsk"; card.querySelector(".screen").before(box); }
-  if(box.wdHtml !== html){ box.wdHtml = html; box.innerHTML = html; }
+  if(box.wdHtml !== html){ box.wdHtml = html; box.innerHTML = html; box.classList.remove("new"); void box.offsetWidth; box.classList.add("new"); }
 }
 
 /* ---------- a page for what is new ---------- */
+const wdRom = (w, code) => TL_ROM[code] ? XL_ROM[xlKey(first(String(w)))] || XL_ROM[xlKey(canon(String(w)))] || "" : "";
 function wdBook(look){
   const c = S.current, d = wdDef(S), code = LANG_CODE[S.target], nat = LANG_CODE[S.native], l = c.lesson, host = d.host || "olga", rd = wdRd(S);
   TLP = {ctx:{code, nat, lv:S.level}, kind:"card", done:() => {
@@ -271,16 +313,16 @@ function wdBook(look){
     tlBackToGame(!look);
   }};
   tlPage();
-  const words = l.words.map(w => { const x = canon(String(w.w)), rom = TL_ROM[code] ? XL_ROM[xlKey(x)] || "" : ""; return tlLine(code === "zh" ? xlSpace(x) : x, rom, canon(String(w.m)), code, nat, true); }).join("");
-  const page = d.page ? d.page(S, c) || {} : {}, title = page.title || uiLabel(l.title), body = page.body == null ? md(uiLesson(l.body || "")) : page.body;
-  tlEl.innerHTML = tlTop(false) + `<div class="tl-bookwrap wd-book wd-m${wdM(S.mode)}"><section class="tl-book" aria-labelledby="tlBookT">
+  const words = l.words.map(w => { const x = first(String(w.w)); return tlLine(code === "zh" ? xlSpace(x) : x, wdRom(w.w, code), first(String(w.m)), code, nat, true); }).join("");
+  const page = d.page ? d.page(S, c) || {} : {}, title = page.title || uiLabel(l.title), body = page.body == null ? md(uiLesson(l.body || "")) : page.body, j = S.judgement;
+  const list = page.words == null ? words && `<div class="tl-lines">${words}</div>` : page.words;
+  tlEl.innerHTML = tlTop(false) + `<div class="tl-bookwrap wd-book wd-m${wdM(S.mode)}${!look && j && j.correct ? " said" : ""}">${!look && j && j.correct ? `<div class="wd-said"><p class="wd-ok">${wdSaid(j)}</p></div>` : ""}<section class="tl-book"${title.trim() ? ' aria-labelledby="tlBookT"' : ""}>
       <div class="tl-perch" dir="ltr">${tlActor(host, "happy")}</div>
-      <p class="tl-from">${esc(page.from || t("wd_new"))}</p>
-      <h2 id="tlBookT" tabindex="-1">${esc(title)}</h2>
-      ${body ? `<div class="tl-ruletext">${body}</div>` : ""}${page.extra || ""}
-      ${words ? `${body && !page.bare ? `<h3>${esc(t("wd_words"))}</h3>` : ""}<div class="tl-lines">${words}</div>` : ""}
+      ${title.trim() ? `<h2 id="tlBookT" tabindex="-1">${esc(title)}</h2>` : ""}${page.extra || ""}
+      ${body ? `<div class="tl-ruletext">${body}</div>` : ""}
+      ${list || ""}
     </section></div>
-    <div class="tl-dock"><button type="button" class="primary tl-next">${esc(t(look ? "tl_backQ" : "wd_go"))}</button></div>`;
+    <div class="tl-dock"><button type="button" class="primary tl-next">${esc(look ? t("tl_backQ") : page.go || t("wd_go"))}</button></div>`;
   // the round goes on behind the page: its bar is in the place of the story's
   const bar = tlEl.querySelector(".tl-prog"), en = tlEl.querySelector(".tl-en"); en.hidden = !tlEl.querySelector(".tl-flip");
   if(d.len){ bar.hidden = false; bar.firstChild.style.width = Math.round(rd.r / d.len * 100) + "%"; }
@@ -357,7 +399,7 @@ function wdStash(st){
   if(!wdKeeps(st) || luTP() || !wdHere()) return;
   const o = {t:Date.now(), xp:st.xp || 0, stats:clone(st.stats), srs:st.srs.map(x => [x.k, x.type, x.m || "", x.c || 0]), cy:st.cycles || 0, no:st.rd ? st.rd.no : 1, met:(st.met || []).slice(-60), lu:st.lu ? st.lu.stars || 0 : 0};
   if(st.syllabus) o.done = st.syllabus.filter((_, i) => st.done[i]);
-  if(st.hit) o.hit = (st.syllabus || []).map((k, i) => [k, st.hit[i] || 0]).filter(x => x[1]);
+  if(st.hit && st.syllabus) o.hit = st.syllabus.map((k, i) => [k, st.hit[i]]).filter((x, i) => x[1] != null && !st.done[i]);
   if(st.cefr) o.cefr = 1;
   if(st.mode === 5){ o.vc = st.vocabCleared; o.seen = (st.seenW || []).slice(-400); o.won = st.won || []; }
   const run = wdP().run, keys = Object.keys(run);
@@ -374,9 +416,11 @@ function wdWake(st, o){
   if(o.cefr) st.cefr = 1;
   if(st.mode === 5){ st.vocabCleared = +o.vc || 0; st.seenW = o.seen || []; st.won = o.won || []; }
   else {
-    st.syllabus = syllabusFor(st).map(String);
+    const keep = enxNew; enxNew = st;      // the lessons in the language this run is taught in, whatever the menu is set to
+    try{ st.syllabus = syllabusFor(st).map(String); } finally { enxNew = keep; }
     const done = new Set(o.done || []), hit = new Map(o.hit || []);
-    st.done = st.syllabus.map(k => done.has(k)); st.hit = st.syllabus.map(k => hit.get(k) || 0);
+    st.done = st.syllabus.map(k => done.has(k));
+    if(PR_DRILL.has(st.mode)) st.hit = st.syllabus.map((k, i) => st.done[i] ? PR_HITS : hit.has(k) ? +hit.get(k) || 0 : null);
     if(st.done.every(Boolean)) st.done = st.done.map(() => false);
   }
   return st;

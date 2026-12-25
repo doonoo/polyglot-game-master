@@ -1066,7 +1066,7 @@
     "gm.vMine": "Comment dit-on cela en {0} ?",
     "gm.vRev": "Que signifie ce mot en {0} ?",
     "gm.vScr": "Déchiffrez les lettres. Cela signifie : « {0} »",
-    "gm.vOdd": "Trois mots vont ensemble. Touchez l’intrus :",
+    "gm.vOdd": "Trois mots vont ensemble. Quel est l’intrus ?",
     "gm.hOdd": "Trois d'entre eux sont : {0}",
     "gm.swarm": "Trois nouveaux mots rejoignent votre groupe. Examinez chacun correctement deux fois pour le verrouiller.",
     "gm.vrev": "Tour de révision. Pas de regard : ce mot a déjà été enseigné.",
