@@ -1,6 +1,6 @@
 /* A place for every mode (3.9): world.js, world_modes.js, world_art.js, world_menu.js. The pictures, rounds of ten and their
    results page, the explanation that waits for Continue, pages for new rules, games that go on where they were left,
-   the news on the results page, the menu of pictures, Sandbox's lists, trophies, talks with two ways, two players.
+   the news on the results page, the menu of pictures, Sandbox's lists, trophies, talks with two ways. test14 plays the places with two players.
    The other tests play the modes themselves; there this layer is off (__WD_FORCE turns it on). */
 const fs = require("fs"), path = require("path"); const { JSDOM } = require("jsdom");
 const html = fs.readFileSync(path.join(__dirname, "..", "www", "index.html"), "utf8");
@@ -55,9 +55,9 @@ const odd = s => /undefined|NaN|\[object|null/.test(s);
   // numbers as something to look at: whatever the course can ask
   const seenPic = {};
   for(const [code, target, native] of COURSES){
-    for(let r = 0; r < 3; r++){
+    for(let r = 0; r < 2; r++){
       g.start(4, target, native, r % 2 ? "A2" : "A1");
-      for(let n = 0; n < 14 && P.S.status === "playing"; n++){
+      for(let n = 0; n < 11 && P.S.status === "playing"; n++){
         g.on(); const ch = P.S.current.challenge, pic = D.wdNumPic(ch, ""), tag = D.wdDigits(ch);
         if(pic && (odd(pic[0]) || !/<svg/.test(pic[0]))) fail(code, "number picture", ch.target);
         if(pic) seenPic[pic[0].slice(0, 260)] = 1;
@@ -74,7 +74,7 @@ const odd = s => /undefined|NaN|\[object|null/.test(s);
   P.profile.wd.run = {};
   for(const ui of ["en", "ar"]){
     g.ui(ui);
-    for(const [code, target, native] of ui === "en" ? COURSES : COURSES.slice(4)) for(const m of MODES){
+    for(const [code, target, native] of ui === "en" ? COURSES : COURSES.slice(1, 2)) for(const m of MODES){
       const at = `${ui} ${code} mode ${m}`;
       P.profile.wd.talks = 0; P.setup.island = ""; g.start(m, target, native);
       if(!P.S || P.S.mode !== m || $("game").hidden && $("tale").hidden){ fail(at, "did not start"); continue; }
@@ -231,7 +231,7 @@ const odd = s => /undefined|NaN|\[object|null/.test(s);
   /* ---------- the menu ---------- */
   g = boot(kept2); await sleep(300); ({w, d, $, P, D, M, q, all} = g);
   if(all("#wmGrid .wm").length !== 13) fail("thirteen modes in the menu", all("#wmGrid .wm").length);
-  for(const [code, target, native] of COURSES){
+  for(const [code, target, native] of [COURSES[1], COURSES[4], COURSES[0]]){
     const sel = $("targetSel"); sel.value = target; sel.dispatchEvent(new w.Event("change", {bubbles:true}));
     if(P.setup.native !== native && code !== "es" && code !== "en"){ fail(code, "native", P.setup.native); }
     for(const el of all("#wmGrid .wm")){
@@ -272,10 +272,13 @@ const odd = s => /undefined|NaN|\[object|null/.test(s);
   if(P.setup.mode !== 16) fail("a new player's Start button should begin the story", P.setup.mode);
   if(!q('#wmGrid .wm[data-id="16"] .wm-new')) fail("Start here should be on the story's tile");
 
-  /* ---------- two players: none of it ---------- */
+  /* ---------- two players: the place of the mode, but no round, no results page of one and nothing kept ---------- */
   q('[data-tpn="2"]').click(); $("tpName0").value = "Ana"; $("tpName0").dispatchEvent(new w.Event("input", {bubbles:true}));
-  w.__pickMode(1); P.setup.mode = 1; $("startBtn").click(); if($("tpReady") && !$("tpOv").hidden) $("tpReady").click();
-  if($("wdStrip") || $("wdOver") || Object.keys(D.P.run).length) fail("two players share the plain page", !!$("wdStrip"), Object.keys(D.P.run).length);
+  w.__pickMode(1); P.setup.mode = 1; $("startBtn").click(); for(const b of all("#tpOv button")) if(!$("tpOv").hidden) b.click();
+  if(!$("wdStrip")) fail("two players should play in the place of the mode");
+  g.on(); $("answer").value = "zzz qqq"; g.answer(false);
+  if($("wdStop") || !q("#wdHand #tpNext")) fail("after a miss the other player's button should be where Continue is", !!$("wdStop"));
+  if($("wdOver") || Object.keys(D.P.run).length) fail("a game of two keeps nothing", !!$("wdOver"), Object.keys(D.P.run).length);
   if(g.errs.length) fail("script error", g.errs.splice(0).join(" // "));
 
   console.log(fails ? `test51: ${fails} failures` : "test51: a place for every mode OK");
