@@ -1030,7 +1030,7 @@ body.noanim :is(.wd-shots button,.wd-board span){animation:none!important}
 #game.wd-on .ans.wd-card{margin-top:12px}
 
 /* one thing to pick: a tap is the answer, so the bar under it needs little room */
-@media (max-width:760px){#game.wd-on:has(#tiles.mc:not([hidden])) #ansDock{padding:2px 14px calc(4px + env(safe-area-inset-bottom,0px))}#game.wd-on:has(#tiles.mc:not([hidden])) #ansDock .actions{margin:0;justify-content:center}#game.wd-on:has(#tiles.mc:not([hidden])) #giveUpBtn{flex:none;min-height:44px;padding:6px 18px;border-color:transparent;background:none;box-shadow:none;color:var(--muted)}}
+@media (max-width:760px){#game.wd-on:has(:is(#tiles.mc,#pairs):not([hidden])) #ansDock{padding:2px 14px calc(4px + env(safe-area-inset-bottom,0px))}#game.wd-on:has(:is(#tiles.mc,#pairs):not([hidden])) #ansDock .actions{margin:0;justify-content:center}#game.wd-on:has(:is(#tiles.mc,#pairs):not([hidden])) #giveUpBtn{flex:none;min-height:44px;padding:6px 18px;border-color:transparent;background:none;box-shadow:none;color:var(--muted)}}
 #game.wd-on #tiles.mc .tile small,#game.wd-on #tiles.mc .tile .optm{flex-basis:100%}
 #game.wd-on #challengeCard[data-game="Odd One Out"] #tiles.mc{grid-template-columns:1fr 1fr}
 #game.wd-on #challengeCard:is([data-game="Odd One Out"],[data-wd="8"][data-game="Word Duel"]) #tiles.mc .tile{justify-content:center;text-align:center}
@@ -1055,6 +1055,24 @@ body.noanim :is(.wd-shots button,.wd-board span){animation:none!important}
 #game.wd-on .wd-build #tiles .tile.used{visibility:hidden}
 #game.wd-on #submitBtn.wd-ready{animation:wdReady .5s cubic-bezier(.2,1.5,.4,1)}
 @keyframes wdReady{40%{transform:scale(1.035)}}
+
+#wdType{display:block;margin:8px auto 0;padding:9px 16px;border:0;background:none;box-shadow:none;color:var(--violet);font:700 .95rem/1.2 "Atkinson Hyperlegible",sans-serif;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+/* a long question on a small screen: less air before anything has to be scrolled */
+#game.wd-on .wd-tight .ch-body{padding:9px 12px 10px}
+#game.wd-on .wd-tight .ch-head{padding-block:6px}
+#game.wd-on .wd-tight #wdRule{min-height:34px;padding-block:2px}
+#game.wd-on .wd-tight .screen{padding-block:8px;font-size:clamp(1.05rem,5vw,1.3rem)}
+#game.wd-on .wd-tight #chTask{margin-block:4px 6px;font-size:.98rem;line-height:1.3}
+#game.wd-on .wd-tight #tiles{gap:6px;margin-top:8px}
+#game.wd-on .wd-tight #tiles.mc .tile{min-height:44px;padding-block:5px}
+#game.wd-on .wd-tight #tiles:not(.mc) .tile[data-r]{padding-block:4px}
+#game.wd-on .wd-tight #wdPlay{margin:8px 0 2px;padding:7px 0 8px}
+#game.wd-on .wd-tight #wdAsk{margin-bottom:7px}
+#game.wd-on .wd-tight .wd-print i{height:min(5.4rem,14vh);font-size:min(3.4rem,9vh)}
+#game.wd-on .wd-tight #wdAsk .wd-draw{max-height:min(120px,17vh)}
+#game.wd-on .wd-tight .wd-bub{padding-block:7px 8px}
+#game.wd-on .wd-tight .wd-face{width:48px;height:48px}
+#game.wd-on #judgeCard .mobtog{display:none}
 
 /* ---------- Card Clash ---------- */
 #game.wd-on:has(#wdStrip:is(.wd-m9,.wd-m11,.wd-m12):not(.none)) #hudHearts{display:none}
@@ -1084,7 +1102,8 @@ body.noanim :is(.wd-shots button,.wd-board span){animation:none!important}
 #game.wd-on #challengeCard[data-wd="11"].wd-build #wdPlay.many{gap:5px}
 #game.wd-on #challengeCard[data-wd="11"].wd-build #wdPlay.many .tile{min-width:0;min-height:3.1rem;padding:14px 6px 5px;font-size:1rem}
 #game.wd-on #challengeCard[data-wd="11"].wd-build #wdPlay.many i{width:2.1rem;min-height:3.1rem}
-#wdPlay.many i{width:2.3rem}
+#wdPlay.many i{width:min(2.3rem,calc((100% - (var(--n) - 1)*6px)/var(--n)))}      /* all the empty places in one row */
+#wdPlay.many{gap:6px}
 #game.wd-on #challengeCard[data-wd="11"].wd-build :is(#tiles,#wdPlay){gap:8px}
 #game.wd-on #challengeCard[data-wd="11"].wd-build #tiles{justify-content:center;padding-bottom:4px}
 #game.wd-on #challengeCard[data-wd="11"].wd-build .tile:not(.undo){position:relative;display:grid;place-items:center;min-width:4.2rem;min-height:4.9rem;padding:17px 9px 11px;border:0;border-radius:10px;background:#FFFDF6;color:#1C1A33;box-shadow:0 0 0 1px #CFC8E8,0 7px 12px -7px rgba(28,26,51,.7);font-size:1.14rem;overflow-wrap:anywhere}
@@ -1127,12 +1146,16 @@ body.noanim :is(.wd-bird,.wd-note,.wd-part){animation:none!important}
 .wd-scene{box-sizing:border-box;width:100%;max-width:640px;margin:0 auto;padding:16px 20px 6px;text-align:center}
 .wd-scene h2{margin:10px 0 6px;font-size:clamp(1.6rem,7.4vw,2.1rem);line-height:1.14;outline:0;text-wrap:balance}
 .wd-scene p:not(.wd-ok){margin:0 auto;max-width:36ch;font-size:1.1rem;line-height:1.42;color:var(--muted);text-wrap:balance}
+#game.wd-on #challengeCard[data-wd="12"] .ch-head{display:none}
+.wd-early{display:block;margin:-6px auto 6px;padding:7px 16px;min-height:0;border:0;border-radius:999px;background:none;box-shadow:none;color:var(--violet);font:700 .98rem/1.2 "Atkinson Hyperlegible",sans-serif;cursor:pointer}
+.wd-early:hover{background:var(--violet-soft)}
 .wd-line{display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;align-items:end}
 .wd-face{width:62px;height:62px;border-radius:50%;background:color-mix(in srgb,var(--gmc,var(--violet)) 26%,var(--card))}
 .wd-bub{position:relative;padding:11px 48px 12px 15px;border-radius:18px 18px 18px 4px;background:var(--violet-soft)}
 html[dir=rtl] .wd-bub{padding:11px 15px 12px 48px;border-radius:18px 18px 4px 18px}
 .wd-bub > b{display:block;margin-bottom:2px;font-size:.9rem;color:var(--muted)}
-.wd-bub .tl-t{font-size:clamp(1.18rem,5.2vw,1.5rem)}
+.wd-bub .tl-t{font-size:min(1.5rem,max(1rem,5.2vw))}
+.wd-bub .tl-see{height:auto;min-height:0;margin:6px 0 0;padding:4px 0;line-height:1.2;text-align:start;white-space:normal}
 .wd-bub .tl-rom{color:var(--violet)}
 #wdAsk.new .wd-bub{animation:wdBub .32s cubic-bezier(.2,1.3,.4,1) backwards}
 @keyframes wdBub{from{opacity:0;transform:translateY(8px) scale(.96)}to{opacity:1;transform:none}}
@@ -20544,7 +20567,7 @@ renderExtras = wrap("renderExtras", "langs", renderExtras, orig => function(fres
 function xlDecorate(){
   const c = S && S.current, code = S && xlCode(S.target);
   const tiles = $("tiles");
-  tiles.dir = code === "ar" ? "rtl" : "ltr";
+  tiles.dir = code === "ar" && /[\u0600-\u06FF]/.test(tiles.textContent) ? "rtl" : "ltr";      // the choices can also be English
   if(!c || !code) return;
   const ch = c.challenge, ti = tileItems(ch);
   if(ti && ti.keepScreen) $("chTarget").parentElement.hidden = false;
@@ -32014,11 +32037,11 @@ const WA_BAND = "-110 128 620 178", WA_FULL = "0 90 400 350";
    } */
 Object.assign(I18N.en, {
   wd_of:"{n} of {d}", wd_cont:"Continue", wd_next:"Next round", wd_round:"Round {n} done!", wd_perfect:"Perfect round!", wd_score:"{r} right, {w} missed", wd_score0:"{r} right, nothing missed", wd_look:"Worth another look", wd_words:"Words",
-  wd_go:"Start", wd_rule:"Rule", wd_pairs:"All pairs matched", wd_more:"What the card says", wd_lv:"{lv} complete!", wd_again:"Play again", wd_over:"The end of this run", wd_done:"{n} of {d}"
+  wd_go:"Start", wd_rule:"Rule", wd_pairs:"All pairs matched", wd_more:"What the card says", wd_lv:"{lv} complete!", wd_again:"Play again", wd_over:"The end of this run", wd_done:"{n} of {d}", wd_type:"Type it instead", wd_tap:"Use the word tiles"
 });
 Object.assign(I18N.es, {
   wd_of:"{n} de {d}", wd_cont:"Continuar", wd_next:"Siguiente ronda", wd_round:"¡Ronda {n} terminada!", wd_perfect:"¡Ronda perfecta!", wd_score:"{r} bien, {w} mal", wd_score0:"{r} bien, ningún fallo", wd_look:"Para repasar", wd_words:"Palabras",
-  wd_go:"Empezar", wd_rule:"Regla", wd_pairs:"Todas las parejas", wd_more:"Qué dice la tarjeta", wd_lv:"¡{lv} completo!", wd_again:"Jugar otra vez", wd_over:"Fin de la partida", wd_done:"{n} de {d}"
+  wd_go:"Empezar", wd_rule:"Regla", wd_pairs:"Todas las parejas", wd_more:"Qué dice la tarjeta", wd_lv:"¡{lv} completo!", wd_again:"Jugar otra vez", wd_over:"Fin de la partida", wd_done:"{n} de {d}", wd_type:"Prefiero escribirlo", wd_tap:"Usar las fichas"
 });
 const WD = {}, WD_LEN = 10, WD_NS = "http://www.w3.org/2000/svg";
 const wdM = m => m === 2 ? 1 : m;
@@ -32139,13 +32162,19 @@ function wdWho(box, list, first){
 }
 /* a keyboard or a small screen needs the room more than the picture does (tale.js does the same for its strip) */
 function wdFit(){
-  const el = $("wdStrip"); if(!el || $("game").hidden) return;
+  const el = $("wdStrip"), card = $("challengeCard"); if(!el || $("game").hidden) return;
+  card.classList.remove("wd-tight");
   const hud = document.querySelector("#game .hud-in"), dock = $("ansDock"), h = window.innerHeight || 800;
   const used = (hud ? hud.offsetHeight : 60) + (dock && !dock.hidden && dock.parentNode === $("game") ? dock.offsetHeight : 0), room = h - used;
   el.classList.toggle("low", room < 560 && room >= 400);
   el.classList.toggle("none", room < 400);
   document.documentElement.style.setProperty("--wd-hud", (hud ? hud.offsetHeight : 60) + "px");
-  if(typeof mobHud === "function") mobHud();
+  mobHud();
+  // the last choice or tile still under the answer bar? First the card gets tighter, then the picture lower.
+  if(!mobOn() || card.hidden) return;
+  const last = !$("tiles").hidden ? $("tiles") : !$("pairs").hidden ? $("pairs") : card.querySelector(".screen"), ok = $("wdOk"), top = ok ? ok.offsetHeight + 12 : 0;
+  const over = () => last.getBoundingClientRect().bottom + window.scrollY - top > h - (dock && !dock.hidden ? dock.offsetHeight : 0) - 4;
+  if(over()){ card.classList.add("wd-tight"); if(over() && !el.classList.contains("none")){ el.classList.add("low"); mobHud(); } }
 }
 window.addEventListener("resize", () => { try{ wdFit(); }catch(e){} });
 
@@ -32168,7 +32197,7 @@ function wdGame(fresh){
   g.classList.toggle("wd-on", !!live);
   if(!live){
     if($("wdStrip")) $("submitBtn").textContent = t("submit");
-    for(const id of ["wdStrip", "wdStop", "wdOk", "wdRule", "wdAsk", "wdPlay"]) if($(id)) $(id).remove();
+    for(const id of ["wdStrip", "wdStop", "wdOk", "wdRule", "wdAsk", "wdPlay", "wdType"]) if($(id)) $(id).remove();
     $("judgeCard").classList.remove("wd-off"); $("challengeCard").classList.remove("wd-own", "wd-build"); delete $("challengeCard").dataset.wd;
     return;
   }
@@ -32180,6 +32209,7 @@ function wdGame(fresh){
   if(fresh && j && j.correct && pop) wdSpark(pop);
   wdAsk(d);
   wdPlay();
+  wdSwitch();
   if(!d.go || !wdBuilds()) $("submitBtn").textContent = t("submit");
   // how to answer a verb round is said three times, not every time
   if(S.current && S.stats.answered > 2) for(const k in GMT) if(GMT[k].cHow && $("chTask").textContent.includes(GMT[k].cHow)) $("chTask").textContent = $("chTask").textContent.replace(GMT[k].cHow, "").trim();
@@ -32248,7 +32278,7 @@ function wdCard(j){
 function wdSaid(j){
   const code = LANG_CODE[S.target], sp = s => code === "zh" ? xlSpace(String(s)) : String(s), fix = j.rw && (j.rw.fix || (Array.isArray(j.rw.rows) && (j.rw.rows.find(r => /^✏️/.test(r[0])) || [])[1]));
   const said = j.qgame === "Match Madness" ? t("wd_pairs") : sp(fix || j.answer), mean = fbMeanText(j), note = /\*\*/.test(j.feedback) || j.alt ? md(uiFeedback(j.feedback)) : "";
-  return `<i aria-hidden="true">✓</i><span><b dir="auto">${esc(said)}</b>${mean && fbNorm(mean) !== fbNorm(said) ? `<small dir="auto">${esc(mean)}</small>` : ""}${note ? `<small class="note">${note}</small>` : ""}</span>`;
+  return `<i aria-hidden="true">✓</i><span><b><bdi>${esc(said)}</bdi></b>${mean && fbNorm(mean) !== fbNorm(said) ? `<small><bdi>${esc(mean)}</bdi></small>` : ""}${note ? `<small class="note">${note}</small>` : ""}</span>`;
 }
 /* a right answer: one line. A tap opens the whole card (tips, listen, the lesson's own way to say it). */
 let wdOpen = false;
@@ -32306,10 +32336,27 @@ function wdAsk(d){
 }
 
 /* tiles that make a sentence or a word go into a row of their own instead of the text box: one place for every tile, and
-   a tap on a placed one takes it back. (Mandarin and Arabic rounds that are typed keep their box: there the tiles only help.) */
+   a tap on a placed one takes it back. A Mandarin or Arabic sentence that could also be typed starts with its tiles too;
+   whoever has the keyboard for it switches to the box, and that is remembered. */
+let wdTypes = localStorage.getItem("pgm-wd-type") === "1";
+const wdEither = ch => !!(ch && $("tiles").dataset.mode === "words" && !(ch.game === "Syntax Scramble" || ch.card || ch.dvar === "tiles") && (ch.al === "zh" || ch.al === "ar"));
 function wdBuilds(){
   const ch = S && S.current && S.current.challenge, box = $("tiles");
-  return !!(ch && wdLive(S) && !box.hidden && /^(words|letters)$/.test(box.dataset.mode) && (ch.game === "Syntax Scramble" || ch.card || ch.dvar === "tiles"));
+  return !!(ch && wdLive(S) && !box.hidden && /^(words|letters)$/.test(box.dataset.mode) && (ch.game === "Syntax Scramble" || ch.card || ch.dvar === "tiles" || (wdEither(ch) && !wdTypes)));
+}
+function wdSwitch(){
+  let b = $("wdType"); const on = wdLive(S) && !$("tiles").hidden && wdEither(S.current && S.current.challenge);
+  if(!on){ if(b) b.remove(); return; }
+  if(!b){
+    b = document.createElement("button"); b.id = "wdType"; b.type = "button"; $("tiles").after(b);
+    b.addEventListener("click", () => {
+      try{ Sound.tap(); }catch(e){}
+      wdTypes = !wdTypes; try{ localStorage.setItem("pgm-wd-type", wdTypes ? "1" : "0"); }catch(e){}
+      picked = []; $("answer").value = ""; renderGame(false);
+      if(wdTypes) $("answer").focus({preventScroll:true});
+    });
+  }
+  b.textContent = t(wdTypes ? "wd_tap" : "wd_type");
 }
 function wdPlay(){
   let row = $("wdPlay"); const on = wdBuilds(), card = $("challengeCard");
@@ -32323,8 +32370,8 @@ function wdPlay(){
 }
 function wdPut(){
   const row = $("wdPlay"), ch = S.current.challenge, box = $("tiles"), all = [...box.querySelectorAll(".tile[data-i]")], letters = box.dataset.mode === "letters";
-  const n = ch.card ? ch.card.n : ch.dvar === "tiles" ? canon(ch.acc[0]).split(" ").filter(Boolean).length : all.length;
-  row.dir = box.dir || "ltr"; row.className = letters ? "letters" : n > 5 ? "many" : "";
+  const n = ch.card ? ch.card.n : ch.dvar === "tiles" || wdEither(ch) ? canon(ch.acc[0]).split(" ").filter(Boolean).length : all.length;
+  row.dir = box.dir || "ltr"; row.className = letters ? "letters" : n > 5 ? "many" : ""; row.style.setProperty("--n", n);
   $("challengeCard").classList.toggle("wd-many", all.length > 8);
   row.innerHTML = picked.map((i, k) => `<button type="button" class="tile" data-wp="${k}"${all[i].dataset.r ? ` data-r="${esc(all[i].dataset.r)}"` : ""}>${esc(all[i].textContent)}</button>`).join("") + "<i></i>".repeat(Math.max(0, n - picked.length));
   all.forEach(x => x.classList.toggle("used", picked.includes(+x.dataset.i)));
@@ -32985,7 +33032,7 @@ WD[12] = {
   label:st => t("wd12_l", {h:st.hp}),
   prog:st => t("dScene", {n:Math.min(st.dlg.si + 1, st.dlg.order.length), d:st.dlg.order.length}),
   teach:(st, c) => !!(c.challenge.dlg && c.plan.ti === 0 && !c.plan.again),
-  look:"wd12_past", has:(st, c) => !!(c.challenge.dlg && c.challenge.dlg.hist.length > 1),
+  has:() => false,      // the way back to what was said stands above the line, like in any chat
   scene(st, c){
     const sc = dlgFind(c.challenge.dlg.sid) || wdSc(st);
     return {pic:wdPlaceOf(sc, LANG_CODE[st.target]), cast:["leo:happy", wdTalk(sc)[1] + ":happy"], title:sc.t[dlgUi()] || sc.t.en, note:(sc.note && (sc.note[dlgUi()] || sc.note.en)) || ""};
@@ -33001,7 +33048,7 @@ WD[12] = {
     const d = ch.dlg; if(!d || !d.hist.length) return null;
     const id = wdTalk(dlgFind(d.sid) || wdSc(st))[1], code = ch.al, l = d.hist[d.hist.length - 1], tx = code === "zh" ? xlSpace(l.tx) : l.tx;
     $("chTask").textContent = t(ch.dvar === "gap" ? "wd12_gap" : "wd12_say", {l:langLabel(st.target), m:ch.mean || ""});
-    return [`<div class="wd-line">${wdFace(id)}<div class="wd-bub"><p class="tl-t" lang="${TL_TAG(code)}" dir="${TL_DIR(code)}">${esc(tx)}</p>${l.r ? `<p class="tl-rom" dir="ltr">${esc(l.r)}</p>` : ""}${tlMean ? `<p class="tl-m" dir="auto">${esc(l.tr)}</p>` : `<button type="button" class="tl-see" data-wdsee="${esc(l.tr)}">${esc(t("tl_mean"))}</button>`}${tlTts() ? `<button type="button" class="tl-hear" data-wdsay="${esc(tx)}" data-who="${id}" data-lang="${code}" aria-label="${esc(t("hear"))}">🔊</button>` : ""}</div></div>`, false];
+    return [(d.hist.length > 1 ? `<button type="button" class="wd-early" data-wdbook>${esc(t("wd12_past"))}</button>` : "") + `<div class="wd-line">${wdFace(id)}<div class="wd-bub"><p class="tl-t" lang="${TL_TAG(code)}" dir="${TL_DIR(code)}">${esc(tx)}</p>${l.r ? `<p class="tl-rom" dir="ltr">${esc(l.r)}</p>` : ""}${tlMean ? `<p class="tl-m" dir="auto">${esc(l.tr)}</p>` : `<button type="button" class="tl-see" data-wdsee="${esc(l.tr)}">${esc(t("tl_mean"))}</button>`}${tlTts() ? `<button type="button" class="tl-hear" data-wdsay="${esc(tx)}" data-who="${id}" data-lang="${code}" aria-label="${esc(t("hear"))}">🔊</button>` : ""}</div></div>`, false];
   },
   over(st){
     wdStay = "";
@@ -33011,7 +33058,8 @@ WD[12] = {
   }
 };
 $("challengeCard").addEventListener("click", e => {
-  const b = e.target.closest("[data-wdsee],[data-wdsay]"); if(!b) return;
+  const b = e.target.closest("[data-wdsee],[data-wdsay],[data-wdbook]"); if(!b) return;
+  if("wdbook" in b.dataset){ try{ Sound.tap(); }catch(err){} return wdBook(true); }
   if(b.dataset.wdsay) return tlSpeak(b.dataset.wdsay, b.dataset.lang, b.dataset.who, S.level);
   try{ Sound.tap(); }catch(err){}
   const p = document.createElement("p"); p.className = "tl-m"; p.dir = "auto"; p.textContent = b.dataset.wdsee; b.replaceWith(p);

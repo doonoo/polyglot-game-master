@@ -27,11 +27,11 @@
    } */
 Object.assign(I18N.en, {
   wd_of:"{n} of {d}", wd_cont:"Continue", wd_next:"Next round", wd_round:"Round {n} done!", wd_perfect:"Perfect round!", wd_score:"{r} right, {w} missed", wd_score0:"{r} right, nothing missed", wd_look:"Worth another look", wd_words:"Words",
-  wd_go:"Start", wd_rule:"Rule", wd_pairs:"All pairs matched", wd_more:"What the card says", wd_lv:"{lv} complete!", wd_again:"Play again", wd_over:"The end of this run", wd_done:"{n} of {d}"
+  wd_go:"Start", wd_rule:"Rule", wd_pairs:"All pairs matched", wd_more:"What the card says", wd_lv:"{lv} complete!", wd_again:"Play again", wd_over:"The end of this run", wd_done:"{n} of {d}", wd_type:"Type it instead", wd_tap:"Use the word tiles"
 });
 Object.assign(I18N.es, {
   wd_of:"{n} de {d}", wd_cont:"Continuar", wd_next:"Siguiente ronda", wd_round:"¡Ronda {n} terminada!", wd_perfect:"¡Ronda perfecta!", wd_score:"{r} bien, {w} mal", wd_score0:"{r} bien, ningún fallo", wd_look:"Para repasar", wd_words:"Palabras",
-  wd_go:"Empezar", wd_rule:"Regla", wd_pairs:"Todas las parejas", wd_more:"Qué dice la tarjeta", wd_lv:"¡{lv} completo!", wd_again:"Jugar otra vez", wd_over:"Fin de la partida", wd_done:"{n} de {d}"
+  wd_go:"Empezar", wd_rule:"Regla", wd_pairs:"Todas las parejas", wd_more:"Qué dice la tarjeta", wd_lv:"¡{lv} completo!", wd_again:"Jugar otra vez", wd_over:"Fin de la partida", wd_done:"{n} de {d}", wd_type:"Prefiero escribirlo", wd_tap:"Usar las fichas"
 });
 const WD = {}, WD_LEN = 10, WD_NS = "http://www.w3.org/2000/svg";
 const wdM = m => m === 2 ? 1 : m;
@@ -152,13 +152,19 @@ function wdWho(box, list, first){
 }
 /* a keyboard or a small screen needs the room more than the picture does (tale.js does the same for its strip) */
 function wdFit(){
-  const el = $("wdStrip"); if(!el || $("game").hidden) return;
+  const el = $("wdStrip"), card = $("challengeCard"); if(!el || $("game").hidden) return;
+  card.classList.remove("wd-tight");
   const hud = document.querySelector("#game .hud-in"), dock = $("ansDock"), h = window.innerHeight || 800;
   const used = (hud ? hud.offsetHeight : 60) + (dock && !dock.hidden && dock.parentNode === $("game") ? dock.offsetHeight : 0), room = h - used;
   el.classList.toggle("low", room < 560 && room >= 400);
   el.classList.toggle("none", room < 400);
   document.documentElement.style.setProperty("--wd-hud", (hud ? hud.offsetHeight : 60) + "px");
-  if(typeof mobHud === "function") mobHud();
+  mobHud();
+  // the last choice or tile still under the answer bar? First the card gets tighter, then the picture lower.
+  if(!mobOn() || card.hidden) return;
+  const last = !$("tiles").hidden ? $("tiles") : !$("pairs").hidden ? $("pairs") : card.querySelector(".screen"), ok = $("wdOk"), top = ok ? ok.offsetHeight + 12 : 0;
+  const over = () => last.getBoundingClientRect().bottom + window.scrollY - top > h - (dock && !dock.hidden ? dock.offsetHeight : 0) - 4;
+  if(over()){ card.classList.add("wd-tight"); if(over() && !el.classList.contains("none")){ el.classList.add("low"); mobHud(); } }
 }
 window.addEventListener("resize", () => { try{ wdFit(); }catch(e){} });
 
@@ -181,7 +187,7 @@ function wdGame(fresh){
   g.classList.toggle("wd-on", !!live);
   if(!live){
     if($("wdStrip")) $("submitBtn").textContent = t("submit");
-    for(const id of ["wdStrip", "wdStop", "wdOk", "wdRule", "wdAsk", "wdPlay"]) if($(id)) $(id).remove();
+    for(const id of ["wdStrip", "wdStop", "wdOk", "wdRule", "wdAsk", "wdPlay", "wdType"]) if($(id)) $(id).remove();
     $("judgeCard").classList.remove("wd-off"); $("challengeCard").classList.remove("wd-own", "wd-build"); delete $("challengeCard").dataset.wd;
     return;
   }
@@ -193,6 +199,7 @@ function wdGame(fresh){
   if(fresh && j && j.correct && pop) wdSpark(pop);
   wdAsk(d);
   wdPlay();
+  wdSwitch();
   if(!d.go || !wdBuilds()) $("submitBtn").textContent = t("submit");
   // how to answer a verb round is said three times, not every time
   if(S.current && S.stats.answered > 2) for(const k in GMT) if(GMT[k].cHow && $("chTask").textContent.includes(GMT[k].cHow)) $("chTask").textContent = $("chTask").textContent.replace(GMT[k].cHow, "").trim();
@@ -261,7 +268,7 @@ function wdCard(j){
 function wdSaid(j){
   const code = LANG_CODE[S.target], sp = s => code === "zh" ? xlSpace(String(s)) : String(s), fix = j.rw && (j.rw.fix || (Array.isArray(j.rw.rows) && (j.rw.rows.find(r => /^✏️/.test(r[0])) || [])[1]));
   const said = j.qgame === "Match Madness" ? t("wd_pairs") : sp(fix || j.answer), mean = fbMeanText(j), note = /\*\*/.test(j.feedback) || j.alt ? md(uiFeedback(j.feedback)) : "";
-  return `<i aria-hidden="true">✓</i><span><b dir="auto">${esc(said)}</b>${mean && fbNorm(mean) !== fbNorm(said) ? `<small dir="auto">${esc(mean)}</small>` : ""}${note ? `<small class="note">${note}</small>` : ""}</span>`;
+  return `<i aria-hidden="true">✓</i><span><b><bdi>${esc(said)}</bdi></b>${mean && fbNorm(mean) !== fbNorm(said) ? `<small><bdi>${esc(mean)}</bdi></small>` : ""}${note ? `<small class="note">${note}</small>` : ""}</span>`;
 }
 /* a right answer: one line. A tap opens the whole card (tips, listen, the lesson's own way to say it). */
 let wdOpen = false;
@@ -319,10 +326,27 @@ function wdAsk(d){
 }
 
 /* tiles that make a sentence or a word go into a row of their own instead of the text box: one place for every tile, and
-   a tap on a placed one takes it back. (Mandarin and Arabic rounds that are typed keep their box: there the tiles only help.) */
+   a tap on a placed one takes it back. A Mandarin or Arabic sentence that could also be typed starts with its tiles too;
+   whoever has the keyboard for it switches to the box, and that is remembered. */
+let wdTypes = localStorage.getItem("pgm-wd-type") === "1";
+const wdEither = ch => !!(ch && $("tiles").dataset.mode === "words" && !(ch.game === "Syntax Scramble" || ch.card || ch.dvar === "tiles") && (ch.al === "zh" || ch.al === "ar"));
 function wdBuilds(){
   const ch = S && S.current && S.current.challenge, box = $("tiles");
-  return !!(ch && wdLive(S) && !box.hidden && /^(words|letters)$/.test(box.dataset.mode) && (ch.game === "Syntax Scramble" || ch.card || ch.dvar === "tiles"));
+  return !!(ch && wdLive(S) && !box.hidden && /^(words|letters)$/.test(box.dataset.mode) && (ch.game === "Syntax Scramble" || ch.card || ch.dvar === "tiles" || (wdEither(ch) && !wdTypes)));
+}
+function wdSwitch(){
+  let b = $("wdType"); const on = wdLive(S) && !$("tiles").hidden && wdEither(S.current && S.current.challenge);
+  if(!on){ if(b) b.remove(); return; }
+  if(!b){
+    b = document.createElement("button"); b.id = "wdType"; b.type = "button"; $("tiles").after(b);
+    b.addEventListener("click", () => {
+      try{ Sound.tap(); }catch(e){}
+      wdTypes = !wdTypes; try{ localStorage.setItem("pgm-wd-type", wdTypes ? "1" : "0"); }catch(e){}
+      picked = []; $("answer").value = ""; renderGame(false);
+      if(wdTypes) $("answer").focus({preventScroll:true});
+    });
+  }
+  b.textContent = t(wdTypes ? "wd_tap" : "wd_type");
 }
 function wdPlay(){
   let row = $("wdPlay"); const on = wdBuilds(), card = $("challengeCard");
@@ -336,8 +360,8 @@ function wdPlay(){
 }
 function wdPut(){
   const row = $("wdPlay"), ch = S.current.challenge, box = $("tiles"), all = [...box.querySelectorAll(".tile[data-i]")], letters = box.dataset.mode === "letters";
-  const n = ch.card ? ch.card.n : ch.dvar === "tiles" ? canon(ch.acc[0]).split(" ").filter(Boolean).length : all.length;
-  row.dir = box.dir || "ltr"; row.className = letters ? "letters" : n > 5 ? "many" : "";
+  const n = ch.card ? ch.card.n : ch.dvar === "tiles" || wdEither(ch) ? canon(ch.acc[0]).split(" ").filter(Boolean).length : all.length;
+  row.dir = box.dir || "ltr"; row.className = letters ? "letters" : n > 5 ? "many" : ""; row.style.setProperty("--n", n);
   $("challengeCard").classList.toggle("wd-many", all.length > 8);
   row.innerHTML = picked.map((i, k) => `<button type="button" class="tile" data-wp="${k}"${all[i].dataset.r ? ` data-r="${esc(all[i].dataset.r)}"` : ""}>${esc(all[i].textContent)}</button>`).join("") + "<i></i>".repeat(Math.max(0, n - picked.length));
   all.forEach(x => x.classList.toggle("used", picked.includes(+x.dataset.i)));

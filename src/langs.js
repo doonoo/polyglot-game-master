@@ -148,7 +148,7 @@ renderExtras = wrap("renderExtras", "langs", renderExtras, orig => function(fres
 function xlDecorate(){
   const c = S && S.current, code = S && xlCode(S.target);
   const tiles = $("tiles");
-  tiles.dir = code === "ar" ? "rtl" : "ltr";
+  tiles.dir = code === "ar" && /[\u0600-\u06FF]/.test(tiles.textContent) ? "rtl" : "ltr";      // the choices can also be English
   if(!c || !code) return;
   const ch = c.challenge, ti = tileItems(ch);
   if(ti && ti.keepScreen) $("chTarget").parentElement.hidden = false;

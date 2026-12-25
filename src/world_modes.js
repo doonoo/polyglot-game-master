@@ -397,7 +397,7 @@ WD[12] = {
   label:st => t("wd12_l", {h:st.hp}),
   prog:st => t("dScene", {n:Math.min(st.dlg.si + 1, st.dlg.order.length), d:st.dlg.order.length}),
   teach:(st, c) => !!(c.challenge.dlg && c.plan.ti === 0 && !c.plan.again),
-  look:"wd12_past", has:(st, c) => !!(c.challenge.dlg && c.challenge.dlg.hist.length > 1),
+  has:() => false,      // the way back to what was said stands above the line, like in any chat
   scene(st, c){
     const sc = dlgFind(c.challenge.dlg.sid) || wdSc(st);
     return {pic:wdPlaceOf(sc, LANG_CODE[st.target]), cast:["leo:happy", wdTalk(sc)[1] + ":happy"], title:sc.t[dlgUi()] || sc.t.en, note:(sc.note && (sc.note[dlgUi()] || sc.note.en)) || ""};
@@ -413,7 +413,7 @@ WD[12] = {
     const d = ch.dlg; if(!d || !d.hist.length) return null;
     const id = wdTalk(dlgFind(d.sid) || wdSc(st))[1], code = ch.al, l = d.hist[d.hist.length - 1], tx = code === "zh" ? xlSpace(l.tx) : l.tx;
     $("chTask").textContent = t(ch.dvar === "gap" ? "wd12_gap" : "wd12_say", {l:langLabel(st.target), m:ch.mean || ""});
-    return [`<div class="wd-line">${wdFace(id)}<div class="wd-bub"><p class="tl-t" lang="${TL_TAG(code)}" dir="${TL_DIR(code)}">${esc(tx)}</p>${l.r ? `<p class="tl-rom" dir="ltr">${esc(l.r)}</p>` : ""}${tlMean ? `<p class="tl-m" dir="auto">${esc(l.tr)}</p>` : `<button type="button" class="tl-see" data-wdsee="${esc(l.tr)}">${esc(t("tl_mean"))}</button>`}${tlTts() ? `<button type="button" class="tl-hear" data-wdsay="${esc(tx)}" data-who="${id}" data-lang="${code}" aria-label="${esc(t("hear"))}">🔊</button>` : ""}</div></div>`, false];
+    return [(d.hist.length > 1 ? `<button type="button" class="wd-early" data-wdbook>${esc(t("wd12_past"))}</button>` : "") + `<div class="wd-line">${wdFace(id)}<div class="wd-bub"><p class="tl-t" lang="${TL_TAG(code)}" dir="${TL_DIR(code)}">${esc(tx)}</p>${l.r ? `<p class="tl-rom" dir="ltr">${esc(l.r)}</p>` : ""}${tlMean ? `<p class="tl-m" dir="auto">${esc(l.tr)}</p>` : `<button type="button" class="tl-see" data-wdsee="${esc(l.tr)}">${esc(t("tl_mean"))}</button>`}${tlTts() ? `<button type="button" class="tl-hear" data-wdsay="${esc(tx)}" data-who="${id}" data-lang="${code}" aria-label="${esc(t("hear"))}">🔊</button>` : ""}</div></div>`, false];
   },
   over(st){
     wdStay = "";
@@ -423,7 +423,8 @@ WD[12] = {
   }
 };
 $("challengeCard").addEventListener("click", e => {
-  const b = e.target.closest("[data-wdsee],[data-wdsay]"); if(!b) return;
+  const b = e.target.closest("[data-wdsee],[data-wdsay],[data-wdbook]"); if(!b) return;
+  if("wdbook" in b.dataset){ try{ Sound.tap(); }catch(err){} return wdBook(true); }
   if(b.dataset.wdsay) return tlSpeak(b.dataset.wdsay, b.dataset.lang, b.dataset.who, S.level);
   try{ Sound.tap(); }catch(err){}
   const p = document.createElement("p"); p.className = "tl-m"; p.dir = "auto"; p.textContent = b.dataset.wdsee; b.replaceWith(p);
