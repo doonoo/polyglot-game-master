@@ -16,9 +16,10 @@ PolyMaster teaches languages through short games. Everything is built in: no acc
 
 <b>Game modes</b>
 <ul>
+<li>Every mode has a place of its own: water a garden, run a market stall, drive a train, light lanterns in the woods, climb a mountain. You play in short rounds with stars, and you can leave a mode and go on later.</li>
 <li>Practice: no lessons, just practice in a different order every run. Translate, unscramble, fill the gap, spot the mistake, and more than 20 other mini-games. Move up level by level, or stay on the one you pick.</li>
 <li>Dialogues: real-life conversations (a café, a hotel, the doctor, a job interview…). Answer each line to keep the talk going.</li>
-<li>Survivor: strict grading, one life. Boss battles every few rounds.</li>
+<li>Survivor: three hearts, no hints, strict grading and boss battles on the way up. How high can you climb?</li>
 <li>Grammar Gym: a workout picked for you (weak spots first, then the next grammar points and a review), with mastery marks.</li>
 <li>Card Clash: build sentences from a hand of word cards to beat three foes.</li>
 <li>Number Cruncher, Lexicon Onslaught (vocabulary), Island Hopper, Conjugation Station (Measure Words in Mandarin), Tricky Pairs, and Sandbox, where you set every rule yourself.</li>
