@@ -1,0 +1,242 @@
+/* ===== Story Mode (tale.js): paper pictures, one line at a time ===== */
+.tl-pic,.tl-thumb,#goScene,#tlStrip{position:relative;overflow:hidden;background:#D9DDE8;isolation:isolate}
+.tl-bg,.tl-cast{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
+.tl-bg.gray{filter:grayscale(1) brightness(1.05) contrast(.86)}
+/* the colour copy ends in a wet, wavy edge at --p. The mask is three times as wide as the picture with its edge at two thirds,
+   so it covers the picture on both sides of the edge wherever that is. */
+.tl-bg.color{--e:calc(var(--p,1)*1.1 - .03);--m:calc((1 - var(--e)/2)*100%) 0/300% 100% no-repeat;
+  -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 100' preserveAspectRatio='none'%3E%3Cpath d='M0 0H198C202 7 195 12 197 20S204 30 200 38 195 48 198 56 205 66 201 75 195 84 198 91 201 97 199 100H0Z'/%3E%3C/svg%3E") var(--m);mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 100' preserveAspectRatio='none'%3E%3Cpath d='M0 0H198C202 7 195 12 197 20S204 30 200 38 195 48 198 56 205 66 201 75 195 84 198 91 201 97 199 100H0Z'/%3E%3C/svg%3E") var(--m);
+  transition:-webkit-mask-position 1.1s cubic-bezier(.3,.7,.3,1),mask-position 1.1s cubic-bezier(.3,.7,.3,1)}
+
+/* ---------- the story page ---------- */
+#tale{position:relative;display:flex;flex-direction:column;height:100vh;height:100dvh;max-width:860px;margin:0 auto;overflow:hidden;background:var(--bg)}
+#tale[hidden]{display:none}
+#tale button{touch-action:manipulation}
+#tale :is(button,summary):focus-visible{outline:3px solid var(--violet);outline-offset:2px}
+.tl-top{flex:none;display:flex;align-items:center;gap:8px;padding:calc(8px + env(safe-area-inset-top,0px)) 10px 8px;background:var(--card)}
+.tl-top button{flex:none;min-width:44px;min-height:44px;border:0;border-radius:14px;background:transparent;color:var(--ink);font-weight:700;font-size:1rem;padding:4px 8px}
+.tl-top button:hover{background:var(--violet-soft)}
+.tl-prog{flex:1;height:12px;border-radius:999px;background:var(--violet-soft);overflow:hidden}
+.tl-prog[hidden]{display:block;visibility:hidden}
+.tl-prog i{display:block;height:100%;width:0;border-radius:999px;background:var(--gold);transition:width .35s cubic-bezier(.2,.8,.2,1)}
+#tale .tl-pic{flex:1 1 0;min-height:0;cursor:pointer}
+.tl-art{position:absolute;inset:0;overflow:hidden}
+.tl-act .in{transition:filter .9s ease .1s;transform-box:fill-box;transform-origin:50% 100%}
+.tl-act.mute .in{filter:grayscale(1) brightness(1.08) contrast(.82)}
+.tl-act.out{opacity:0}
+.tl-act{transition:opacity .35s}
+#tale.fresh .tl-act .in,.tl-act.enter .in{animation:tlIn .5s cubic-bezier(.2,.9,.3,1.2) backwards;animation-delay:calc(var(--i,0)*70ms)}
+.tl-act.talk .in{animation:tlHop .42s cubic-bezier(.3,.7,.4,1)}
+.tl-act.sil .in{animation:tlFloat 3.6s ease-in-out infinite}
+.tl-act.flip .tl-z{transform:scaleX(-1);transform-box:fill-box;transform-origin:50% 50%}
+.tl-z g{animation:tlZ 2.7s ease-in-out infinite}
+.tl-z g:nth-child(2){animation-delay:.35s}.tl-z g:nth-child(3){animation-delay:.7s}
+@keyframes tlZ{0%{opacity:0;transform:translateY(7px)}30%,75%{opacity:1;transform:none}100%{opacity:0;transform:translateY(-5px)}}
+@keyframes tlIn{from{opacity:0;transform:translateY(26px)}to{opacity:1;transform:none}}
+@keyframes tlHop{0%,100%{transform:none}35%{transform:translateY(-9px) scale(1.015,.99)}70%{transform:scale(1.01,.985)}}
+@keyframes tlFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}
+
+/* balloons hang in the sky just above the roofs (y 60 of the drawing); a long one grows down over the houses, not over the cast */
+.tl-sky{position:absolute;z-index:2;inset:0 0 auto;max-height:calc(100% - min(min(100vw,860px)*.5,37.7%));min-height:calc(100% - min(100vw*.93,70vh));display:flex;flex-direction:column;padding:12px max(14px,calc(50% - 320px)) 20px;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none}
+.tl-sky > :first-child{margin-top:auto}
+.tl-sky .tl-say{margin-top:0}
+/* the player answers from the near side of the picture */
+.tl-mine{flex:none;display:grid;grid-template-rows:0fr;max-height:62vh;overflow-y:auto;transition:grid-template-rows .3s cubic-bezier(.3,.7,.3,1);position:relative;z-index:2}
+.tl-mine > div{min-height:0;overflow:hidden;padding:0 max(14px,calc(50% - 320px))}
+.tl-mine.on{grid-template-rows:1fr}
+.tl-say{position:relative;background:var(--card);color:var(--ink);border-radius:22px;padding:14px 18px 15px;margin-top:14px;box-shadow:0 10px 26px -14px rgba(28,26,51,.55);animation:tlPop .22s cubic-bezier(.2,.9,.3,1.2)}
+@keyframes tlPop{from{opacity:.2;transform:translateY(8px) scale(.985)}to{opacity:1;transform:none}}
+/* the tail, cut from the same paper */
+.tl-say.npc::before{content:"";position:absolute;top:calc(100% - 3px);left:var(--tail,50%);width:28px;height:20px;margin-left:-14px;background:var(--card);clip-path:polygon(12% 0,88% 0,50% 100%)}
+/* white words need a deeper violet than the buttons have in dark mode */
+:root{--tl-violet:var(--violet)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--tl-violet:var(--violet-deep)}}
+:root[data-theme="dark"]{--tl-violet:var(--violet-deep)}
+.tl-say.you{background:var(--tl-violet);color:#fff;margin:14px 0 14px 0;margin-inline-start:9%;box-shadow:none}
+.tl-say.you::after{content:"";position:absolute;top:calc(100% - 3px);inset-inline-end:34px;width:24px;height:15px;background:var(--tl-violet);clip-path:polygon(8% 0,86% 0,70% 100%)}
+.tl-say.nar{background:var(--ink);color:var(--bg);border-radius:14px}
+.tl-who{margin:0 0 2px;font-size:.92rem;line-height:1.2;color:var(--muted)}
+.tl-say.you .tl-who{color:rgba(255,255,255,.82)}
+.tl-who b{font-weight:700}
+.tl-t{margin:0;font-family:"Bricolage Grotesque",sans-serif;font-weight:700;font-size:clamp(1.3rem,5.6vw,1.72rem);line-height:1.26;overflow-wrap:anywhere;letter-spacing:-.005em}
+.tl-t[lang="ar"]{line-height:1.6}
+.tl-t[lang="zh-CN"]{letter-spacing:0}
+.tl-say mark{color:inherit;background:linear-gradient(transparent 62%,color-mix(in srgb,var(--gold) 70%,transparent) 62%);padding:0 .06em}
+.tl-nb{white-space:nowrap}
+.tl-gap{display:inline-block;min-width:2.6em;color:transparent;border-bottom:4px solid var(--gold);border-radius:3px;line-height:1.05;user-select:none}
+.tl-hear{position:absolute;top:4px;inset-inline-end:6px;border:0;background:transparent;font-size:1.05rem;padding:4px 8px;min-width:44px;min-height:40px;border-radius:12px}
+.tl-say.nar .tl-t{padding-inline-end:34px}
+.tl-say.you .tl-hear{filter:brightness(1.6)}
+.tl-rom{margin:3px 0 0;font-size:.95rem;line-height:1.35;opacity:.85;overflow-wrap:anywhere}
+.tl-m{margin:6px 0 0;font-size:1rem;line-height:1.38;color:var(--muted);overflow-wrap:anywhere}
+.tl-say.you .tl-m{color:rgba(255,255,255,.88)}
+.tl-say.nar .tl-m{color:color-mix(in srgb,var(--bg) 78%,transparent)}
+.tl-see{display:inline-block;margin:6px 0 0;padding:6px 0;min-height:40px;border:0;background:none;font-size:.98rem;font-weight:700;color:var(--violet);text-decoration:underline;text-underline-offset:3px}
+.tl-say.you .tl-see,.tl-say.nar .tl-see{color:inherit}
+.tl-dots{display:flex;gap:9px;margin:8px 0 10px}
+.tl-dots i{width:13px;height:13px;border-radius:50%;background:var(--ink);opacity:.75;animation:tlDot 1.5s ease-in-out infinite}
+.tl-dots i:nth-child(2){animation-delay:.2s}.tl-dots i:nth-child(3){animation-delay:.4s}
+@keyframes tlDot{0%,60%,100%{transform:none;opacity:.35}30%{transform:translateY(-5px);opacity:.9}}
+.tl-say.won mark{animation:tlWon .7s ease-out}
+@keyframes tlWon{0%{background-color:var(--gold);color:var(--ink)}100%{background-color:transparent}}
+.tl-title{position:relative;padding:18px 20px 20px;border-radius:22px;background:var(--tl-violet);color:#fff;text-align:center;box-shadow:0 10px 26px -14px rgba(28,26,51,.55)}
+.tl-title small{font-size:.98rem;opacity:.9}
+.tl-title h2{margin:4px 0 0;font-size:clamp(1.7rem,8vw,2.4rem);line-height:1.12;text-wrap:balance}
+.tl-title h2[lang="ar"]{line-height:1.45}
+.tl-title .tl-m{color:rgba(255,255,255,.9)}
+/* the story so far, under the title */
+.tl-ago{margin-top:8px;padding:9px 18px 11px;border-radius:20px;background:var(--card);color:var(--ink);box-shadow:0 10px 26px -14px rgba(28,26,51,.55);line-height:1.42}
+.tl-ago b{font-family:"Bricolage Grotesque",sans-serif;font-weight:700;font-size:1.08rem}
+.tl-ago p{margin:2px 0 0;overflow-wrap:anywhere}
+.tl-title:has(+ .tl-ago){padding:9px 18px 11px}
+.tl-title:has(+ .tl-ago) h2{margin:0;font-size:clamp(1.5rem,7vw,1.95rem)}
+.tl-title:has(+ .tl-ago) .tl-m{margin-top:2px}
+.tl-ask{padding:4px 2px calc(16px + env(safe-area-inset-bottom,0px))}
+.tl-hint{margin:0 0 8px;font-size:1rem;font-weight:700}
+.tl-tiles{display:flex;flex-wrap:wrap;gap:10px}
+.tl-tiles .tile{flex:1 1 auto;min-height:56px;min-width:30%;max-width:100%;font-size:1.2rem;overflow-wrap:anywhere;color:var(--ink)}
+.tl-tiles .tile small{display:block;font:500 .8rem/1.2 "Atkinson Hyperlegible",sans-serif;color:var(--muted)}
+.tl-tiles .tile:disabled{opacity:.38;cursor:default}
+.tl-tiles .tile.shake{animation:tlShake .4s}
+@keyframes tlShake{20%{transform:translateX(-7px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(3px)}}
+.tl-dock{flex:none;display:flex;gap:10px;align-items:stretch;padding:12px 14px calc(14px + env(safe-area-inset-bottom,0px));position:relative;z-index:2}
+.tl-dock .tl-next{flex:1;min-height:56px}
+.tl-dock[hidden]{display:none}
+.tl-prev{flex:none;width:56px;border:2px solid var(--line);border-radius:16px;background:var(--card);font-size:1.5rem;line-height:1;color:var(--ink)}
+.tl-prev:disabled{opacity:.35;cursor:default}
+html[dir=rtl] .tl-prev{transform:scaleX(-1)}
+
+/* ---------- a page of Olga's book ---------- */
+.tl-bookwrap{flex:1 1 0;min-height:0;overflow-y:auto;padding:112px 14px 8px}
+.tl-book{position:relative;max-width:640px;margin:0 auto;padding:18px 20px 22px;background:var(--card);border-radius:8px 22px 22px 8px;box-shadow:inset 10px 0 0 var(--violet),inset 13px 0 0 color-mix(in srgb,var(--violet) 30%,transparent),0 10px 26px -16px rgba(28,26,51,.6);padding-inline-start:32px}
+html[dir=rtl] .tl-book{border-radius:22px 8px 8px 22px;box-shadow:inset -10px 0 0 var(--violet),inset -13px 0 0 color-mix(in srgb,var(--violet) 30%,transparent),0 10px 26px -16px rgba(28,26,51,.6)}
+.tl-perch{position:absolute;inset-inline-end:18px;bottom:calc(100% - 9px);width:88px;pointer-events:none}
+.tl-perch svg{display:block;width:100%;height:auto}
+.tl-from{margin:0;color:var(--muted);font-size:.95rem}
+.tl-book h2{margin:0 0 8px;font-size:1.5rem;line-height:1.18;outline:0;overflow-wrap:anywhere}
+.tl-ruletext{line-height:1.5;overflow-wrap:anywhere}
+.tl-ruletext p{margin:0 0 8px}
+.tl-book h3,#tlOver h3{margin:18px 0 8px;font-size:1.05rem}
+.tl-lines{display:grid;gap:0;border-top:1px solid var(--line)}
+.tl-line{position:relative;display:block;width:100%;text-align:start;background:none;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:10px 36px 10px 2px;color:inherit;font:inherit;min-height:48px}
+html[dir=rtl] .tl-line{padding:10px 2px 10px 36px}
+button.tl-line:hover{background:var(--violet-soft)}
+.tl-line b{display:block;font-family:"Bricolage Grotesque",sans-serif;font-size:1.12rem;line-height:1.3;overflow-wrap:anywhere}
+.tl-line .tl-rom{display:block;margin:1px 0 0;font-size:.88rem}
+.tl-line .tl-m{display:block;margin:1px 0 0;font-size:.95rem}
+.tl-ic{position:absolute;inset-inline-end:4px;top:12px;font-size:1rem}
+.tl-fold{margin-top:14px}
+.tl-fold summary{cursor:pointer;font-weight:700;padding:10px 0;min-height:44px;box-sizing:border-box}
+
+/* ---------- the strip in the game's top bar ---------- */
+#game.tl-on :is(#luSeg,.hud-mid .bar,#lessonCard,#feed > details.panel){display:none!important}
+#tlStrip{--h:112px;height:var(--h);max-width:640px;margin:0 auto}
+#tlStrip.low{--h:74px}
+#tlStrip.none{display:none}
+@media (min-width:640px){#tlStrip{--h:128px;border-radius:0 0 18px 18px}}
+#tlStrip .tl-bg{height:100%}
+.tl-leo,.tl-mate{position:absolute;bottom:2%;height:78%;transform:translateX(-50%)}
+.tl-leo svg,.tl-mate svg{display:block;height:100%;width:auto;overflow:visible}
+.tl-leo{left:calc(clamp(.09,var(--p)*1.1 - .06,.8)*100%);transition:left 1.1s cubic-bezier(.3,.7,.3,1);z-index:2}
+.tl-mate{left:91%;height:70%;z-index:1}
+.tl-mate.mute{filter:grayscale(1) brightness(1.08) contrast(.82)}
+.tl-mate.sil{left:calc(clamp(.3,var(--p)*1.1 + .16,1.02)*100%);transition:left 1.1s cubic-bezier(.3,.7,.3,1);animation:tlSil 3.4s ease-in-out infinite}
+@keyframes tlSil{0%,100%{margin-bottom:0}50%{margin-bottom:6px}}
+#tlStrip.walk .tl-leo svg{animation:tlWalk .28s ease-in-out 4}
+@keyframes tlWalk{0%,100%{transform:rotate(0)}30%{transform:rotate(-4deg) translateY(-3px)}70%{transform:rotate(4deg) translateY(-3px)}}
+#tlRule{display:none}
+#game.tl-on #tlRule{display:block;margin-inline-start:auto;flex:none;min-height:40px;padding:4px 13px;border:1px solid rgba(255,255,255,.4);border-radius:999px;background:transparent;color:inherit;font-weight:700;font-size:.92rem}
+#game.tl-on #tlRule:hover{background:rgba(255,255,255,.14)}
+#game.tl-on .ch-head .listen{display:none}
+#tlGate{text-align:center;padding:20px 18px 22px}
+#tlGate p{margin:0 0 14px;font-family:"Bricolage Grotesque",sans-serif;font-weight:700;font-size:1.3rem}
+
+/* ---------- the end of a stage ---------- */
+#over.tl > :is(#overEmoji,#overTitle,#overText,#overStats,#overIsland){display:none!important}
+#tlOver{text-align:center;margin-bottom:18px}
+#tlOver .tl-pic{height:min(38vh,340px);margin:-30px -16px 12px;border-radius:0 0 26px 26px}
+@media (min-width:700px){#tlOver .tl-pic{margin:0 0 16px;border-radius:26px}}
+#tlOver h2{margin:0;font-size:clamp(1.7rem,8vw,2.3rem);line-height:1.12}
+.tl-stars{margin:4px 0 2px;font-size:2.5rem;line-height:1.15;letter-spacing:.06em}
+.tl-stars i{display:inline-block;font-style:normal;color:var(--line)}
+.tl-stars i.on{color:var(--gold);animation:tlStar .5s cubic-bezier(.2,1.6,.4,1) backwards;animation-delay:calc(var(--i)*.16s)}
+@keyframes tlStar{from{opacity:0;transform:scale(.2) rotate(-40deg)}to{opacity:1;transform:none}}
+.tl-lostsub{margin:6px auto 4px;max-width:32ch}
+.tl-score{margin:4px 0 10px;color:var(--muted);text-wrap:balance}
+.tl-dots2{display:flex;justify-content:center;align-items:center;gap:9px;margin:0 0 4px}
+.tl-dots2 i{display:grid;place-items:center;width:14px;height:14px;border-radius:50%;background:var(--line);font:normal 1.15rem/1 sans-serif;color:var(--line)}
+.tl-dots2 i.on{background:var(--violet)}
+.tl-dots2 i.fin{background:none;width:20px;height:20px}
+.tl-dots2 i.fin.on{color:var(--gold);background:none}
+.tl-dots2 i.me{outline:3px solid color-mix(in srgb,var(--violet) 35%,transparent);outline-offset:2px}
+#tlOver .tl-lines,#tlOver h3{text-align:start}
+.tl-chips{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-start}
+.tl-chips span{padding:6px 14px;border-radius:999px;background:var(--gold-soft);border:2px solid var(--gold);font-family:"Bricolage Grotesque",sans-serif;font-weight:700}
+#over.tl #overRestart{display:grid;gap:12px}
+#over.tl #restartBtn.ghost{width:100%}
+
+.tl-cta{margin:14px 0 4px}
+.tl-cta > button{width:100%}
+
+/* ---------- the menu ---------- */
+#goCard.tl{display:block;padding:0;overflow:hidden;text-align:start}
+#goCard.tl > div{padding:12px 16px 14px;padding-inline-end:64px}
+#goCard.tl .go{position:absolute;inset-inline-end:14px;bottom:16px}
+#goCard.tl{position:relative}
+#goScene{display:block;height:124px}
+#goScene .tl-leo{height:80%}
+.tl-season{margin:4px 0 8px;font-size:1.15rem}
+.tl-chs{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.tl-chs li > :is(div,button){display:flex;align-items:center;gap:12px;width:100%;padding:8px;border:2px solid var(--line);border-radius:18px;background:var(--card);color:inherit;font:inherit;text-align:start;min-width:0}
+.tl-chs li > button:hover{border-color:var(--violet)}
+.tl-chs li.now > :is(div,button){border-color:var(--violet);background:var(--violet-soft)}
+.tl-thumb{flex:none;width:72px;height:60px;border-radius:12px;display:block}
+.tl-thumb:not(.gray):not(.part){--p:1!important}
+.tl-thumb.gray{--p:0!important}
+.tl-chs li:not(.done):not(.now){opacity:.78}
+.tl-cht{flex:1;min-width:0}
+.tl-cht b{display:block;font-family:"Bricolage Grotesque",sans-serif;line-height:1.22;overflow-wrap:anywhere}
+.tl-cht small{color:var(--muted);font-size:.88rem}
+.tl-again{flex:none;max-width:30%;font-weight:700;font-size:.9rem;color:var(--violet);text-align:end;padding-inline-end:6px}
+.tl-pickch{margin:18px 0 8px;font-size:1.05rem}
+
+/* on the results page notes come in from below and the level banner sits in the sky of the picture: the title, the stars and Next stay free */
+body:has(#over.tl:not([hidden])) .toasts{top:auto;bottom:0;padding:0 16px calc(16px + env(safe-area-inset-bottom,0px))}
+body:has(#over.tl:not([hidden])) #luBan{top:calc(10px + env(safe-area-inset-top,0px))!important}
+/* the narrator's floating "Stop reading" would sit on the balloon; the page has its own speaker button */
+body:has(#tale:not([hidden])) #stopRead{display:none!important}
+/* what the last answer set off stays behind on the game screen; anything new waits in tlLater */
+body:has(#tale:not([hidden])) :is(.toasts,#luBan,#fx,.jx-layer,.jx-banner,.jx-flash,.jx-vig,.jx-np){visibility:hidden!important}
+body:has(#over.tl:not([hidden])) .jx-np{visibility:hidden}
+/* on a phone the name of the song goes into the picture of the round, not on the answers */
+@media (max-width:760px){body:has(#game.tl-on:not([hidden]) #tlStrip:not(.none)) .jx-np{z-index:41;bottom:auto;top:calc(var(--mob-hud,160px) - 8px);right:12px;width:max-content;margin-inline:auto;translate:0 -100%}}
+body.noanim .tl-act.out{opacity:0}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) :is(.tl-pic,#tlStrip,#goScene,.tl-thumb) :is(.tl-bg,.tl-cast){filter:brightness(.92)}}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .tl-bg.gray{filter:grayscale(1) brightness(.86) contrast(.86)!important}}
+/* a beat with dark:1: somebody turned the lights off */
+.tl-art .tl-cast{transition:filter .5s}
+#tale .tl-art.lightsout .tl-bg{filter:brightness(.3) saturate(.8)!important}
+#tale .tl-art.lightsout .tl-bg.gray{filter:grayscale(1) brightness(.32)!important}
+#tale .tl-art.lightsout .tl-cast{filter:brightness(.66)!important}
+/* night:1 (the opening) or night:2 (both halves): the place after dark, see TP_NIGHT */
+.tl-glass,.tl-moon{opacity:0;transition:opacity 1.1s}
+.tl-glass{position:absolute;inset:0;background:#4C50A8;mix-blend-mode:multiply}
+.tl-moon{filter:saturate(var(--p,1))!important}
+.tl-art.night :is(.tl-glass,.tl-moon){opacity:1}
+#tale .tl-art.night .tl-cast{filter:brightness(.92)}
+/* a phone on its side: the picture on the left, everything said and asked on the right */
+@media (orientation:landscape) and (max-height:520px){
+  #tale{max-width:none;display:grid;grid-template:"top top" auto "pic mine" 1fr "pic dock" auto/46% 54%}
+  .tl-top{grid-area:top;padding-top:4px;padding-bottom:4px}
+  #tale .tl-pic{grid-area:pic;overflow:visible}
+  .tl-sky{inset:0 auto 66px 100%;width:54vw;max-height:none;min-height:0}
+  .tl-sky > :first-child{margin:auto 0}
+  .tl-say.npc::before{display:none}
+  .tl-mine{grid-area:mine;align-self:center;max-height:100%}
+  .tl-dock{grid-area:dock;padding-top:8px;padding-bottom:8px}
+  .tl-dock .tl-next{min-height:48px;padding:9px}
+  .tl-bookwrap{grid-area:2/1/3/3;padding-top:12px}
+  .tl-bookwrap ~ .tl-dock{grid-area:3/1/4/3}
+  .tl-perch{display:none}
+  #tlOver .tl-pic{max-width:calc(38vh*2.9);margin:0 auto 12px;border-radius:22px}
+}

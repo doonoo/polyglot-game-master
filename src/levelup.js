@@ -64,7 +64,7 @@ const luChSize = d => d <= 4 ? 1 : d <= 12 ? 3 : d <= 40 ? 4 : 5;
 function luProg(st){
   if(st !== S) return null;
   let p; try{ p = progress(); }catch(e){ return null; }
-  if(!p || !(p.d > 0) || (st.mode === 9 && !(st.custom && st.custom.rounds))) return null;   // a Custom game with no set length has no chapters
+  if(!p || !(p.d > 0) || st.mode === 16 || (st.mode === 9 && !(st.custom && st.custom.rounds))) return null;   // a Custom game with no set length has no chapters; Story Mode has its own (story.js)
   const cs = luChSize(p.d), chs = Math.ceil(p.d / cs);
   return {n:Math.min(p.n, p.d), d:p.d, cs, chs, ch:Math.floor(Math.min(p.n, p.d) / cs), label:p.label, key:st.mode + "|" + st.level + "|" + p.d + "|" + (st.cycles || 0) + "|" + (st.island || "")};
 }

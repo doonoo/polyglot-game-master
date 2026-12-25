@@ -78,9 +78,11 @@ function story(){
   assert.equal(P.S.sty.n, 2);
   finish();
   $("overMenuBtn").click();
-  const rows = d.querySelectorAll("#syBox .sy-st");
-  assert.equal(rows[2].disabled, false, "newly unlocked stage still disabled in the menu");
-  assert.equal(rows[2].getAttribute("aria-pressed"), "true");
+  // back in the menu, the chapter and the Start card have moved on with the two cleared stages
+  assert.match(d.querySelector("#syBox .tl-chs li.now small").textContent, /^2 of /, "the chapter list did not refresh after playing");
+  assert.match($("goNote").textContent, /^Stage 3: /, "the Start card should name the newly unlocked stage");
+  $("startBtn").click();
+  assert.equal(P.S.sty.n, 3);
 }
 function practice(){
   for(const mode of [1, 2]){

@@ -8,7 +8,7 @@ PolyMaster enseña idiomas con juegos cortos. Todo viene incluido: sin cuenta, s
 
 <b>Aprende paso a paso</b>
 <ul>
-<li>El Modo historia enseña el curso etapa por etapa: una lectura corta, la regla y sus palabras clave, y luego práctica. Cada unidad termina con un repaso.</li>
+<li>El Modo historia enseña el curso como una larga historia ilustrada. Ayuda a Leo el león a devolver las palabras y los colores a un pueblo que se quedó en silencio: 20 capítulos, de A1 a B2, en todos los idiomas.</li>
 <li>Cada nivel cubre gramática, temas cotidianos y comunicación real, como lo describe el MCER.</li>
 <li>Los errores vienen con una comparación palabra por palabra y un consejo de gramática. Otras respuestas correctas también cuentan, y se perdonan los errores de tecleo pequeños.</li>
 <li>Historias bilingües con preguntas de comprensión. Toca 🔊 para oír cualquier frase.</li>

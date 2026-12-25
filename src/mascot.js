@@ -1,6 +1,6 @@
 /* ===================== Leo the lion: mascot and logo =====================
    lionSVG(mood) returns an inline SVG of Leo's head (viewBox 0 0 200 200).
-   Moods: happy (default), cheer, sad, think, wow, wink.
+   Moods: happy (default), cheer, sad, think, wow, wink, and for Story Mode angry and sleep.
    tools/icons.js renders the same function into the app, PWA and Android icons,
    so the logo and the in-game mascot always match. Keep this file free of app globals. */
 function lionSVG(mood, o){
@@ -16,6 +16,7 @@ function lionSVG(mood, o){
     const lx = x + (side < 0 ? 1.5 : -1.5);   // pupils lean in a little: friendly, focused
     if(mood === "cheer" || (mood === "wink" && side > 0))
       return `<path d="M${x - 11} 102 Q${x} 88 ${x + 11} 102" fill="none" stroke="${C.ink}" stroke-width="5" stroke-linecap="round"/>`;
+    if(mood === "sleep") return `<path d="M${x - 11} 97 Q${x} 110 ${x + 11} 97" fill="none" stroke="${C.ink}" stroke-width="5" stroke-linecap="round"/>`;
     const py = mood === "sad" ? 104 : mood === "think" ? 96 : 101, px = mood === "think" ? lx + 2.5 * (side < 0 ? 1 : 1) : lx;
     const ry = mood === "wow" ? 14.5 : 13;
     return `<ellipse cx="${x}" cy="99" rx="13" ry="${ry + 1.5}" fill="${C.white}"/>
@@ -26,14 +27,16 @@ function lionSVG(mood, o){
     let d;
     if(mood === "sad") d = side < 0 ? `M${x - 10} 82 Q${x - 2} 81 ${x + 8} 76` : `M${x - 8} 76 Q${x + 2} 81 ${x + 10} 82`;
     else if(mood === "think") d = side < 0 ? `M${x - 10} 81 Q${x} 79 ${x + 9} 81` : `M${x - 9} 76 Q${x} 70 ${x + 10} 75`;
+    else if(mood === "angry") d = side < 0 ? `M${x - 11} 74 L${x + 10} 84` : `M${x - 10} 84 L${x + 11} 74`;
+    else if(mood === "sleep") d = `M${x - 9} 85 Q${x} 81 ${x + 9} 85`;
     else if(mood === "wow" || mood === "cheer") d = `M${x - 9} 77 Q${x} 70 ${x + 9} 77`;
     else d = `M${x - 9} 80 Q${x} 75 ${x + 9} 80`;
     return `<path d="${d}" fill="none" stroke="${C.maneD}" stroke-width="4.5" stroke-linecap="round"/>`;
   };
   let mouth;
   if(mood === "cheer") mouth = `<path d="M84 137 Q100 135 116 137 Q114 158 100 159 Q86 158 84 137Z" fill="${C.mouth}"/><path d="M90 151 Q100 144 110 151 Q106 158 100 158.5 Q94 158 90 151Z" fill="${C.tongue}"/>`;
-  else if(mood === "sad") mouth = `<path d="M89 146 Q100 137 111 146" fill="none" stroke="${C.ink}" stroke-width="3.6" stroke-linecap="round"/>`;
-  else if(mood === "wow") mouth = `<ellipse cx="100" cy="146" rx="6.5" ry="8" fill="${C.mouth}"/>`;
+  else if(mood === "sad" || mood === "angry") mouth = `<path d="M89 146 Q100 137 111 146" fill="none" stroke="${C.ink}" stroke-width="3.6" stroke-linecap="round"/>`;
+  else if(mood === "wow" || mood === "sleep") mouth = `<ellipse cx="100" cy="146" rx="6.5" ry="8" fill="${C.mouth}"/>`;
   else if(mood === "think") mouth = `<path d="M92 143 Q100 141 109 139" fill="none" stroke="${C.ink}" stroke-width="3.6" stroke-linecap="round"/>`;
   else mouth = `<path d="M87 138 Q93 147 100 139 Q107 147 113 138" fill="none" stroke="${C.ink}" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M95 143.5 Q100 152 105 143.5 Q100 141 95 143.5Z" fill="${C.tongue}"/>`;
   const tear = mood === "sad" ? `<path d="M128 108 Q133 117 128 121 Q123 117 128 108Z" fill="#7CC8FF"/>` : "";

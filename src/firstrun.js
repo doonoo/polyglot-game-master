@@ -6,13 +6,13 @@
    Off under __PGM_TEST unless __FIRSTRUN_FORCE. */
 Object.assign(I18N.en, {
   fr_title:"Welcome! What do you want to learn?", fr_note:"You can change the course or the app language from the menu any time.",
-  fr_go_title:"Start with Story Mode", fr_go_note:"Each stage teaches one lesson: read and listen first, then play quick games on it. Practice and the other modes in the menu are there when you want to drill.",
+  fr_go_title:"Start with Story Mode", fr_go_note:"An illustrated story in short scenes. Each stage teaches one lesson with quick games. Practice and the other modes in the menu are there when you want to drill.",
   fr_go:"▶ Start with Story Mode", fr_menu:"Show me the menu", fr_back:"← Pick another course", fr_badge:"Start here",
   fr_es:"Learn Spanish", fr_en:"Aprender inglés (en español)", fr_xl:"Learn {l} (taught in English)"
 });
 Object.assign(I18N.es, {
   fr_title:"¡Bienvenido! ¿Qué quieres aprender?", fr_note:"Puedes cambiar el curso o el idioma de la app desde el menú cuando quieras.",
-  fr_go_title:"Empieza con el modo historia", fr_go_note:"Cada etapa enseña una lección: primero lees y escuchas, luego juegas con ella. Práctica y los demás modos del menú están ahí cuando quieras repasar.",
+  fr_go_title:"Empieza con el modo historia", fr_go_note:"Una historia ilustrada en escenas cortas. Cada etapa enseña una lección con juegos rápidos. Práctica y los demás modos del menú están ahí cuando quieras repasar.",
   fr_go:"▶ Empezar el modo historia", fr_menu:"Ver el menú", fr_back:"← Elegir otro curso", fr_badge:"Empieza aquí",
   fr_es:"Learn Spanish (in English)", fr_en:"Aprender inglés", fr_xl:"Aprender {l} (en inglés)"
 });

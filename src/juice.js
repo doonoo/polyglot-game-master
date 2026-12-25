@@ -71,7 +71,7 @@ Object.assign(I18N.es, {ju_nice:"¡BIEN!", ju_great:"¡GENIAL!", ju_awesome:"¡I
 .sopt.right{animation:jxRight .5s cubic-bezier(.2,1.6,.4,1)}
 .sopt.wrong{animation:jxShake .42s}
 @keyframes jxRight{0%{transform:scale(1)}40%{transform:scale(1.08)}100%{transform:scale(1)}}
-.judge.ok .jx-star{display:inline-block;animation:jxSpin 1.2s steps(8) infinite}
+.judge.ok .jx-star{display:inline-block;margin-inline-start:.3em;animation:jxSpin 1.2s steps(8) infinite}
 @keyframes jxSpin{to{transform:rotate(360deg)}}
 #overTitle .jx-l{display:inline-block;animation:jxDropL .6s cubic-bezier(.2,1.4,.4,1) backwards;animation-delay:calc(var(--i) * 70ms + .2s)}
 #overTitle.win .jx-l{animation:jxDropL .6s cubic-bezier(.2,1.4,.4,1) backwards,jxWave .45s ease-in-out infinite alternate;animation-delay:calc(var(--i) * 70ms + .2s),calc(var(--i) * 60ms + 1s)}
@@ -208,7 +208,7 @@ renderExtras = wrap("renderExtras", "juice", renderExtras, orig => function(fres
   orig.apply(this, arguments);
   const j = $("judgeCard");
   if(fresh && juOn() && j && !j.hidden && j.classList.contains("ok") && !j.querySelector(".jx-star")){
-    const h = j.querySelector("h2, h3, .head, b"); if(h){ const s = document.createElement("span"); s.className = "jx-star"; s.setAttribute("aria-hidden", "true"); s.textContent = " ⭐"; h.appendChild(s); }
+    const h = j.querySelector(".verdict"); if(h){ const s = document.createElement("span"); s.className = "jx-star"; s.setAttribute("aria-hidden", "true"); s.textContent = "⭐"; h.appendChild(s); }
   }
 });
 
@@ -222,7 +222,7 @@ showOver = wrap("showOver", "juice", showOver, orig => function(){
     ti.classList.toggle("win", !!win);
     ti.setAttribute("aria-label", word);
     ti.innerHTML = [...word].map((c, i) => c === " " ? " " : `<span class="jx-l" aria-hidden="true" style="--i:${i}">${esc(c)}</span>`).join("");
-    if(win && juOn()){ const c = juCenter($("overEmoji")); [0, 350, 700].forEach(d => setTimeout(() => juBurst(c.x, c.y, 22, null, 160), d)); }
+    if(win && !tlLive(S)){ const c = juCenter($("overEmoji")); [0, 350, 700].forEach(d => setTimeout(() => juBurst(c.x, c.y, 22, null, 160), d)); }
   }catch(e){}
 });
 
