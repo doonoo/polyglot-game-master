@@ -5,6 +5,8 @@
 #game.wd-on #hudProg{flex:none;align-self:center;font-weight:700;font-size:.95rem;color:var(--muted);font-variant-numeric:tabular-nums}
 #game.wd-on .hud-mid .lbl{align-items:baseline}
 @media (max-width:420px){#game.wd-on .hud-in{grid-template-columns:auto 1fr auto}#game.wd-on .hud-mid{grid-column:auto;grid-row:auto}#game.wd-on .hud-mid .lbl{display:block;line-height:1.2}#game.wd-on .hud-mid .lbl span{display:block}}
+#game.wd-on .hud-in:is(.b1,.b2,.b3) #hudStreak,#game.wd-on .hud-in:is(.b2,.b3) #hudBadge{display:none}      /* wdHead in world.js */
+#game.wd-on .hud-in.b3 #hudProg{font-size:.72rem}
 
 /* the page fades in without moving: while it moved, the bar at the bottom of the screen hung in the middle of it and then jumped */
 #game{animation-name:aFade}

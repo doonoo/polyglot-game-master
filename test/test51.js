@@ -12,6 +12,7 @@ function boot(ls, extra){
   const errs = [], dom = new JSDOM(html, {runScripts:"dangerously", pretendToBeVisual:true, url:"https://example.test/", beforeParse(w){
     w.__PGM_TEST = true; w.__WD_FORCE = true; Object.assign(w, extra || {});
     w.matchMedia = () => ({matches:false, addEventListener(){}, removeEventListener(){}}); w.scrollTo = () => {}; w.scrollBy = () => {}; w.HTMLElement.prototype.scrollIntoView = function(){};
+    w.HTMLCanvasElement.prototype.getContext = () => new Proxy({}, {get:(o, k) => k in o ? o[k] : () => ({addColorStop(){}})});
     for(const k in ls || {}) w.localStorage.setItem(k, ls[k]);
     w.addEventListener("error", e => errs.push(e.message));
   }});
@@ -139,6 +140,28 @@ const odd = s => /undefined|NaN|\[object|null/.test(s);
   g.start(3); g.answer(false);
   if(P.S.clock !== "off" && P.S.status === "playing" && ($("wdStop") || $("challengeCard").hidden)) fail("the clock runs, so a miss must not stop the game", P.S.clock);
   P.profile.clock = "off"; g.menu();
+
+  /* ---------- Time Attack has no rounds: the top bar counts on, and when the time runs out nothing is finished ---------- */
+  P.S = null;
+  for(const m of [1, 3, 4, 5, 6, 7, 8, 11]){
+    const at = "Time Attack, mode " + m; P.profile.wd.run = {}; P.profile.wd.isl = {}; P.setup.island = "";
+    if(m === 6){ g.start(6); g.answer(true); g.menu(); if(!Object.keys(D.P.run).length) fail(at, "no island to come back to"); }
+    const runs = Object.keys(D.P.run).join();
+    P.profile.clock = "attack"; g.start(m); const x = P.S; if(x.clock !== "attack") fail(at, "clock", x.clock);
+    // a phrase nobody has seen gets its page here too: the question stays hidden until then
+    if(m === 6 ? $("tale").hidden : !$("tale").hidden) fail(at, m === 6 ? "no page for a new phrase" : "a page stops the clock");
+    for(let n = 0; n < (m === 11 ? 3 : 11) && x.status === "playing"; n++) g.answer(true);
+    const n = x.stats.correct, text = s => (q(s) || {textContent:""}).textContent;
+    if(x.rd.end || !$("over").hidden) fail(at, "a round ended", n);
+    if(![3, 11].includes(m) && $("hudProg").textContent !== n + " right") fail(at, "top bar", $("hudProg").textContent, "after", n);
+    for(let k = 0; k < 60 && x.status === "playing"; k++){ g.on(); if(x.status === "playing" && $("challengeCard").hidden && $("tale").hidden && k > 30) break; x.atk.left = Math.min(x.atk.left, 1); await sleep(50); }
+    if(x.status !== "gameover" || text("#wdOver h2") !== "Time!") fail(at, "results page", x.status, text("#wdOver h2"));
+    if(!/New best/.test(text("#wdOver .wd-sub")) || P.profile.attackBest[m] !== n) fail(at, "best", text("#wdOver .wd-sub"), P.profile.attackBest[m], n);
+    if(!text("#wdOver .tl-score").includes(n + " right") || q("#wdOver .tl-stars")) fail(at, "score line", text("#wdOver .tl-score"));
+    if($("wdSailBtn") || Object.keys(D.P.isl).length || Object.keys(D.P.run).join() !== runs) fail(at, "nothing is finished yet", JSON.stringify(D.P.isl), Object.keys(D.P.run).join(), runs);
+    P.profile.clock = "off"; g.menu();
+  }
+  P.profile.wd.best = {};
 
   /* ---------- games go on where they were left ---------- */
   P.profile.wd.run = {}; P.S = null;

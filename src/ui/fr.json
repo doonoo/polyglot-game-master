@@ -1319,6 +1319,7 @@
     "pdMissType": "Pas tout à fait. Écris la bonne phrase une fois. Elle reviendra plus tard.",
     "pdTimeType": "Temps écoulé ! Écris la bonne phrase une fois. Elle reviendra plus tard.",
     "wd_of": "{n} sur {d}",
+    "wd_atk": "Justes : {n}",
     "wd_cont": "Continuer",
     "wd_next": "Manche suivante",
     "wd_round": "Manche {n} terminée !",

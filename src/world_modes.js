@@ -38,7 +38,8 @@ Object.assign(I18N.es, {
 /* hearts in the sky on the left, for the modes that count them; pill = a pale ground for a picture that is full there */
 const wdHearts = (n, d, y, pill) => (pill ? [[-90, y, 1, TA.r(-15, -14, d * 23 + 7, 28, 14, "#fff", ' opacity=".86"')]] : []).concat(Array.from({length:d}, (_, i) => [-90 + i * 23, y, 1, WA.heart(0, 0, 1.08, i < n ? "" : pill ? "#CFCBE2" : "rgba(28,26,51,.3)")]));
 const wdLow = k => String(k || "").toLowerCase();
-const wdOf = st => t("wd_of", {n:Math.min(wdTen(st).length, WD_LEN), d:WD_LEN});
+/* against the clock there are no rounds: how many so far is the score */
+const wdOf = st => st.clock === "attack" ? t("wd_atk", {n:st.stats.correct}) : t("wd_of", {n:Math.min(wdTen(st).length, WD_LEN), d:WD_LEN});
 
 /* ---------- 1 Practice ---------- */
 /* how far each lesson of the level is: 0 not met, 1 sprout, 2 bud, 3 in bloom (the same steps as the dots in the level map) */
@@ -78,10 +79,10 @@ WD[3] = {
     const rd = st.rd, z = (rd.no - 1) % 4, m = wdHeight(st), code = LANG_CODE[st.target], best = wdP().best, old = +best[code] || 0;
     if(end && m > old){ best[code] = m; rd.top = 1; try{ saveProfile(); }catch(e){} }
     return {
-      title:end ? t("wd3_end", {n:m}) : t("wd3_camp", {n:rd.no}), cast:end ? ["leo:sad"] : ["leo:cheer"],
+      title:end ? t("wd3_end", {n:m}) : t("wd3_camp", {n:rd.no}), cast:end && !st.timeUp ? ["leo:sad"] : ["leo:cheer"],
       pic:WA.place.peak({zone:z}) + TA.g("translate(292 418) scale(1.7)", WA.camp(z, !end)) + (end ? "" : [0, 1, 2].map(i => TA.g(`translate(${40 + i * 34} 126)`, WA.heart(0, 0, 1.6, i < st.hp ? "" : "rgba(28,26,51,.28)"))).join("")),
       sub:esc(end ? (rd.top || m > old ? t("wd3_best") : t("wd3_old", {n:Math.max(old, m)})) : [t(rd.rest ? "wd3_rest" : "wd3_full"), rd.up && rd.up !== st.level ? t("wd3_lv", {lv:st.level}) : ""].filter(Boolean).join(" ")),
-      gain:end ? "" : t("wd3_m", {n:m}), next:t(end ? "wd3_again" : "wd3_next")
+      gain:end && !st.timeUp ? "" : t("wd3_m", {n:m}), next:t(end ? "wd3_again" : "wd3_next")
     };
   }
 };
@@ -210,6 +211,7 @@ WD[6] = {
     return {title:" ", body:"", go:t("wd6_go"), words:`<div class="wd-phrase"><p lang="${TL_TAG(code)}" dir="${TL_DIR(code)}">${esc(code === "zh" ? xlSpace(x) : x)}</p>${rom ? `<small dir="ltr">${esc(rom)}</small>` : ""}<em lang="${TL_TAG(nat)}" dir="${TL_DIR(nat)}">${esc(canon(String(w.m)))}</em>${tlTts() ? `<button type="button" class="ghost" ${wdSay(x, code)}>🔊 ${esc(t("hear"))}</button>` : ""}</div><p class="wd-hint">${esc(t("wd6_hint"))}</p>`};
   },
   over(st, end){
+    end = end && !st.timeUp;      // the time ran out: the island stays open
     const g = wdIsle(st), n = end ? g.length : g.filter(x => x === 3).length, d = g.length || 15, v = {
       cast:end ? ["leo:cheer", "pico:cheer"] : ["leo:cheer"], pic:TA.g("translate(0 24)", WA.place.isle({k:wdIslK(st)}) + WD_ISL.map(i => TA.g(`translate(${WA.ISLE[i][0]} ${WA.ISLE[i][1]})`, wdThing(i, end ? 3 : g[i] || 0))).join("")),
       all:[n, d, t("wd6_all", {n, d, name:uiLabel(st.island)})]
@@ -273,7 +275,7 @@ WD[8] = {
   label:st => t("wd8_l", {n:wdTen(st).length, d:WD_LEN}), prog:wdOf,
   page(st, c){ const [a, b] = wdPair(st); return {extra:`<svg class="wd-sign" viewBox="-66 -134 132 136" aria-hidden="true" focusable="false">${WA.signpost(a, b)}</svg>`}; },
   over(st){
-    return Object.assign({cast:["leo:cheer", "olga:cheer"], pic:WA.place.wood() + Array.from({length:WD_LEN}, (_, i) => TA.g(`translate(${20 + i * 40} ${i % 2 ? 312 : 290}) scale(${i % 2 ? 1.15 : 1})`, WA.lantern(true))).join(""), all:wdBar(st, "wd8_all")}, wdUp(st));
+    return Object.assign({cast:["leo:cheer", "olga:cheer"], pic:WA.place.wood() + Array.from({length:WD_LEN}, (_, i) => TA.g(`translate(${20 + i * 40} ${i % 2 ? 312 : 290}) scale(${i % 2 ? 1.15 : 1})`, WA.lantern(!st.timeUp || i < st.rd.r))).join(""), all:wdBar(st, "wd8_all")}, wdUp(st));
   }
 };
 
@@ -292,7 +294,7 @@ WD[9] = {
   label:st => t("wd9_l", {n:wdSand(st), d:10}),
   prog:st => st.custom && st.custom.rounds ? t("wd_of", {n:st.stats.answered, d:st.custom.rounds}) : wdOf(st),
   over(st, end){
-    const k = end ? wdSand(st) : 10, won = st.status !== "gameover";
+    const k = st.timeUp ? Math.min(10, st.stats.correct) : end ? wdSand(st) : 10, won = st.status !== "gameover" || st.timeUp;
     return {title:end ? t(!won ? "gameOver" : k === 10 ? "wd9_done" : "cDoneT") : "", cast:[won ? "leo:cheer" : "leo:sad"], pic:WA.place.beach() + TA.g("translate(262 330) scale(1.28)", WA.castle(k)), sub:end && k < 10 ? esc(t("wd9_part", {n:k})) : ""};
   }
 };
@@ -378,7 +380,7 @@ WD[11] = {
     const c = st.card, won = st.status === "conquered", k = won ? CARD_FOES.length - 1 : Math.min(c.foe, CARD_FOES.length - 1), n = Math.min(c.foe, CARD_FOES.length);
     return {
       title:t(won ? "kWinT" : "kLoseT"), cast:[], next:t("wd11_next"), score:t("wd11_dmg", {n:c.dealt, c:c.best}), all:[n, CARD_FOES.length, t("wd11_foes", {n, d:CARD_FOES.length})],
-      pic:WA.place.arena({k}) + TA.g(`translate(292 412) scale(${WD_FOE_K[k] * 1.16})`, WA.foe(k, won ? "sad" : "cheer")) + TA.g("translate(98 418)", TA.actor("leo", won ? "cheer" : "sad"))
+      pic:WA.place.arena({k}) + TA.g(`translate(292 412) scale(${WD_FOE_K[k] * 1.16})`, WA.foe(k, won ? "sad" : st.timeUp ? "angry" : "cheer")) + TA.g("translate(98 418)", TA.actor("leo", won ? "cheer" : st.timeUp ? "happy" : "sad"))
     };
   }
 };

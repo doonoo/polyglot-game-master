@@ -1319,6 +1319,7 @@
     "pdMissType": "Quase lá. Digite a frase certa uma vez. Ela vai voltar mais tarde.",
     "pdTimeType": "Acabou o tempo! Digite a frase certa uma vez. Ela vai voltar mais tarde.",
     "wd_of": "{n} de {d}",
+    "wd_atk": "Acertos: {n}",
     "wd_cont": "Continuar",
     "wd_next": "Próxima rodada",
     "wd_round": "Rodada {n} concluída!",

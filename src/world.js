@@ -28,11 +28,11 @@
      over(st, end) => {title, pic, cast, gain, all:[n, d, label], next}: the results page
    } */
 Object.assign(I18N.en, {
-  wd_of:"{n} of {d}", wd_cont:"Continue", wd_next:"Next round", wd_round:"Round {n} done!", wd_perfect:"Perfect round!", wd_score:"{r} right, {w} missed", wd_score0:"{r} right, nothing missed", wd_look:"Worth another look", wd_words:"Words",
+  wd_of:"{n} of {d}", wd_atk:"{n} right", wd_cont:"Continue", wd_next:"Next round", wd_round:"Round {n} done!", wd_perfect:"Perfect round!", wd_score:"{r} right, {w} missed", wd_score0:"{r} right, nothing missed", wd_look:"Worth another look", wd_words:"Words",
   wd_go:"Start", wd_rule:"Rule", wd_pairs:"All pairs matched", wd_more:"What the card says", wd_lv:"{lv} complete!", wd_again:"Play again", wd_type:"Type it instead", wd_tap:"Use the word tiles"
 });
 Object.assign(I18N.es, {
-  wd_of:"{n} de {d}", wd_cont:"Continuar", wd_next:"Siguiente ronda", wd_round:"¡Ronda {n} terminada!", wd_perfect:"¡Ronda perfecta!", wd_score:"{r} bien, {w} mal", wd_score0:"{r} bien, ningún fallo", wd_look:"Para repasar", wd_words:"Palabras",
+  wd_of:"{n} de {d}", wd_atk:"Aciertos: {n}", wd_cont:"Continuar", wd_next:"Siguiente ronda", wd_round:"¡Ronda {n} terminada!", wd_perfect:"¡Ronda perfecta!", wd_score:"{r} bien, {w} mal", wd_score0:"{r} bien, ningún fallo", wd_look:"Para repasar", wd_words:"Palabras",
   wd_go:"Empezar", wd_rule:"Regla", wd_pairs:"Todas las parejas", wd_more:"Qué dice la tarjeta", wd_lv:"¡{lv} completo!", wd_again:"Jugar otra vez", wd_type:"Prefiero escribirlo", wd_tap:"Usar las fichas"
 });
 const WD = {}, WD_LEN = 10, WD_NS = "http://www.w3.org/2000/svg";
@@ -189,7 +189,8 @@ const wdStops = () => !!(S.judgement && !S.judgement.correct && S.current && !lu
 /* the rule or the words of this question have not been on a page yet in this run */
 function wdFresh(){
   const d = wdDef(S), c = S.current;
-  if(!d.teach || !c || !c.plan || c.plan.boss || c.read || S.clock === "attack" || !(c.lesson.body || c.lesson.words.length)) return false;
+  // no pages in Time Attack, only the phrase of an island: nobody can know it before (island.js hides the question until then), and the clock waits
+  if(!d.teach || !c || !c.plan || c.plan.boss || c.read || (S.clock === "attack" && S.mode !== 6) || !(c.lesson.body || c.lesson.words.length)) return false;
   return d.teach === true ? !(S.met || []).includes(c.lesson.title) : d.teach(S, c);
 }
 /* what was missed goes on the results page */
@@ -456,11 +457,12 @@ const wdPic = (svg, cast, front, box) => {
   return `<svg class="tl-cast" viewBox="${box || WA_FULL}" preserveAspectRatio="xMidYMax meet" aria-hidden="true" focusable="false">${svg}${cast.map((a, i) => { const [id, mood] = a.split(":"); return `<g class="tl-act" style="--i:${i}" transform="translate(${at[i][0]} 418) scale(${i && at[i][0] > 210 ? -at[i][1] : at[i][1]} ${at[i][1]})"><g class="in">${id === "leo" ? wdLeo(mood || "happy") : TA.actor(id, mood || "happy")}</g></g>`; }).join("")}${front || ""}</svg>`;
 };
 function wdOver(again){
-  const d = wdDef(S), rd = wdRd(S), end = S.status !== "playing", ov = $("over");
+  const d = wdDef(S), rd = wdRd(S), end = S.status !== "playing", late = end && !!S.timeUp, ov = $("over");
   if(!end) showOnly("over");
   wdOverOff();
   ov.classList.add("wd"); ov.classList.toggle("wd-round", !end);
   const v = d.over(S, end), lost = end && S.status !== "conquered", stars = lost ? 0 : d.stars ? d.stars(S) : wdStars(rd);
+  if(late) Object.assign(v, {title:t("atkOverT"), sub:esc(atkBestText())});      // the time ran out: nothing is finished and nobody lost
   wdMissed(rd, S.judgement);      // the miss that ended the run never came to the game page
   const code = LANG_CODE[S.target], nat = LANG_CODE[S.native], miss = [], seen = new Set();
   for(const m of rd.miss.slice().reverse()) if(!seen.has(m.a) && miss.length < 6){ seen.add(m.a); miss.push(m); }
@@ -470,7 +472,7 @@ function wdOver(again){
     <h2 class="display${lost ? "" : " win"}" tabindex="-1">${esc(v.title || t(rd.w ? "wd_round" : "wd_perfect", {n:rd.no}))}</h2>
     ${stars ? `<p class="tl-stars" aria-label="${stars} / 3">${[1, 2, 3].map(n => `<i class="${n <= stars ? "on" : ""}" style="--i:${n}">★</i>`).join("")}</p>` : ""}
     ${v.sub ? `<p class="wd-sub">${v.sub}</p>` : ""}
-    <p class="tl-score">${esc([v.gain, v.score === undefined ? t(rd.w ? "wd_score" : "wd_score0", {r:rd.r, w:rd.w}) : v.score].filter(Boolean).join(" · "))}</p>
+    <p class="tl-score">${esc([v.gain, late || v.score === undefined ? t(rd.w ? "wd_score" : "wd_score0", {r:rd.r, w:rd.w}) : "", v.score].filter(Boolean).join(" · "))}</p>
     ${v.all ? `<div class="wd-all"><div class="bar"><i style="width:${Math.round(100 * v.all[0] / Math.max(1, v.all[1]))}%"></i></div><small>${esc(v.all[2])}</small></div>` : ""}
     <div class="tl-cta">${end ? "" : `<button type="button" class="primary" id="wdNext">${esc(v.next || t("wd_next"))}</button>`}</div>
     <ul id="wdNews" hidden></ul>
@@ -635,7 +637,19 @@ renderHud = wrap("renderHud", "world", renderHud, orig => function(){
   $("hudBadge").hidden = S.mode === 6;
   $("hudMode").textContent = luTP() ? t("tp_turnOf", {name:TP.names[TP.cur]}) : S.mode === 6 && S.island ? uiLabel(S.island) : modeName(S.mode);
   $("hudProg").textContent = luTP() ? tpTurnText() : wdDef(S).prog(S);
+  const h = $("hudHearts"); if(!h.hidden) h.textContent = "❤️" + Math.max(0, S.hp);      // seen where there is no room for the picture, which has them all
+  wdHead();
 });
+/* How far you are is never cut off in the top bar. Where a clock, hearts or very large letters leave no room for it, first
+   the streak goes, then the level, then the letters get smaller. */
+function wdHead(){
+  const bar = document.querySelector("#game .hud-in"), mid = bar && bar.querySelector(".hud-mid"), n = $("hudProg"); if(!mid) return;
+  const cut = () => { const a = n.getBoundingClientRect(), b = mid.getBoundingClientRect(); return n.scrollWidth > n.clientWidth + 1 || a.left < b.left - 1 || a.right > b.right + 1; };
+  bar.classList.remove("b1", "b2", "b3");
+  if(S && wdLive(S)) for(const c of ["b1", "b2", "b3"]){ if(!cut()) break; bar.classList.add(c); }
+}
+/* the clock appears, and its number gets longer, between two questions */
+if(typeof ResizeObserver === "function") new ResizeObserver(() => requestAnimationFrame(() => { try{ wdHead(); }catch(e){} })).observe(document.querySelector("#game .hud-r"));
 renderGame = wrap("renderGame", "world", renderGame, orig => function(fresh){ const r = orig.apply(this, arguments); if(S) wdGame(fresh); return r; });
 showOver = wrap("showOver", "world", showOver, orig => function(){
   if($("wdOver")) wdOverOff();
