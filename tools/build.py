@@ -65,6 +65,16 @@ A = rep(A, '<textarea id="answer" autocomplete="off" autocapitalize="off" spellc
 A = rep(A, '<button id="continueBtn" class="continue" hidden>', '<div id="dailyCard" class="daily"></div>\n\n  <button id="continueBtn" class="continue" hidden>')
 # ---- config ----
 A = rep(A, 'const LEVELS = ["A1","A2","B1","B2","C1","C2"];', 'const LEVELS = ["A1","A2","B1","B2"];')
+# Spanish, French and Portuguese write the name of a language small inside a sentence ("en inglés"), but not at its start
+A = rep(A, "  if(v) s = s.replace(/\\{(\\w+)\\}/g, (m, x) => v[x] !== undefined ? v[x] : m);",
+        "  if(v) s = s.replace(/\\{(\\w+)\\}/g, (m, x, at) => v[x] === undefined ? m : /\\p{L}[^.!?\\n]*$/u.test(s.slice(0, at)) ? langIn(v[x]) : v[x]);")
+A = rep(A, "function langLabel(name){", """const langNames = {};
+function langIn(s){
+  if(!/^(es|fr|pt)$/.test(UI.code) || typeof s !== "string") return s;
+  const k = UI.code + LANGS.length, all = langNames[k] = langNames[k] || new Set(LANGS.map(langLabel));
+  return all.has(s) ? s.charAt(0).toLowerCase() + s.slice(1) : s;
+}
+function langLabel(name){""")
 A = rep(A, "</style>", """.pairs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 12px}
 .pr{background:var(--card);border:2px solid var(--line);border-bottom-width:4px;border-radius:12px;padding:10px 8px;font-weight:700;font-size:1rem;min-height:48px}
 .pr.sel{background:var(--violet-soft);border-color:var(--violet)}
