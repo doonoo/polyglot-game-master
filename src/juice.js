@@ -199,7 +199,8 @@ renderHud = wrap("renderHud", "juice", renderHud, orig => function(){
   const st = S.stats.streak || 0, h = $("hudStreak");
   if(h){ h.classList.toggle("jx-hot", st >= 5 && st < 10); h.classList.toggle("jx-blaze", st >= 10); }
   const b = $("hudBadge"), txt = b ? b.textContent : "";
-  if(juBadge && txt && txt !== juBadge && !$("game").hidden){ juBanner(t("ju_level") + " " + txt, "lvl"); const c = juCenter(b); juBurst(c.x, c.y, 18, null, 90); }
+  // another island or the other player's turn is no new level
+  if(juBadge && txt && txt !== juBadge && !$("game").hidden && S.mode !== 6 && !luTP()){ juBanner(t("ju_level") + " " + txt, "lvl"); const c = juCenter(b); juBurst(c.x, c.y, 18, null, 90); }
   juBadge = txt;
 });
 

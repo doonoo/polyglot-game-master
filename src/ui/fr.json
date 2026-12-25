@@ -1379,6 +1379,7 @@
     "wd11_foes": "Adversaires vaincus : {n} sur {d}",
     "wd11_dmg": "Dégâts : {n}, meilleure chaîne ×{c}",
     "wdpd_l": "Des oiseaux sur un fil : {k} phrases apprises sur {d}, {n} dites de mémoire",
+    "wd16_l": "En chemin dans l’histoire, il reste {h} cœurs",
     "wd12_l": "Deux personnes discutent, cœurs restants : {h}",
     "wd12_past": "Avant",
     "wd12_say": "Votre réponse en {l} :",

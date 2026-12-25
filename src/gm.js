@@ -718,7 +718,7 @@ function runTurn(answer, force){
     applyResult(st2, j.correct, prevPlan);
     const L = GMT[LANG_CODE[S.native]] || GMT.en;
     if(st2.status === "gameover") j.headline = L.over;
-    else if(st2.status === "conquered") j.headline = L.won;
+    else if(st2.status === "conquered" && st2.mode === 6) j.headline = L.won;
   }
   const res = {judgement:j};
   if(st2.status === "playing") Object.assign(res, generate(st2, makePlan(st2, rolls, prevPlan)));

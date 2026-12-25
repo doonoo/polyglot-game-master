@@ -10,7 +10,9 @@
      wdBook     something new gets a page of its own before its first question (the page of Olga's book in tale.js).
      #wdOver    the results page, on #over.
      runs       leaving a mode keeps its place: profile.wd.run["<mode>|<course>|<native>|<level>"], taken up by Play.
-   Off in two-player games, and in tests unless __WD_FORCE.
+   Two players take turns in the same places, each with a picture and a lion of their own; what belongs to a run of one
+   player (the end of a round, stars, kept runs, news, bosses) is left out there, twoplayer.js says when a game is over.
+   Off in tests unless __WD_FORCE.
 
    WD[mode] = {
      len           right answers in a round (0 = the mode has an end of its own); may be a function of st
@@ -39,8 +41,9 @@ const wdLen = st => { const d = wdDef(st), n = d ? d.len : 0; return typeof n ==
 const wdHere = () => !(window.__PGM_TEST && !window.__WD_FORCE);
 /* a language named inside a sentence: "en inglés", "en espagnol" */
 const wdLang = name => { const l = langLabel(name); return /^(es|fr|pt)$/.test(UI.code) ? l.charAt(0).toLocaleLowerCase(UI.code) + l.slice(1) : l; };
-function wdDef(st){ return st ? WD[wdM(st.mode)] || null : null; }
-function wdLive(st){ return !!(wdDef(st) && !luTP() && wdHere()); }
+/* Story Mode has pages of its own (tale.js); only a game of two is played in one of these places */
+function wdDef(st){ return st ? (st.mode === 16 ? luTP() && WD_TALE : WD[wdM(st.mode)]) || null : null; }
+function wdLive(st){ return !!(wdDef(st) && wdHere()); }
 
 /* ---------- what is kept for good ----------
    run   where each mode was left (a snapshot without the question)
@@ -61,7 +64,7 @@ function wdRd(st){ return st.rd && Array.isArray(st.rd.got) ? st.rd : (st.rd = w
 const wdTen = st => { const rd = wdRd(st), n = rd.r && rd.r % WD_LEN === 0 ? WD_LEN : rd.r % WD_LEN; return n ? rd.got.slice(-n) : []; };
 /* a boss is the end of every second round, and of the next one after a lost fight. It needs as many hits as the round
    still has questions (boss.js); st.bossRd = the round it came in last. */
-const wdBossDue = st => { const rd = wdRd(st), n = wdLen(st) - rd.r; return !rd.end && n > 1 && n <= bossMax(st) && rd.no - (st.bossRd || 0) >= (st.bossRematch ? 1 : 2); };
+const wdBossDue = st => { const rd = wdRd(st), n = wdLen(st) - rd.r; return !luTP() && !rd.end && n > 1 && n <= bossMax(st) && rd.no - (st.bossRd || 0) >= (st.bossRematch ? 1 : 2); };
 const wdStars = rd => rd.w <= 1 ? 3 : rd.w <= 3 ? 2 : 1;
 /* The outermost layer: it runs on the preview copy and then on S, with the same outcome both times, so nothing here may
    touch anything but st (the stars, which go to the profile, are for the pass on S only). st.current is still the
@@ -77,6 +80,7 @@ applyResult = wrap("applyResult", "world", applyResult, orig => function(st, cor
   if(d.after) d.after(st, correct, plan, rd);
   if(st.event) rd.up = lv;                    // the level that is finished now
   const len = wdLen(st);
+  if(luTP()) return;
   if(st.status === "playing" && len && st.clock !== "attack" && (rd.r >= len || (st.event && d.ends !== false))){ rd.end = 1; st.bossFight = null; }
   if(st !== S) return;
   const p = wdP();
@@ -86,10 +90,14 @@ applyResult = wrap("applyResult", "world", applyResult, orig => function(st, cor
 
 /* ---------- the strip ---------- */
 const wdAt = (x, y, k) => `translate(${x}px,${y}px) scale(${k},${Math.abs(k)})`;
-const wdLeo = m => TA.actor("leo", m);
+/* player 2 is the same lion in other colours, as in the old arcade games; both wear a scarf in their colour */
+const WD_TINT = [{"#5B3FD9":"#2B7FFF", "#4326B8":"#1A5FD0"}, {"#F59E1B":"#EF6079", "#DC7A12":"#CB3F5B", "#FFB938":"#FF8E9F", "#FFD45C":"#FFDF9A", "#F5B935":"#F2BE6A", "#5B3FD9":"#FF4D6D", "#4326B8":"#C92B4B"}];
+const wdTint = (svg, i) => svg.replace(/#[0-9A-F]{6}\b/gi, c => WD_TINT[i][c.toUpperCase()] || c);
+const wdMine = svg => luTP() ? wdTint(svg, TP.cur) : svg;
+const wdLeo = m => wdMine(TA.actor("leo", m));
 /* the look of a mode's strip; pop = the slot that the last answer filled */
 function wdStrip(){
-  const d = wdDef(S), key = [S.mode, LANG_CODE[S.target], d.key ? d.key(S) : ""].join("|");
+  const d = wdDef(S), key = [S.mode, LANG_CODE[S.target], d.key ? d.key(S) : "", luTP() ? TP.cur : ""].join("|");
   let el = $("wdStrip");
   if(!el){
     el = document.createElement("div"); el.id = "wdStrip"; el.dir = "ltr"; el.setAttribute("role", "img");
@@ -157,10 +165,10 @@ function wdFit(){
   const el = $("wdStrip"), card = $("challengeCard"); if(!el || $("game").hidden) return;
   card.classList.remove("wd-tight"); $("game").classList.remove("wd-short");
   const hud = document.querySelector("#game .hud-in"), dock = $("ansDock"), h = window.innerHeight || 800;
-  const used = (hud ? hud.offsetHeight : 60) + (dock && !dock.hidden && dock.parentNode === $("game") ? dock.offsetHeight : 0), room = h - used;
+  const head = (hud ? hud.offsetHeight : 60) + (luTP() && $("tpBar") ? $("tpBar").offsetHeight : 0), used = head + (dock && !dock.hidden && dock.parentNode === $("game") ? dock.offsetHeight : 0), room = h - used;
   el.classList.toggle("low", room < 560 && room >= 400);
   el.classList.toggle("none", room < 400);
-  document.documentElement.style.setProperty("--wd-hud", (hud ? hud.offsetHeight : 60) + "px");
+  document.documentElement.style.setProperty("--wd-hud", head + "px");
   mobHud();
   // the last choice or tile still under the answer bar? First the card gets tighter, then the picture lower and the answer box one line high.
   if(!mobOn() || card.hidden) return;
@@ -172,7 +180,7 @@ window.addEventListener("resize", () => { try{ wdFit(); }catch(e){} });
 
 /* ---------- the game page ---------- */
 /* with a clock only when a page comes next: it would cover the explanation */
-const wdStops = () => !!(S.judgement && !S.judgement.correct && S.current && !(S.rd && S.rd.end) && (!mobTimed() || wdFresh()));
+const wdStops = () => !!(S.judgement && !S.judgement.correct && S.current && !luTP() && !(S.rd && S.rd.end) && (!mobTimed() || wdFresh()));
 /* the rule or the words of this question have not been on a page yet in this run */
 function wdFresh(){
   const d = wdDef(S), c = S.current;
@@ -186,11 +194,11 @@ function wdMissed(rd, j){
   if(j.answer && j.qgame !== "Match Madness") rd.miss.push({a:j.rw && j.rw.fix ? j.rw.fix : j.answer, m:j.mean || j.question || "", al:j.qal || ""});
 }
 function wdGame(fresh){
-  const g = $("game"), live = wdLive(S) && S.status === "playing", d = live && wdDef(S);
+  const g = $("game"), two = luTP(), live = wdLive(S) && (S.status === "playing" || two), d = live && wdDef(S);      // of two, one can be out while the other plays on
   g.classList.toggle("wd-on", !!live);
   if(!live){
     if($("wdStrip")) $("submitBtn").textContent = t("submit");
-    for(const id of ["wdStrip", "wdStop", "wdOk", "wdRule", "wdAsk", "wdPlay", "wdType"]) if($(id)) $(id).remove();
+    for(const id of ["wdStrip", "wdStop", "wdHand", "wdOk", "wdRule", "wdAsk", "wdPlay", "wdType"]) if($(id)) $(id).remove();
     $("judgeCard").classList.remove("wd-off"); $("challengeCard").classList.remove("wd-own", "wd-build"); delete $("challengeCard").dataset.wd;
     return;
   }
@@ -208,19 +216,30 @@ function wdGame(fresh){
   if(S.current && (S.stats.answered > 2 || S.current.challenge.opts)) for(const k in GMT) if(GMT[k].cHow && $("chTask").textContent.includes(GMT[k].cHow)) $("chTask").textContent = $("chTask").textContent.replace(GMT[k].cHow, "").trim();
   // "type the correct form" when there are forms to pick from
   if(S.current && S.current.challenge.opts && S.current.challenge.game === "Slip Fixer") $("chTask").textContent = $("chTask").textContent.replace(/([.。؟!])\s*[^.。؟!]+[.。؟!]\s*$/, "$1");
-  const stop = wdStops();
-  if(stop) $("challengeCard").hidden = true;
+  const wait = two && (TP.inTurn || TP.phase !== "play"), stop = wdStops();
+  if(stop || wait) $("challengeCard").hidden = true;
   if(j) wdCard(j);
-  wdOkLine(!!(j && j.correct && !rd.end));
+  wdOkLine(!!(j && j.correct && !rd.end && !two));
   wdStopBar(stop);
+  if(two) wdTwo(wait);
   wdRuleBtn(d);
   mobDock();
   wdFit();
   if(!tlEl.hidden || g.hidden) return;
+  if(wait) return window.scrollTo(0, 0);
   if(rd.end) return wdOver();
   if(stop){ if(fresh){ window.scrollTo(0, 0); wdFocus($("wdStop").firstChild); } return; }
   if(wdFresh()) return fresh && j && j.correct && !window.__PGM_TEST ? wdPause() : wdBook(false);
   if(fresh) wdTop();
+}
+/* two players: the score in one line under the top bar, and after an answer the button that hands over where Continue is */
+function wdTwo(wait){
+  const nb = $("tpNext"); let dock = $("wdHand");
+  document.querySelector("#game .hud-in").after($("tpBar"));
+  $("judgeCard").classList.remove("jmini");
+  if(!wait || !nb){ if(dock) dock.remove(); return; }
+  if(!dock){ dock = document.createElement("div"); dock.id = "wdHand"; $("feed").after(dock); }
+  dock.append(nb);
 }
 /* a new page after a right answer: the picture first, then the page */
 let wdPauseT = 0;
@@ -391,9 +410,11 @@ function wdBook(look){
     tlBackToGame(!look);
   }};
   tlPage();
+  // of two players: whose page this is, and nobody leaves the game from here
+  const two = luTP(), top = two ? tlTop(false).replace('class="tl-x"', 'class="tl-x" hidden').replace('<div class="tl-prog"', `<b class="wd-tpn">${esc(TP.names[TP.cur])}</b><div class="tl-prog"`) : tlTop(false);
   const sc = !look && d.scene && d.scene(S, c);
   if(sc){       // a place to go to: the picture, and what this is about
-    tlEl.innerHTML = tlTop(false) + `<div class="tl-pic" dir="ltr">${wdPic(sc.pic, sc.cast, "", "0 -90 400 530")}</div>
+    tlEl.innerHTML = top + `<div class="tl-pic" dir="ltr">${wdPic(sc.pic, sc.cast, "", "0 -90 400 530")}</div>
       <div class="wd-scene">${S.judgement && S.judgement.correct ? `<p class="wd-ok">${wdSaid(S.judgement)}</p>` : ""}<h2 id="tlBookT" tabindex="-1">${esc(sc.title)}</h2>${sc.note ? `<p>${esc(sc.note)}</p>` : ""}</div>
       <div class="tl-dock"><button type="button" class="primary tl-next">${esc(t("wd_go"))}</button></div>`;
     tlEl.querySelector(".tl-en").hidden = true;
@@ -402,7 +423,7 @@ function wdBook(look){
   const words = l.words.map(w => { const x = first(String(w.w)); return tlLine(code === "zh" ? xlSpace(x) : x, wdRom(w.w, code), first(String(w.m)), code, nat, true); }).join("");
   const page = d.page ? d.page(S, c) || {} : {}, title = page.title || uiLabel(l.title), body = page.body == null ? md(uiLesson(l.body || "")) : page.body, j = S.judgement;
   const list = page.words == null ? words && `<div class="tl-lines">${words}</div>` : page.words;
-  tlEl.innerHTML = tlTop(false) + `<div class="tl-bookwrap wd-book wd-m${wdM(S.mode)}${!look && j && j.correct ? " said" : ""}">${!look && j && j.correct ? `<div class="wd-said"><p class="wd-ok">${wdSaid(j)}</p></div>` : ""}<section class="tl-book"${title.trim() ? ' aria-labelledby="tlBookT"' : ""}>
+  tlEl.innerHTML = top + `<div class="tl-bookwrap wd-book wd-m${wdM(S.mode)}${!look && j && j.correct ? " said" : ""}">${!look && j && j.correct ? `<div class="wd-said"><p class="wd-ok">${wdSaid(j)}</p></div>` : ""}<section class="tl-book"${title.trim() ? ' aria-labelledby="tlBookT"' : ""}>
       <div class="tl-perch" dir="ltr">${tlActor(host, "happy")}</div>
       ${title.trim() ? `<h2 id="tlBookT" tabindex="-1">${esc(title)}</h2>` : ""}${page.extra || ""}
       ${body ? `<div class="tl-ruletext">${body}</div>` : ""}
@@ -411,14 +432,15 @@ function wdBook(look){
     <div class="tl-dock"><button type="button" class="primary tl-next">${esc(look ? t("tl_backQ") : page.go || t("wd_go"))}</button></div>`;
   // the round goes on behind the page: its bar is in the place of the story's
   const bar = tlEl.querySelector(".tl-prog"), en = tlEl.querySelector(".tl-en"); en.hidden = !tlEl.querySelector(".tl-flip");
-  if(wdLen(S)){ bar.hidden = false; bar.firstChild.style.width = Math.round(rd.r / wdLen(S) * 100) + "%"; }
+  const [n, len] = two ? [TP.turns[TP.cur], TP.rounds] : [rd.r, wdLen(S)];
+  if(len && len < Infinity){ bar.hidden = false; bar.firstChild.style.width = Math.round(n / len * 100) + "%"; }
   wdFocus(tlEl.querySelector(".tl-next"));
 }
 
 /* ---------- the results page ---------- */
 const wdPic = (svg, cast, front, box) => {
   const at = tlPlaces(cast.map(a => ({id:a.split(":")[0]})));
-  return `<svg class="tl-cast" viewBox="${box || WA_FULL}" preserveAspectRatio="xMidYMax meet" aria-hidden="true" focusable="false">${svg}${cast.map((a, i) => { const [id, mood] = a.split(":"); return `<g class="tl-act" style="--i:${i}" transform="translate(${at[i][0]} 418) scale(${i && at[i][0] > 210 ? -at[i][1] : at[i][1]} ${at[i][1]})"><g class="in">${TA.actor(id, mood || "happy")}</g></g>`; }).join("")}${front || ""}</svg>`;
+  return `<svg class="tl-cast" viewBox="${box || WA_FULL}" preserveAspectRatio="xMidYMax meet" aria-hidden="true" focusable="false">${svg}${cast.map((a, i) => { const [id, mood] = a.split(":"); return `<g class="tl-act" style="--i:${i}" transform="translate(${at[i][0]} 418) scale(${i && at[i][0] > 210 ? -at[i][1] : at[i][1]} ${at[i][1]})"><g class="in">${id === "leo" ? wdLeo(mood || "happy") : TA.actor(id, mood || "happy")}</g></g>`; }).join("")}${front || ""}</svg>`;
 };
 function wdOver(again){
   const d = wdDef(S), rd = wdRd(S), end = S.status !== "playing", ov = $("over");
@@ -583,21 +605,29 @@ function wdIsland(target, native){
   return left || all.find(id => !won.includes(id)) || won.find(id => all.includes(id)) || all[0];
 }
 
+/* ---------- who won, of two (twoplayer.js) ---------- the place of the mode with both lions, a crown for the winner */
+function wdDuel(st, win){
+  const d = wdDef(st), pic = d.duel ? d.duel(st) : d.over(st, false).pic;
+  return `<div class="tl-pic" dir="ltr"><svg class="tl-cast" viewBox="${WA_FULL}" preserveAspectRatio="xMidYMax meet" aria-hidden="true" focusable="false">${pic}${[0, 1].map(i => {
+    const up = win < 0 || win === i;
+    return `<g class="tl-act" style="--i:${i}" transform="translate(${128 + i * 144} 418)"><g class="in">${wdTint(TA.actor("leo", up ? "cheer" : "wink"), i)}${win === i ? TA.p("M-30 -190 L-34 -226 L-16 -210 L0 -234 L16 -210 L34 -226 L30 -190Z", "#FFC938", ' stroke="#DC7A12" stroke-width="3" stroke-linejoin="round"') + TA.c(0, -201, 5, "#FF4D6D") : ""}</g></g>`; }).join("")}</svg></div>`;
+}
+
 /* ---------- layers ---------- */
 renderHud = wrap("renderHud", "world", renderHud, orig => function(){
   orig.apply(this, arguments);
   $("hudBadge").hidden = false;
-  if(!S || S.status !== "playing" || !wdLive(S)) return;
+  if(!S || !wdLive(S) || (S.status !== "playing" && !luTP())) return;
   // an island is its own level: its name says more than the mode's, and there is room for one of them
   $("hudBadge").hidden = S.mode === 6;
-  $("hudMode").textContent = S.mode === 6 && S.island ? uiLabel(S.island) : modeName(S.mode);
-  $("hudProg").textContent = wdDef(S).prog(S);
+  $("hudMode").textContent = luTP() ? t("tp_turnOf", {name:TP.names[TP.cur]}) : S.mode === 6 && S.island ? uiLabel(S.island) : modeName(S.mode);
+  $("hudProg").textContent = luTP() ? tpTurnText() : wdDef(S).prog(S);
 });
 renderGame = wrap("renderGame", "world", renderGame, orig => function(fresh){ const r = orig.apply(this, arguments); if(S) wdGame(fresh); return r; });
 showOver = wrap("showOver", "world", showOver, orig => function(){
   if($("wdOver")) wdOverOff();
   const r = orig.apply(this, arguments);
-  if(S && wdLive(S)){ if(S.status !== "playing" || (S.rd && S.rd.end)) wdOver(S === wdOver.last && S.status === wdOver.st); wdOver.last = S; wdOver.st = S.status; }
+  if(S && wdLive(S) && !luTP()){ if(S.status !== "playing" || (S.rd && S.rd.end)) wdOver(S === wdOver.last && S.status === wdOver.st); wdOver.last = S; wdOver.st = S.status; }
   return r;
 });
 showMenu = wrap("showMenu", "world", showMenu, orig => function(){
@@ -613,7 +643,7 @@ showMenu = wrap("showMenu", "world", showMenu, orig => function(){
    Loot, trophies, quests, the daily goal, a new level: while a question is up they are kept, with their sounds and their
    confetti, and the results page lists them. What comes while that page is open joins the list. */
 let wdNews = [];
-const wdBusy = () => !!(S && S.status === "playing" && !$("game").hidden && wdLive(S));
+const wdBusy = () => !!(S && (S.status === "playing" || luTP()) && !$("game").hidden && wdLive(S) && $("tpRes").hidden);
 const wdTells = () => !!$("wdNews") && !$("over").hidden;
 /* the same thing twice is told once: two levels up are the last one, two finds one sum */
 function wdTell(text){
@@ -630,10 +660,11 @@ function wdNewsDraw(from){
 }
 toast = wrap("toast", "world", toast, orig => function(text, kind){
   if(!kind || !(wdBusy() || wdTells())) return orig.apply(this, arguments);
-  if(/^(badge|loot)$/.test(kind)) wdTell(String(text).replace(t("newBadge") + ": ", ""));   // XP, combos and a boss's hits show in the picture
+  if(/^(badge|loot)$/.test(kind) && !luTP()) wdTell(String(text).replace(t("newBadge") + ": ", ""));   // XP, combos and a boss's hits show in the picture
 });
 luBanner = wrap("luBanner", "world", luBanner, orig => function(html){
   if(!wdBusy() && !wdTells()) return orig.apply(this, arguments);
+  if(luTP()) return;
   const d = document.createElement("div"); d.innerHTML = html; const s = d.querySelector("small") || d;
   wdTell("🦁 " + s.textContent);
 });

@@ -17,6 +17,7 @@ Object.assign(I18N.en, {
   wd10_l:"The gym: {kg} kg on the bar, question {n} of {d}", wd10_kg:"{n} kg", wd10_best:"{n} kg lifted, your best so far!", wd10_old:"{n} kg lifted. Your best: {b} kg", wd10_next:"Next workout",
   wd11_l:"The arena: {h} hearts. {foe}: {hp} of {max}", wd11_go:"Attack · {n}", wd11_next:"Fight again", wd11_foes:"{n} of {d} foes beaten", wd11_dmg:"{n} damage, best chain ×{c}",
   wdpd_l:"Birds on a wire: {k} of {d} sentences learned, {n} said from memory",
+  wd16_l:"On the way through the story, {h} hearts left",
   wd12_l:"Two people talking, {h} hearts left", wd12_past:"Earlier", wd12_say:"Your reply in {l}:", wd12_gap:"You want to say: “{m}”", wd12_next:"Another conversation"
 });
 Object.assign(I18N.es, {
@@ -31,6 +32,7 @@ Object.assign(I18N.es, {
   wd10_l:"El gimnasio: {kg} kg en la barra, pregunta {n} de {d}", wd10_kg:"{n} kg", wd10_best:"{n} kg levantados, ¡tu mejor marca!", wd10_old:"{n} kg levantados. Tu mejor marca: {b} kg", wd10_next:"Siguiente entrenamiento",
   wd11_l:"La arena: {h} corazones. {foe}: {hp} de {max}", wd11_go:"Atacar · {n}", wd11_next:"Otra pelea", wd11_foes:"{n} de {d} rivales vencidos", wd11_dmg:"{n} de daño, mejor cadena ×{c}",
   wdpd_l:"Pájaros en un cable: {k} de {d} frases aprendidas, {n} dichas de memoria",
+  wd16_l:"De camino por la historia, quedan {h} corazones",
   wd12_l:"Dos personas hablando, quedan {h} corazones", wd12_past:"Antes", wd12_say:"Tu respuesta en {l}:", wd12_gap:"Quieres decir: “{m}”", wd12_next:"Otra conversación"
 });
 /* hearts in the sky on the left, for the modes that count them; pill = a pale ground for a picture that is full there */
@@ -71,7 +73,7 @@ WD[3] = {
   who:(st, m) => { const [x, y] = WA.ledge(wdTen(st).length); return [["leo", x - 8, y, .5, wdLeo(m)]]; },
   label:st => t("wd3_l", {n:wdTen(st).length, d:WD_LEN, hp:st.hp}),
   prog:st => t("wd3_m", {n:wdHeight(st)}),
-  after(st, correct, plan, rd){ if(rd.r === WD_LEN && st.hp < 3 && st.clock !== "attack"){ st.hp++; rd.rest = 1; } },
+  after(st, correct, plan, rd){ if(rd.r === WD_LEN && st.hp < 3 && st.clock !== "attack" && !luTP()){ st.hp++; rd.rest = 1; } },
   over(st, end){
     const rd = st.rd, z = (rd.no - 1) % 4, m = wdHeight(st), code = LANG_CODE[st.target], best = wdP().best, old = +best[code] || 0;
     if(end && m > old){ best[code] = m; rd.top = 1; try{ saveProfile(); }catch(e){} }
@@ -231,7 +233,7 @@ WD[7] = {
   len:WD_LEN, teach:true, host:"bruno",
   back:() => WA.place.rails(),
   slots:st => { const n = wdTen(st).length; return [[490, 284, 1, WA.station(n >= WD_LEN)]].concat(Array.from({length:WD_LEN}, (_, i) => [24 + i * 47, 284, 1, WA.stop(i < n, i === WD_LEN - 1)])); },
-  who:(st, m) => [["train", 24 + (wdTen(st).length - 1) * 47 + 8, 300, 1, WA.train(lionSVG(m).replace(/^<svg[^>]*>/, "").replace(/<\/svg>$/, ""))]],
+  who:(st, m) => [["train", 24 + (wdTen(st).length - 1) * 47 + 8, 300, 1, WA.train(wdMine(lionSVG(m).replace(/^<svg[^>]*>/, "").replace(/<\/svg>$/, "")))]],
   label:st => t("wd7_l", {n:wdTen(st).length, d:WD_LEN}), prog:wdOf,
   // the departure board: who, which verb, when
   ask(st, ch){
@@ -301,10 +303,11 @@ WD[10] = {
   back:() => WA.place.gym(),
   slots:st => [[-62, 156, 1, TA.r(-40, -17, 80, 34, 6, "#2B2A44") + TA.r(-36, -13, 72, 26, 4, "#3B3960") + WA.txt(0, 7, t("wd10_kg", {n:wdKg(st)}), WA.fitText(t("wd10_kg", {n:wdKg(st)}), 20, 66), "#FFD45C")]],
   // up it goes with a right answer, and down again
-  who(st, m){ const pl = wdPlates(st.stats.correct); return [["bruno", 424, 304, -.6, TA.actor("bruno", m === "sad" ? "think" : m)], ["leo", 200, 304, .6, m === "cheer" ? TA.actor("leo", "cheer") + WA.lift(pl) : TA.actor("leo", m) + WA.hair(pl)]]; },
+  who(st, m){ const pl = wdPlates(st.stats.correct); return [["bruno", 424, 304, -.6, TA.actor("bruno", m === "sad" ? "think" : m)], ["leo", 200, 304, .6, m === "cheer" ? wdLeo("cheer") + wdMine(WA.lift(pl)) : wdLeo(m) + WA.hair(pl)]]; },
   label:st => t("wd10_l", {kg:wdKg(st), n:Math.min(st.stats.answered + 1, st.gym.rounds), d:st.gym.rounds}),
   prog:st => t("wd_of", {n:st.stats.answered, d:st.gym.rounds}),
   page:(st, c) => ({title:wdGymPt(st, c.plan)}),
+  duel:() => WA.place.gym(),
   over(st){
     const kg = wdKg(st), best = wdP().best, k = "10|" + LANG_CODE[st.target], old = +best[k] || 0, poor = !WD[10].stars(st), g = $("overText").querySelector(".gover ul"), pl = wdPlates(st.stats.correct);
     if(kg > old){ best[k] = kg; st.rd.top = 1; try{ saveProfile(); }catch(e){} }
@@ -318,7 +321,7 @@ WD[10] = {
 
 /* ---------- 11 Card Clash ---------- */
 const wdPow = st => 8 * (1 + .25 * Math.min(st.card.chain, 6));      // what one card is worth: it grows with the chain (cards.js)
-let wdHold = -1, wdKo = 0;      // a beaten foe stays for a moment, so everybody sees it fall
+let wdHold = -1, wdKo = "";      // a beaten foe stays for a moment, so everybody sees it fall
 const wdFoe = st => wdHold >= 0 ? wdHold : Math.min(st.card.foe, CARD_FOES.length - 1);
 const WD_FOE_K = [.86, .78, .74];
 function wdFoeBar(el){
@@ -350,19 +353,20 @@ WD[11] = {
   label:st => t("wd11_l", {h:st.hp, foe:cardFoeName(CARD_FOES[wdFoe(st)]), hp:Math.max(0, st.card.hp), max:st.card.max}),
   prog:st => t("kFoe", {n:Math.min(st.card.foe + 1, CARD_FOES.length), d:CARD_FOES.length}),
   before(fresh, j){
-    const ev = S.card.ev; if(!fresh || !j || !ev || !(ev.ko >= 0) || ev.id === wdKo) return;
-    wdKo = ev.id; wdHold = ev.ko;
+    const ev = S.card.ev, id = ev && (S.tp || 0) + "|" + ev.id; if(!fresh || !j || !ev || !(ev.ko >= 0) || id === wdKo) return;
+    wdKo = id; wdHold = ev.ko;
     clearTimeout(this.t);
     this.t = setTimeout(() => { wdHold = -1; const el = $("wdStrip"); if(!el || !wdLive(S) || S.mode !== 11 || S.status !== "playing") return; wdStrip(); wdFoeBar(el); wdMoveOnce(el, "foe", "enter", 700); }, animOn ? 1500 : 60);
   },
   act(el, fresh, j){
     wdFoeBar(el);
-    const ev = S.card.ev; if(!fresh || !j || !ev || ev.id === el.wdEv) return;
-    el.wdEv = ev.id;
+    const ev = S.card.ev, id = ev && (S.tp || 0) + "|" + ev.id; if(!fresh || !j || !ev || id === el.wdEv) return;
+    el.wdEv = id;
     if(ev.hit){ wdMoveOnce(el, "foe", "lunge", 700); wdHit(el, "−❤️", "leo"); return; }
     wdMoveOnce(el, "leo", "dash", 700); wdMoveOnce(el, "foe", ev.ko >= 0 ? "fall" : "hurt", ev.ko >= 0 ? 1600 : 700);
     wdHit(el, "−" + ev.dmg + (ev.linked ? " 🔗" : ""), "foe", ev.linked || ev.dmg >= 60);
   },
+  duel:st => WA.place.arena({k:wdFoe(st)}),
   go(st, n){ return t("wd11_go", {n:Math.round(wdPow(st) * n)}); },
   pow:st => wdPow(st),
   over(st){
@@ -423,6 +427,17 @@ WD[12] = {
     return {title:t(won ? "dWinT" : "dLoseT"), pic:wdPlaceOf(sc, LANG_CODE[st.target]), cast:[won ? "leo:cheer" : "leo:sad", who + (won ? ":cheer" : ":think")],
       sub:d.order.map((id, i) => { const s = dlgFind(id); return s ? `<span class="wd-done${i < n ? " on" : ""}">${i < n ? "✓ " : ""}${esc(s.t[dlgUi()] || s.t.en)}</span>` : ""; }).join(" "), next:t("wd12_next")};
   }
+};
+/* ---------- 16 Story Mode, when two play ---------- where the chapter takes place; everyone walks on with their right answers */
+const wdChap = st => (st.sty && tlChapter(st.sty.lv, st.sty.ch)) || TALE.A1[0];
+const wdChapPic = st => { const c = wdChap(st); return talePlace(c.place, {plain:1, word:tlIn(c.sign, LANG_CODE[st.target])}); };
+const WD_TALE = {
+  len:0, boss:false, teach:true, host:"olga",
+  key:st => st.sty.lv + st.sty.ch, back:wdChapPic, duel:wdChapPic,
+  page:(st, c) => ({title:uiLabel(c.lesson.title).replace(/^\u{1F5FA}\uFE0F?\s*/u, "")}),
+  slots:st => wdHearts(st.hp, 3, 150, true),
+  who:(st, m) => [["leo", Math.min(420, -40 + st.stats.correct * 46), 304, .62, wdLeo(m)]],
+  label:st => t("wd16_l", {h:st.hp}), prog:wdOf
 };
 $("challengeCard").addEventListener("click", e => {
   const b = e.target.closest("[data-wdsee],[data-wdsay],[data-wdbook]"); if(!b) return;

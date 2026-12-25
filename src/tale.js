@@ -592,7 +592,7 @@ document.addEventListener("keydown", e => {
   }
   const act = document.activeElement, own = act && tlEl.contains(act) && act.tagName !== "DIV" && !act.classList.contains("tl-next") && (act.tagName === "BUTTON" || act.tagName === "SUMMARY");
   const stop = () => { e.preventDefault(); e.stopImmediatePropagation(); if(TLP) TLP.kb = true; };
-  if(e.key === "Escape"){ stop(); tlEl.querySelector(".tl-x").click(); }
+  if(e.key === "Escape"){ stop(); const x = tlEl.querySelector(".tl-x"); if(!x.hidden) x.click(); }
   else if(e.key === "ArrowRight" || ((e.key === "Enter" || e.key === " ") && !own)){ stop(); if(!e.repeat){ if(TLP && TLP.kind === "scene") tlNext(); else if(e.key !== "ArrowRight") tlFinish(); } }
   else if(e.key === "ArrowLeft"){ stop(); tlPrev(); }
   else if(/^[1-3]$/.test(e.key)){ stop(); tlTile(+e.key - 1); }
