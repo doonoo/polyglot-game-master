@@ -14716,7 +14716,7 @@ function fbFill(j){
   const said = String(j.yours).trim(), right = fbRight(j), p = String(j.question || "").split(/_{2,}/);
   let full = j.full ? fbForm(j, said) : p.length === 2 ? (p[0] + said + p[1]).trim() : null;
   if(!full) return j.yours;
-  const two = full.match(/([\p{L}\p{M}]+)\s+\1(?![\p{L}\p{M}])/iu);      // "yo como" typed where the sentence already has its yo
+  const two = j.full && full.match(/([\p{L}\p{M}]+)\s+\1(?![\p{L}\p{M}])/iu);      // "yo como" typed where the sentence already has its yo
   if(two && !right.includes(two[0])) full = full.replace(two[0], two[1]);
   if(fbToks(said).length < 2) return full;   // one word is always the gap's, even if the sentence has it somewhere else
   return fbOff(fbAlign(full, right)) < fbOff(fbAlign(said, right)) ? full : j.yours;
