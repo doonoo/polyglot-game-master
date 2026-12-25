@@ -69,7 +69,7 @@ function mg2Order(st, ch){
   const T = String(ch.answerKey || ""), toks = T.split(" ").map(mg2Bare).filter(Boolean);
   if(toks.length < 3 || toks.length > 10) return false;
   const capF = a => { const b = a.slice(); if(b[0] && b[0] !== "I" && !/^I'/.test(b[0])) b[0] = b[0].charAt(0).toLocaleUpperCase() + b[0].slice(1); return b.join(" "); };
-  const low = toks.slice(); if(low[0] !== "I" && !/^I'/.test(low[0])) low[0] = low[0].charAt(0).toLocaleLowerCase() + low[0].slice(1);
+  const low = lowFirst(toks, ch.al).slice();
   const right = capF(low);
   if(!mg2Ok(st, ch, right)) return false;
   const cands = [];

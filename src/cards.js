@@ -33,10 +33,9 @@ const cardFoeName = f => uiPack() ? uiLabel(f.en) : (LANG_CODE[(S || setup).nati
 const cardScale = lv => 1 + 0.2 * Math.max(0, ["A1", "A2", "B1", "B2"].indexOf(lv));
 /* a sentence's cards: punctuation off, the first word lower-cased (so it isn't a giveaway) */
 const cardClean = w => w.replace(/^[¿¡"“«(]+|[.,!?;:"”»)…]+$/g, "");
-function cardWords(sentence){
+function cardWords(sentence, lang){
   const ws = canon(sentence).split(" ").map(cardClean).filter(Boolean);
-  if(ws.length && ws[0] !== "I" && !/^[A-ZÀ-Þ]{2,}$/.test(ws[0])) ws[0] = ws[0].charAt(0).toLowerCase() + ws[0].slice(1);
-  return ws;
+  return lowFirst(ws, lang);
 }
 /* the level's sentences in the language being answered, for decoy cards */
 const CARD_POOL = {};
@@ -44,7 +43,7 @@ function cardPool(tgt, lv){
   const k = tgt + "|" + lv;
   if(!CARD_POOL[k]){
     const set = new Set();
-    for(const L of (COURSE[tgt] || {})[lv] || []) for(const it of (L.it || [])) for(const w of cardWords(it[1])) if(w.length > 1 || /[㐀-鿿]/.test(w)) set.add(w);
+    for(const L of (COURSE[tgt] || {})[lv] || []) for(const it of (L.it || [])) for(const w of cardWords(it[1], tgt)) if(w.length > 1 || /[㐀-鿿]/.test(w)) set.add(w);
     CARD_POOL[k] = [...set];
   }
   return CARD_POOL[k];
@@ -93,16 +92,16 @@ generate = wrap("generate", "cards", generate, orig => function(st, plan){
     const r = orig(m, {kind:"syllabus", idx:Math.min(idx, m.syllabus.length - 1), game:"Classic Mine", boss:false});
     const ch = r && r.challenge;
     if(!ch || ch.game !== "Classic Mine" || ch.k !== "s" || ch.al !== tgt || Array.isArray(ch.opts) || ch.double) continue;
-    const n = cardWords(ch.acc[0]).length;
+    const n = cardWords(ch.acc[0], ch.al).length;
     if(n < 3 || n > 9) continue;
     res = r; res.cardIdx = idx; break;
   }
   if(!res) return orig(m, {kind:"syllabus", idx:Math.min(plan.idx, m.syllabus.length - 1), game:"Classic Mine", boss:false});
-  const ch = res.challenge, words = cardWords(ch.acc[0]), have = new Set(words.map(cardLow));
+  const ch = res.challenge, words = cardWords(ch.acc[0], ch.al), have = new Set(words.map(cardLow));
   // decoys: a word from the planted mistake (the tricky card), then words from other sentences
   const lesson = L[res.cardIdx] || {}, item = (lesson.it || []).find(it => canon(it[1]) === canon(ch.acc[0]));
   const decoys = [];
-  if(item && item[3]) for(const w of cardWords(item[3])) if(!have.has(cardLow(w)) && !decoys.includes(w)){ decoys.push(w); break; }
+  if(item && item[3]) for(const w of cardWords(item[3], ch.al)) if(!have.has(cardLow(w)) && !decoys.includes(w)){ decoys.push(w); break; }
   const want = words.length <= 4 ? 3 : words.length <= 7 ? 3 : 2;
   for(const w of shuffle(cardPool(tgt, plan.lv))){
     if(decoys.length >= want + (decoys.length && item && item[3] ? 1 : 0)) break;

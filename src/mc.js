@@ -167,7 +167,7 @@ function mcBuild(st, ch){
   // one-word answers: every option starts with the same kind of letter as the right one
   if(!/\s/.test(right)){
     const up = right[0] !== right[0].toLowerCase();
-    for(let i = 0; i < out.length; i++) if(!/\s/.test(out[i]) && out[i] !== "I") out[i] = up ? cap(out[i]) : out[i][0].toLowerCase() + out[i].slice(1);
+    for(let i = 0; i < out.length; i++) if(!/\s/.test(out[i]) && !/^I(?:'|$)/.test(out[i])) out[i] = up ? cap(out[i]) : out[i][0].toLowerCase() + out[i].slice(1);
     if(new Set(out.map(key).concat(key(right))).size !== out.length + 1 || out.some(x => ok(x))) return;
   }
   ch.opts = shuffle([right].concat(out));

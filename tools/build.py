@@ -68,8 +68,8 @@ A = rep(A, 'const LEVELS = ["A1","A2","B1","B2","C1","C2"];', 'const LEVELS = ["
 # Spanish, French and Portuguese write the name of a language small inside a sentence ("en inglés"), but not at its start
 A = rep(A, "  if(v) s = s.replace(/\\{(\\w+)\\}/g, (m, x) => v[x] !== undefined ? v[x] : m);",
         "  if(v) s = s.replace(/\\{(\\w+)\\}/g, (m, x, at) => v[x] === undefined ? m : /\\p{L}[^.!?\\n]*$/u.test(s.slice(0, at)) ? langIn(v[x]) : v[x]);")
-# an ending such as -s inside Arabic text: without the invisible mark the hyphen jumps to its other side
-A = rep(A, 'const md = s => esc(s).replace(', 'const md = s => esc(/[\\u0600-\\u06FF]/.test(s) ? String(s).replace(/(^|[^\\w*])-(?=[a-z])/g, "$1\\u200e-") : s).replace(')
+# an ending such as -imos: a line never breaks after its hyphen, and inside Arabic text the hyphen stays on its side (invisible marks)
+A = rep(A, 'const md = s => esc(s).replace(', 'const md = s => esc((/[\\u0600-\\u06FF]/.test(s) ? String(s).replace(/(^|[^\\w*])-(?=[a-z])/g, "$1\\u200e-") : String(s)).replace(/(^|[^\\p{L}\\p{N}])-(?=\\p{L})/gu, "$1-\\u2060")).replace(')
 A = rep(A, "function langLabel(name){", """const langNames = {};
 function langIn(s){
   if(!/^(es|fr|pt)$/.test(UI.code) || typeof s !== "string") return s;

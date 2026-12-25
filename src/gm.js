@@ -498,9 +498,24 @@ function blank(T, cz){
   }
   return null;
 }
-function scramble(T){
-  const words = T.split(" ").map(w => w.replace(/[.,!?¿¡;:"“”]/g, "")).filter(Boolean);
-  if(words[0] !== "I" && !/^I'/.test(words[0])) words[0] = words[0].charAt(0).toLocaleLowerCase() + words[0].slice(1);
+/* a sentence cut into words: the first one loses its capital, or it would give itself away, unless the capital belongs
+   to the word (I'm, Madrid, São Paulo): the course writes it so in the middle of a sentence too */
+const CAP_WORDS = new WeakMap();
+function lowFirst(words, lang){
+  const w = words[0], C = COURSE[lang]; if(!w || /^I(?:['’]|$)/.test(w) || /^\p{Lu}{2,}$/u.test(w)) return words;
+  if(C && !CAP_WORDS.has(C)){
+    const own = new Set(), low = new Set(), up = x => x !== x.toLowerCase();
+    for(const lv in C) for(const L of C[lv]) for(const it of L.it || []) for(const s of canon(it[1]).split(/[.!?…:]\s+/)){
+      const ws = s.split(" ").map(x => x.replace(/[^\p{L}\p{N}'’-]/gu, ""));
+      for(let i = 1; i < ws.length; i++) if(up(ws[i])){ own.add(ws[i]); if(i > 1 && up(ws[i - 1])) own.add(ws[i - 1] + " " + ws[i]); } else low.add(ws[i]);
+    }
+    CAP_WORDS.set(C, {own, low});
+  }
+  const c = CAP_WORDS.get(C), small = w.charAt(0).toLocaleLowerCase() + w.slice(1);
+  return c && ((c.own.has(w) || c.own.has(w.replace(/['’]s$/, ""))) && !c.low.has(small) || c.own.has(w + " " + words[1])) ? words : [small].concat(words.slice(1));
+}
+function scramble(T, lang){
+  const words = lowFirst(T.split(" ").map(w => w.replace(/[.,!?¿¡;:"“”]/g, "")).filter(Boolean), lang);
   let out = words;
   for(let i = 0; i < 12; i++){ out = shuffle(words); if(out.join(" ") !== words.join(" ")) break; }
   return out.join(" / ");
@@ -593,7 +608,7 @@ function genSentence(st, plan, c, review, res){
   let task;
   if(sel.g === "Classic Mine"){ task = L.tMine(LN[nat][st.target]); ch.target = N; ch.hint = L.hStart(T.split(" ")[0].replace(/^[¿¡]/, ""), T.split(" ").length); }
   else if(sel.g === "Reverse Mine"){ task = L.tRev(LN[nat][st.native]); ch.target = T; ch.acc = [it[0]]; ch.al = nat; ch.answerKey = N; ch.cw = []; }
-  else if(sel.g === "Syntax Scramble"){ task = L.tScr; ch.target = scramble(T); ch.hint = L.hMeans(N); }
+  else if(sel.g === "Syntax Scramble"){ task = L.tScr; ch.target = scramble(T, tgt); ch.hint = L.hMeans(N); }
   else if(sel.g === "Cloze Combat"){ task = L.tCloze(N); ch.target = blank(T, it[2]); ch.acc = [it[2], it[1]]; ch.hint = L.hLetter(it[2].charAt(0), it[2].length); }
   else if(sel.g === "Word Duel"){
     task = L.tDuel; ch.target = blank(T, it[2]); ch.acc = [it[2], it[1]];
