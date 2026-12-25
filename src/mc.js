@@ -188,6 +188,17 @@ tileItems = wrap("tileItems", "mc", tileItems, orig => function(ch){
   if(ch && S && S.current && ch === S.current.challenge && mcOpts()) return {mode:"pick", items:ch.opts, keepScreen:true, mc:true};
   return orig.apply(this, arguments);
 });
+/* the readings under the choices: of the whole sentence, or word by word, but always of all of them.
+   A reading under some only gives the answer away, because planted mistakes and mixed-up words have none of their own. */
+function mcReads(list, code){
+  if(code !== "zh" && code !== "ar") return [];
+  const word = w => XL_TOKROM[code][w] || XL_ROM[xlKey(w)] || XL_TOKROM[code][w.replace(/[.,!?;:،؟。，！？]/g, "")] || "";
+  const whole = list.map(x => XL_ROM[xlKey(x)] || ""), words = list.map(x => { const r = String(x).trim().split(/\s+/).map(word); return r.every(Boolean) ? r.join(" ") : ""; });
+  if(whole.every(Boolean)) return whole;
+  if(words.every(Boolean)) return words;
+  const some = list.map((x, i) => whole[i] || words[i]);
+  return some.every(Boolean) ? some : [];
+}
 let mcBusy = false;
 renderExtras = wrap("renderExtras", "mc", renderExtras, orig => function(fresh){
   const r = orig.apply(this, arguments);
@@ -200,14 +211,13 @@ renderExtras = wrap("renderExtras", "mc", renderExtras, orig => function(fresh){
     const lab = document.querySelector('label[for="answer"]'); if(lab) lab.hidden = true;
     const mic = $("micBtn"); if(mic) mic.hidden = true;
     const code = typeof xlCode === "function" ? xlCode(S.target) : null;
-    tiles.querySelectorAll(".tile[data-i]").forEach((b, i) => {
+    const opts = [...tiles.querySelectorAll(".tile[data-i]")], reads = mcReads(opts.map(b => b.textContent), code);
+    tiles.classList.toggle("mc-under", reads.some(r => r.length > 14));      // long readings all go under their sentence
+    opts.forEach((b, i) => {
       b.disabled = false;
       b.dataset.n = i + 1;
-      if(code === "zh"){
-        const raw = b.textContent, r = typeof XL_ROM !== "undefined" && XL_ROM[xlKey(raw)];
-        b.textContent = xlSpace(raw);
-        if(r) b.dataset.r = r; else delete b.dataset.r;
-      } else if(code === "ar"){ const r = typeof XL_ROM !== "undefined" && XL_ROM[xlKey(b.textContent)]; if(r) b.dataset.r = r; }
+      if(reads[i]) b.dataset.r = reads[i]; else delete b.dataset.r;
+      if(code === "zh") b.textContent = xlSpace(b.textContent);
     });
   }
   return r;
@@ -232,6 +242,8 @@ $("tiles").addEventListener("click", e => {
 #tiles.mc .tile{display:flex;align-items:center;gap:12px;width:100%;text-align:start;padding:13px 14px;font-size:1.05rem;line-height:1.3;white-space:normal;min-height:52px}
 #tiles.mc .tile::before{content:attr(data-n);flex:none;width:1.7em;height:1.7em;border-radius:50%;display:grid;place-items:center;background:var(--field);font-size:.85rem;font-weight:800}
 #tiles.mc .tile[data-r]{flex-wrap:wrap}
+#tiles.mc.mc-under .tile[data-r]{display:grid;grid-template-columns:auto minmax(0,1fr);gap:1px 12px}
+#tiles.mc.mc-under .tile[data-r]::after{grid-column:2;margin:0}
 #tiles.mc .tile.mcgo{background:var(--violet);color:#fff;border-color:var(--violet-deep)}
 #tiles.mc .tile:disabled:not(.mcgo){opacity:.5}
 @media (min-width:700px){#tiles.mc{grid-template-columns:1fr 1fr}}
@@ -252,4 +264,4 @@ document.addEventListener("click", e => {
   const b = e.target.closest("[data-mcs]");
   if(b){ MCS = b.dataset.mcs === "1"; mcSave(); Sound.tap(); renderMenu(); }
 });
-if(window.__PGM_TEST) window.__mc = {mcBuild, mcPerturb, setMC:v => { MCS = !!v; mcSave(); }, get on(){ return MCS; }};
+if(window.__PGM_TEST) window.__mc = {mcReads, mcBuild, mcPerturb, setMC:v => { MCS = !!v; mcSave(); }, get on(){ return MCS; }};

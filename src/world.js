@@ -202,7 +202,9 @@ function wdGame(fresh){
   wdSwitch();
   if(!d.go || !wdBuilds()) $("submitBtn").textContent = t("submit");
   // how to answer a verb round is said three times, not every time
-  if(S.current && S.stats.answered > 2) for(const k in GMT) if(GMT[k].cHow && $("chTask").textContent.includes(GMT[k].cHow)) $("chTask").textContent = $("chTask").textContent.replace(GMT[k].cHow, "").trim();
+  if(S.current && (S.stats.answered > 2 || S.current.challenge.opts)) for(const k in GMT) if(GMT[k].cHow && $("chTask").textContent.includes(GMT[k].cHow)) $("chTask").textContent = $("chTask").textContent.replace(GMT[k].cHow, "").trim();
+  // "type the correct form" when there are forms to pick from
+  if(S.current && S.current.challenge.opts && S.current.challenge.game === "Slip Fixer") $("chTask").textContent = $("chTask").textContent.replace(/([.。؟!])\s*[^.。؟!]+[.。؟!]\s*$/, "$1");
   const stop = wdStops();
   if(stop) $("challengeCard").hidden = true;
   if(j) wdCard(j);
@@ -579,8 +581,11 @@ function wdIsland(target, native){
 /* ---------- layers ---------- */
 renderHud = wrap("renderHud", "world", renderHud, orig => function(){
   orig.apply(this, arguments);
+  $("hudBadge").hidden = false;
   if(!S || S.status !== "playing" || !wdLive(S)) return;
-  $("hudMode").textContent = modeName(S.mode);
+  // an island is its own level: its name says more than the mode's, and there is room for one of them
+  $("hudBadge").hidden = S.mode === 6;
+  $("hudMode").textContent = S.mode === 6 && S.island ? uiLabel(S.island) : modeName(S.mode);
   $("hudProg").textContent = wdDef(S).prog(S);
 });
 renderGame = wrap("renderGame", "world", renderGame, orig => function(fresh){ const r = orig.apply(this, arguments); if(S) wdGame(fresh); return r; });

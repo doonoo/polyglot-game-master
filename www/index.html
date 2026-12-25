@@ -956,6 +956,14 @@ body:has(#over.wd:not([hidden])) .jx-banner{display:none}
 .wd-tags span{font-weight:700;font-size:.98rem;overflow-wrap:anywhere}
 .wd-tags small{display:block;font-weight:400;font-size:.82rem}
 .wd-tags button:active{filter:brightness(1.08)}
+.wd-tags.many{grid-template-columns:repeat(auto-fill,minmax(min(5.7rem,46%),1fr));gap:8px}
+.wd-tags.many button{min-height:62px;padding:6px 5px 7px 20px}
+.wd-tags.many span{font-size:.92rem}
+/* a meaning or a reading under an Arabic choice reads from left to right */
+.tile[data-r]::after{unicode-bidi:plaintext}
+#tiles[dir="rtl"] .tile::after{text-align:right}
+/* Arabic inside an English rule keeps its place in the sentence */
+strong{unicode-bidi:plaintext}
 
 /* Lexicon Onslaught: three prints from the camera */
 .wd-shots{display:grid;gap:12px;margin-top:10px}
@@ -994,6 +1002,7 @@ body:has(#over.wd:not([hidden])) .jx-banner{display:none}
 .wd-table button{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr) auto;align-items:center;gap:4px 12px;width:100%;min-height:50px;padding:6px 4px;border:0;border-bottom:1px solid var(--line);border-radius:0;background:none;color:inherit;font:inherit;text-align:start}
 .wd-table button:hover{background:var(--violet-soft)}
 .wd-table span{color:var(--muted);overflow-wrap:anywhere}
+.wd-table b em{display:block;font:400 .86rem/1.3 "Atkinson Hyperlegible",sans-serif;color:var(--violet)}
 .wd-table b{font-family:"Bricolage Grotesque",sans-serif;font-size:1.3rem;line-height:1.2;overflow-wrap:anywhere}
 .wd-table mark{color:inherit;background:linear-gradient(transparent 60%,color-mix(in srgb,var(--gold) 75%,transparent) 60%);padding:0 .05em}
 .wd-table small{grid-column:1/3;color:var(--muted);font-size:.92rem;margin-top:-3px}
@@ -1037,8 +1046,8 @@ body.noanim :is(.wd-shots button,.wd-board span){animation:none!important}
 #game.wd-on #challengeCard:is([data-game="Odd One Out"],[data-wd="8"][data-game="Word Duel"]) #tiles.mc .tile::before{display:none}
 #game.wd-on #challengeCard[data-game="Odd One Out"] #tiles.mc .tile{min-height:72px;font-size:1.15rem}
 #game.wd-on #challengeCard[data-wd="8"][data-game="Word Duel"] #tiles.mc .tile.mcgo{background:#FFD45C;color:#1C1A33}
-#game.wd-on #tiles.mc .tile.mcm{flex-wrap:wrap;row-gap:0}
-#game.wd-on #tiles.mc .tile.mcm::after{flex-basis:100%;margin:-3px 0 0;padding-inline-start:calc(1.45rem + 12px);font-style:normal;font-size:.92rem}
+#game.wd-on #tiles.mc .tile.mcm{display:grid;grid-template-columns:auto minmax(0,1fr);gap:0 12px}
+#game.wd-on #tiles.mc .tile.mcm::after{grid-column:2;margin:0;font-style:normal;font-size:.92rem}
 /* the loudspeaker stands at the end of the question, never alone on a line of its own */
 #game.wd-on #chTarget{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:0 10px}
 #game.wd-on #chTarget > :is(.lisbox,.xlrom){grid-column:1/-1}
@@ -21299,7 +21308,7 @@ function xlGenConj(st, plan, c, review, res){
   // Arabic: tap the right form (typing the transliteration works too)
   if(code === "ar"){ const ws = shuffle(conjWrongs(code, q)).slice(0, 3); if(ws.length >= 2) ch.opts = shuffle([form].concat(ws)); }
   const sample = c.vb[0], tableT = c.ten[0], ps = c.ps || [...Array(xlPronList(code).length).keys()];
-  const table = ps.map(p => ({w:xlWithPron(code, p, xlForm(code, sample, tableT, p)[0]), m:`${sample} · ${xlVerbEn(code, sample)}`}));
+  const table = ps.map(p => { const f = xlForm(code, sample, tableT, p); return {w:xlWithPron(code, p, f[0]), m:`${sample} · ${xlVerbEn(code, sample)}`, r:f[1] || ""}; });
   res.lesson = review ? {title:c.t, body:L.cRev + " " + c.b, words:[]} : {title:c.t, body:c.b, words:table};
   res.spotlight = {tense:`${XCT[code][tableT]} · ${sample}`, endings:table.map(x => x.w).join(" · "), irregular:""};
   res.challenge = ch;
@@ -21657,6 +21666,17 @@ tileItems = wrap("tileItems", "mc", tileItems, orig => function(ch){
   if(ch && S && S.current && ch === S.current.challenge && mcOpts()) return {mode:"pick", items:ch.opts, keepScreen:true, mc:true};
   return orig.apply(this, arguments);
 });
+/* the readings under the choices: of the whole sentence, or word by word, but always of all of them.
+   A reading under some only gives the answer away, because planted mistakes and mixed-up words have none of their own. */
+function mcReads(list, code){
+  if(code !== "zh" && code !== "ar") return [];
+  const word = w => XL_TOKROM[code][w] || XL_ROM[xlKey(w)] || XL_TOKROM[code][w.replace(/[.,!?;:،؟。，！？]/g, "")] || "";
+  const whole = list.map(x => XL_ROM[xlKey(x)] || ""), words = list.map(x => { const r = String(x).trim().split(/\s+/).map(word); return r.every(Boolean) ? r.join(" ") : ""; });
+  if(whole.every(Boolean)) return whole;
+  if(words.every(Boolean)) return words;
+  const some = list.map((x, i) => whole[i] || words[i]);
+  return some.every(Boolean) ? some : [];
+}
 let mcBusy = false;
 renderExtras = wrap("renderExtras", "mc", renderExtras, orig => function(fresh){
   const r = orig.apply(this, arguments);
@@ -21669,14 +21689,13 @@ renderExtras = wrap("renderExtras", "mc", renderExtras, orig => function(fresh){
     const lab = document.querySelector('label[for="answer"]'); if(lab) lab.hidden = true;
     const mic = $("micBtn"); if(mic) mic.hidden = true;
     const code = typeof xlCode === "function" ? xlCode(S.target) : null;
-    tiles.querySelectorAll(".tile[data-i]").forEach((b, i) => {
+    const opts = [...tiles.querySelectorAll(".tile[data-i]")], reads = mcReads(opts.map(b => b.textContent), code);
+    tiles.classList.toggle("mc-under", reads.some(r => r.length > 14));      // long readings all go under their sentence
+    opts.forEach((b, i) => {
       b.disabled = false;
       b.dataset.n = i + 1;
-      if(code === "zh"){
-        const raw = b.textContent, r = typeof XL_ROM !== "undefined" && XL_ROM[xlKey(raw)];
-        b.textContent = xlSpace(raw);
-        if(r) b.dataset.r = r; else delete b.dataset.r;
-      } else if(code === "ar"){ const r = typeof XL_ROM !== "undefined" && XL_ROM[xlKey(b.textContent)]; if(r) b.dataset.r = r; }
+      if(reads[i]) b.dataset.r = reads[i]; else delete b.dataset.r;
+      if(code === "zh") b.textContent = xlSpace(b.textContent);
     });
   }
   return r;
@@ -21701,6 +21720,8 @@ $("tiles").addEventListener("click", e => {
 #tiles.mc .tile{display:flex;align-items:center;gap:12px;width:100%;text-align:start;padding:13px 14px;font-size:1.05rem;line-height:1.3;white-space:normal;min-height:52px}
 #tiles.mc .tile::before{content:attr(data-n);flex:none;width:1.7em;height:1.7em;border-radius:50%;display:grid;place-items:center;background:var(--field);font-size:.85rem;font-weight:800}
 #tiles.mc .tile[data-r]{flex-wrap:wrap}
+#tiles.mc.mc-under .tile[data-r]{display:grid;grid-template-columns:auto minmax(0,1fr);gap:1px 12px}
+#tiles.mc.mc-under .tile[data-r]::after{grid-column:2;margin:0}
 #tiles.mc .tile.mcgo{background:var(--violet);color:#fff;border-color:var(--violet-deep)}
 #tiles.mc .tile:disabled:not(.mcgo){opacity:.5}
 @media (min-width:700px){#tiles.mc{grid-template-columns:1fr 1fr}}
@@ -21721,7 +21742,7 @@ document.addEventListener("click", e => {
   const b = e.target.closest("[data-mcs]");
   if(b){ MCS = b.dataset.mcs === "1"; mcSave(); Sound.tap(); renderMenu(); }
 });
-if(window.__PGM_TEST) window.__mc = {mcBuild, mcPerturb, setMC:v => { MCS = !!v; mcSave(); }, get on(){ return MCS; }};
+if(window.__PGM_TEST) window.__mc = {mcReads, mcBuild, mcPerturb, setMC:v => { MCS = !!v; mcSave(); }, get on(){ return MCS; }};
 
 /* ===================== Multiple-choice mini-games =====================
    Four mini-games that join the rotation like Syntax Scramble, in typing mode too:
@@ -32317,7 +32338,9 @@ function wdGame(fresh){
   wdSwitch();
   if(!d.go || !wdBuilds()) $("submitBtn").textContent = t("submit");
   // how to answer a verb round is said three times, not every time
-  if(S.current && S.stats.answered > 2) for(const k in GMT) if(GMT[k].cHow && $("chTask").textContent.includes(GMT[k].cHow)) $("chTask").textContent = $("chTask").textContent.replace(GMT[k].cHow, "").trim();
+  if(S.current && (S.stats.answered > 2 || S.current.challenge.opts)) for(const k in GMT) if(GMT[k].cHow && $("chTask").textContent.includes(GMT[k].cHow)) $("chTask").textContent = $("chTask").textContent.replace(GMT[k].cHow, "").trim();
+  // "type the correct form" when there are forms to pick from
+  if(S.current && S.current.challenge.opts && S.current.challenge.game === "Slip Fixer") $("chTask").textContent = $("chTask").textContent.replace(/([.。؟!])\s*[^.。؟!]+[.。؟!]\s*$/, "$1");
   const stop = wdStops();
   if(stop) $("challengeCard").hidden = true;
   if(j) wdCard(j);
@@ -32694,8 +32717,11 @@ function wdIsland(target, native){
 /* ---------- layers ---------- */
 renderHud = wrap("renderHud", "world", renderHud, orig => function(){
   orig.apply(this, arguments);
+  $("hudBadge").hidden = false;
   if(!S || S.status !== "playing" || !wdLive(S)) return;
-  $("hudMode").textContent = modeName(S.mode);
+  // an island is its own level: its name says more than the mode's, and there is room for one of them
+  $("hudBadge").hidden = S.mode === 6;
+  $("hudMode").textContent = S.mode === 6 && S.island ? uiLabel(S.island) : modeName(S.mode);
   $("hudProg").textContent = wdDef(S).prog(S);
 });
 renderGame = wrap("renderGame", "world", renderGame, orig => function(fresh){ const r = orig.apply(this, arguments); if(S) wdGame(fresh); return r; });
@@ -32853,8 +32879,10 @@ const WD_BUY = ["nia", "tomas", "mimi", "greta", "paco", "duck", "bruno", "fay",
 const wdSvg = (w, h, body, label) => `<svg class="wd-draw" viewBox="0 0 ${w} ${h}" role="img" aria-label="${esc(label)}" focusable="false">${body}</svg>`;
 /* the number as something to look at: a clock, a price tag, a pizza, a rosette, a calendar page, fruit to count */
 function wdNumPic(ch, ty){
-  const s = String(ch.target).trim(), {r, c, p, l, e, g} = TA, INK = "#1C1A33", mid = 150;
-  let m;
+  let s = String(ch.target).replace(/[\u2066-\u2069]/g, "").trim(), m;
+  const {r, c, p, l, e, g} = TA, INK = "#1C1A33", mid = 150;
+  // Arabic questions give the number in both kinds of digits: 165 (١٦٥)
+  if((m = /^([\d.,]+)\s*\(([\u0660-\u0669\u066b\u066c.,]+)\)$/.exec(s))) return [wdSvg(300, 104, `<path d="M96 0 V20 M204 0 V20" stroke="#8A5226" stroke-width="4"/>` + r(12, 18, 276, 80, 10, "#C98A4E") + r(18, 24, 264, 68, 7, "#FFF3D9") + p("M149 34 h2 v48 h-2Z", "#C98A4E") + WA.txt(84, 73, m[1], WA.fitText(m[1], 42, 116), INK) + WA.txt(216, 73, m[2], WA.fitText(m[2], 42, 116), INK), m[1]), true];
   if((m = /^(\d{1,2}):(\d{2})/.exec(s))){
     const H = (+m[1] % 12 + m[2] / 60) * 30, M = m[2] * 6, hand = (a, len, w, f) => `<path d="M60 66 L60 ${60 - len}" transform="rotate(${a} 60 60)" stroke="${f}" stroke-width="${w}" stroke-linecap="round"/>`;
     return [wdSvg(300, 120, g("translate(46 0)", c(60, 60, 57, "#C9603A"), c(60, 60, 50, "#FFFDF6"), WA.rep(12, i => `<path d="M60 14 V${i % 3 ? 18 : 23}" transform="rotate(${i * 30} 60 60)" stroke="${INK}" stroke-width="${i % 3 ? 2 : 3.6}" stroke-linecap="round"/>`), hand(H, 26, 7, INK), hand(M, 39, 4.6, "#5B4BD6"), c(60, 60, 4.6, "#F2B01E")) + WA.txt(232, 72, s, WA.fitText(s, 36, 120), "var(--ink)"), s), true];
@@ -32870,7 +32898,7 @@ function wdNumPic(ch, ty){
   if(/^\d+\s?(\.?[ºªo°]|st|nd|rd|th|er|e|ème|\.)$/i.test(s))
     return [wdSvg(300, 120, p("M128 74 L112 118 L132 108 L142 120 L150 82Z", "#3E86E0") + p("M172 74 L188 118 L168 108 L158 120 L150 82Z", "#2F6FBE") + WA.rep(12, i => `<circle cx="${mid}" cy="16" r="10" fill="#EF4452" transform="rotate(${i * 30} ${mid} 48)"/>`) + c(mid, 48, 33, "#FFC938") + c(mid, 48, 27, "#FFF6D8") + WA.txt(mid, 58, s, WA.fitText(s, 28, 46), INK), s), true];
   if(ty === "year" && /^\d{3,4}$/.test(s))
-    return [wdSvg(300, 120, r(92, 14, 116, 100, 10, "#fff") + p("M92 24 Q92 14 102 14 H198 Q208 14 208 24 V40 H92Z", "#EF4452") + r(114, 4, 8, 22, 4, "#5F5A80") + r(178, 4, 8, 22, 4, "#5F5A80") + WA.txt(mid, 90, s, 42, INK), s), true];
+    return [wdSvg(300, 120, r(92, 14, 116, 100, 10, "#CFC9E6") + r(95, 17, 110, 94, 7, "#FFFDF6") + p("M92 24 Q92 14 102 14 H198 Q208 14 208 24 V40 H92Z", "#EF4452") + r(114, 4, 8, 22, 4, "#5F5A80") + r(178, 4, 8, 22, 4, "#5F5A80") + WA.txt(mid, 90, s, 42, INK), s), true];
   if(/^[$€¥]|^\S{0,3}\s?[\d.,]+\s?(€|\$|元|¥|R\$|ريال)$/.test(s))
     return [wdSvg(300, 120, `<path d="M58 60 C30 46 20 24 4 18" fill="none" stroke="#8A5226" stroke-width="3"/>` + p("M46 60 L82 16 H276 Q288 16 288 28 V92 Q288 104 276 104 H82Z", "#FFC938") + p("M46 60 L82 16 H276 Q288 16 288 28 V34 H67Z", "#FFD974") + c(76, 60, 8, "#8A5226") + c(76, 60, 5, "var(--card)") + WA.txt(186, 78, s, WA.fitText(s, 50, 170), INK), s), true];
   if(/^\d{1,2}$/.test(s) && +s <= 20 && +s > 0){
@@ -32898,7 +32926,7 @@ WD[4] = {
   page(st, c){
     const code = LANG_CODE[st.target], w = c.lesson.words.filter(x => /\d/.test(x.m));
     if(w.length < 3 || w.length !== c.lesson.words.length) return {};
-    return {words:`<div class="wd-tags">${w.map(x => { const say = first(String(x.w)), rom = wdRom(x.w, code); return `<button type="button" ${wdSay(say, code)}><b dir="ltr">${esc(x.m)}</b><span dir="auto">${esc(code === "zh" ? xlSpace(say) : say)}${rom ? `<small dir="ltr">${esc(rom)}</small>` : ""}</span></button>`; }).join("")}</div>`};
+    return {words:`<div class="wd-tags${w.length > 8 && w.every(x => String(x.m).length < 4) ? " many" : ""}">${w.map(x => { const say = first(String(x.w)), rom = wdRom(x.w, code); return `<button type="button" ${wdSay(say, code)}><b dir="ltr">${esc(x.m)}</b><span dir="auto">${esc(code === "zh" ? xlSpace(say) : say)}${rom ? `<small dir="ltr">${esc(rom)}</small>` : ""}</span></button>`; }).join("")}</div>`};
   },
   over(st){
     const g = st.rd.got.slice(-WD_LEN);
@@ -32986,10 +33014,10 @@ WD[7] = {
   // the table of the verb, with what changes marked
   page(st, c){
     const code = LANG_CODE[st.target], w = c.lesson.words; if(w.length < 2 || code === "zh") return {};
-    const rows = w.map(x => { const s = first(String(x.w)), i = s.indexOf(" "); return i > 0 ? [s.slice(0, i), s.slice(i + 1), s] : ["", s, s]; }), form = rows.map(x => x[1]);
+    const rows = w.map(x => { const s = first(String(x.w)), i = s.indexOf(" "); return (i > 0 ? [s.slice(0, i), s.slice(i + 1), s] : ["", s, s]).concat(x.r || ""); }), form = rows.map(x => x[1]);
     let k = 0; if(code !== "ar" && form.length > 2) while(form.every(f => f[k] && f[k] === form[0][k])) k++;
     const same = new Set(w.map(x => String(x.m))).size === 1;
-    return {words:`<div class="wd-table">${same ? `<h3 dir="auto">${esc(w[0].m)}</h3>` : ""}${rows.map((x, i) => `<button type="button" ${wdSay(x[2], code)}><span lang="${TL_TAG(code)}" dir="${TL_DIR(code)}">${esc(x[0])}</span><b lang="${TL_TAG(code)}" dir="${TL_DIR(code)}">${k > 1 ? esc(x[1].slice(0, k)) + `<mark>${esc(x[1].slice(k))}</mark>` : esc(x[1])}</b>${same ? "" : `<small dir="auto">${esc(w[i].m)}</small>`}<u aria-hidden="true">🔊</u></button>`).join("")}</div>`};
+    return {words:`<div class="wd-table">${same ? `<h3 dir="auto">${esc(w[0].m)}</h3>` : ""}${rows.map((x, i) => `<button type="button" ${wdSay(x[2], code)}><span lang="${TL_TAG(code)}" dir="${TL_DIR(code)}">${esc(x[0])}</span><b lang="${TL_TAG(code)}" dir="${TL_DIR(code)}">${k > 1 ? esc(x[1].slice(0, k)) + `<mark>${esc(x[1].slice(k))}</mark>` : esc(x[1])}${x[3] ? `<em dir="ltr">${esc(x[3])}</em>` : ""}</b>${same ? "" : `<small dir="auto">${esc(w[i].m)}</small>`}<u aria-hidden="true">🔊</u></button>`).join("")}</div>`};
   },
   over(st){
     return Object.assign({cast:["leo:cheer", "bruno:cheer"], pic:WA.place.rails() + TA.g("translate(258 284) scale(1.24)", WA.station(true)) + TA.g("translate(236 300) scale(1.12)", WA.train("")), all:wdBar(st, "wd7_all")}, wdUp(st));

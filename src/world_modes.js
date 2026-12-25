@@ -106,8 +106,10 @@ const WD_BUY = ["nia", "tomas", "mimi", "greta", "paco", "duck", "bruno", "fay",
 const wdSvg = (w, h, body, label) => `<svg class="wd-draw" viewBox="0 0 ${w} ${h}" role="img" aria-label="${esc(label)}" focusable="false">${body}</svg>`;
 /* the number as something to look at: a clock, a price tag, a pizza, a rosette, a calendar page, fruit to count */
 function wdNumPic(ch, ty){
-  const s = String(ch.target).trim(), {r, c, p, l, e, g} = TA, INK = "#1C1A33", mid = 150;
-  let m;
+  let s = String(ch.target).replace(/[\u2066-\u2069]/g, "").trim(), m;
+  const {r, c, p, l, e, g} = TA, INK = "#1C1A33", mid = 150;
+  // Arabic questions give the number in both kinds of digits: 165 (١٦٥)
+  if((m = /^([\d.,]+)\s*\(([\u0660-\u0669\u066b\u066c.,]+)\)$/.exec(s))) return [wdSvg(300, 104, `<path d="M96 0 V20 M204 0 V20" stroke="#8A5226" stroke-width="4"/>` + r(12, 18, 276, 80, 10, "#C98A4E") + r(18, 24, 264, 68, 7, "#FFF3D9") + p("M149 34 h2 v48 h-2Z", "#C98A4E") + WA.txt(84, 73, m[1], WA.fitText(m[1], 42, 116), INK) + WA.txt(216, 73, m[2], WA.fitText(m[2], 42, 116), INK), m[1]), true];
   if((m = /^(\d{1,2}):(\d{2})/.exec(s))){
     const H = (+m[1] % 12 + m[2] / 60) * 30, M = m[2] * 6, hand = (a, len, w, f) => `<path d="M60 66 L60 ${60 - len}" transform="rotate(${a} 60 60)" stroke="${f}" stroke-width="${w}" stroke-linecap="round"/>`;
     return [wdSvg(300, 120, g("translate(46 0)", c(60, 60, 57, "#C9603A"), c(60, 60, 50, "#FFFDF6"), WA.rep(12, i => `<path d="M60 14 V${i % 3 ? 18 : 23}" transform="rotate(${i * 30} 60 60)" stroke="${INK}" stroke-width="${i % 3 ? 2 : 3.6}" stroke-linecap="round"/>`), hand(H, 26, 7, INK), hand(M, 39, 4.6, "#5B4BD6"), c(60, 60, 4.6, "#F2B01E")) + WA.txt(232, 72, s, WA.fitText(s, 36, 120), "var(--ink)"), s), true];
@@ -123,7 +125,7 @@ function wdNumPic(ch, ty){
   if(/^\d+\s?(\.?[ºªo°]|st|nd|rd|th|er|e|ème|\.)$/i.test(s))
     return [wdSvg(300, 120, p("M128 74 L112 118 L132 108 L142 120 L150 82Z", "#3E86E0") + p("M172 74 L188 118 L168 108 L158 120 L150 82Z", "#2F6FBE") + WA.rep(12, i => `<circle cx="${mid}" cy="16" r="10" fill="#EF4452" transform="rotate(${i * 30} ${mid} 48)"/>`) + c(mid, 48, 33, "#FFC938") + c(mid, 48, 27, "#FFF6D8") + WA.txt(mid, 58, s, WA.fitText(s, 28, 46), INK), s), true];
   if(ty === "year" && /^\d{3,4}$/.test(s))
-    return [wdSvg(300, 120, r(92, 14, 116, 100, 10, "#fff") + p("M92 24 Q92 14 102 14 H198 Q208 14 208 24 V40 H92Z", "#EF4452") + r(114, 4, 8, 22, 4, "#5F5A80") + r(178, 4, 8, 22, 4, "#5F5A80") + WA.txt(mid, 90, s, 42, INK), s), true];
+    return [wdSvg(300, 120, r(92, 14, 116, 100, 10, "#CFC9E6") + r(95, 17, 110, 94, 7, "#FFFDF6") + p("M92 24 Q92 14 102 14 H198 Q208 14 208 24 V40 H92Z", "#EF4452") + r(114, 4, 8, 22, 4, "#5F5A80") + r(178, 4, 8, 22, 4, "#5F5A80") + WA.txt(mid, 90, s, 42, INK), s), true];
   if(/^[$€¥]|^\S{0,3}\s?[\d.,]+\s?(€|\$|元|¥|R\$|ريال)$/.test(s))
     return [wdSvg(300, 120, `<path d="M58 60 C30 46 20 24 4 18" fill="none" stroke="#8A5226" stroke-width="3"/>` + p("M46 60 L82 16 H276 Q288 16 288 28 V92 Q288 104 276 104 H82Z", "#FFC938") + p("M46 60 L82 16 H276 Q288 16 288 28 V34 H67Z", "#FFD974") + c(76, 60, 8, "#8A5226") + c(76, 60, 5, "var(--card)") + WA.txt(186, 78, s, WA.fitText(s, 50, 170), INK), s), true];
   if(/^\d{1,2}$/.test(s) && +s <= 20 && +s > 0){
@@ -151,7 +153,7 @@ WD[4] = {
   page(st, c){
     const code = LANG_CODE[st.target], w = c.lesson.words.filter(x => /\d/.test(x.m));
     if(w.length < 3 || w.length !== c.lesson.words.length) return {};
-    return {words:`<div class="wd-tags">${w.map(x => { const say = first(String(x.w)), rom = wdRom(x.w, code); return `<button type="button" ${wdSay(say, code)}><b dir="ltr">${esc(x.m)}</b><span dir="auto">${esc(code === "zh" ? xlSpace(say) : say)}${rom ? `<small dir="ltr">${esc(rom)}</small>` : ""}</span></button>`; }).join("")}</div>`};
+    return {words:`<div class="wd-tags${w.length > 8 && w.every(x => String(x.m).length < 4) ? " many" : ""}">${w.map(x => { const say = first(String(x.w)), rom = wdRom(x.w, code); return `<button type="button" ${wdSay(say, code)}><b dir="ltr">${esc(x.m)}</b><span dir="auto">${esc(code === "zh" ? xlSpace(say) : say)}${rom ? `<small dir="ltr">${esc(rom)}</small>` : ""}</span></button>`; }).join("")}</div>`};
   },
   over(st){
     const g = st.rd.got.slice(-WD_LEN);
@@ -239,10 +241,10 @@ WD[7] = {
   // the table of the verb, with what changes marked
   page(st, c){
     const code = LANG_CODE[st.target], w = c.lesson.words; if(w.length < 2 || code === "zh") return {};
-    const rows = w.map(x => { const s = first(String(x.w)), i = s.indexOf(" "); return i > 0 ? [s.slice(0, i), s.slice(i + 1), s] : ["", s, s]; }), form = rows.map(x => x[1]);
+    const rows = w.map(x => { const s = first(String(x.w)), i = s.indexOf(" "); return (i > 0 ? [s.slice(0, i), s.slice(i + 1), s] : ["", s, s]).concat(x.r || ""); }), form = rows.map(x => x[1]);
     let k = 0; if(code !== "ar" && form.length > 2) while(form.every(f => f[k] && f[k] === form[0][k])) k++;
     const same = new Set(w.map(x => String(x.m))).size === 1;
-    return {words:`<div class="wd-table">${same ? `<h3 dir="auto">${esc(w[0].m)}</h3>` : ""}${rows.map((x, i) => `<button type="button" ${wdSay(x[2], code)}><span lang="${TL_TAG(code)}" dir="${TL_DIR(code)}">${esc(x[0])}</span><b lang="${TL_TAG(code)}" dir="${TL_DIR(code)}">${k > 1 ? esc(x[1].slice(0, k)) + `<mark>${esc(x[1].slice(k))}</mark>` : esc(x[1])}</b>${same ? "" : `<small dir="auto">${esc(w[i].m)}</small>`}<u aria-hidden="true">🔊</u></button>`).join("")}</div>`};
+    return {words:`<div class="wd-table">${same ? `<h3 dir="auto">${esc(w[0].m)}</h3>` : ""}${rows.map((x, i) => `<button type="button" ${wdSay(x[2], code)}><span lang="${TL_TAG(code)}" dir="${TL_DIR(code)}">${esc(x[0])}</span><b lang="${TL_TAG(code)}" dir="${TL_DIR(code)}">${k > 1 ? esc(x[1].slice(0, k)) + `<mark>${esc(x[1].slice(k))}</mark>` : esc(x[1])}${x[3] ? `<em dir="ltr">${esc(x[3])}</em>` : ""}</b>${same ? "" : `<small dir="auto">${esc(w[i].m)}</small>`}<u aria-hidden="true">🔊</u></button>`).join("")}</div>`};
   },
   over(st){
     return Object.assign({cast:["leo:cheer", "bruno:cheer"], pic:WA.place.rails() + TA.g("translate(258 284) scale(1.24)", WA.station(true)) + TA.g("translate(236 300) scale(1.12)", WA.train("")), all:wdBar(st, "wd7_all")}, wdUp(st));
