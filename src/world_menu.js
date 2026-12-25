@@ -12,7 +12,7 @@
    The old list (#modes, #modesMore) stays in the page, hidden: other files put their badges and new names on it, and the
    tests pick their modes there. Without this layer (tests, unless __WD_FORCE) the menu is the old one. */
 Object.assign(I18N.en, {
-  wm_h:"Modes", wm_play:"Play", wm_cont:"Continue", wm_over:"Start over", wm_sure:"Tap again to start over", wm_close:"Close",
+  wm_h:"Modes", wm_play:"Play", wm_cont:"Continue", wm_over:"Start over", wm_sure:"Tap again to start over", 
   wm1:"Mixed questions from the whole level. Every right answer waters Leo's garden.",
   wm16:"A town lost its words, and you bring them back. New lessons start here.",
   wm3:"Three hearts, no hints, from A1 to the top. How high can you climb?",
@@ -27,12 +27,12 @@ Object.assign(I18N.en, {
   wm12:"Talk to the people in town, one reply at a time.",
   wm9:"Decide everything yourself: what you drill, how you answer, how long it lasts.",
   wmpd:"One sentence at a time: type it until it sticks, then say it from memory.",
-  wm_best:"Best so far: {n} kg", wm_pd:"{n} of {d} patterns learned", wm_rounds:"Questions",
+  wm_pd:"{n} of {d} patterns learned", 
   wm_one:"Choose one thing", wm_oneN:"Play exactly this, whatever comes next.", wm_isl:"An island", wm_talk:"A conversation", wm_stage:"A stage of the story", wm_pat:"A pattern drill",
-  wm_islT:"Choose an island", wm_talkT:"Choose a conversation", wm_on:"{n} on", wm_allon:"All on", wm_exact:"{n} picked", wm_nothing:"Nothing picked", wm_noend:"No end", wm_q:"{n} questions", wm_heart:"{n} hearts", wm_ends:"{n} of 2 endings"
+  wm_islT:"Choose an island", wm_talkT:"Choose a conversation", wm_on:"{n} on", wm_allon:"All on", wm_exact:"{n} picked", wm_noend:"No end", wm_q:"{n} questions", wm_heart:"{n} hearts", wm_ends:"{n} of 2 endings"
 });
 Object.assign(I18N.es, {
-  wm_h:"Modos", wm_play:"Jugar", wm_cont:"Continuar", wm_over:"Empezar de nuevo", wm_sure:"Toca otra vez para empezar de nuevo", wm_close:"Cerrar",
+  wm_h:"Modos", wm_play:"Jugar", wm_cont:"Continuar", wm_over:"Empezar de nuevo", wm_sure:"Toca otra vez para empezar de nuevo", 
   wm1:"Preguntas variadas de todo el nivel. Cada acierto riega el jardín de Leo.",
   wm16:"Un pueblo perdió sus palabras y tú se las devuelves. Las lecciones nuevas empiezan aquí.",
   wm3:"Tres corazones, sin pistas, desde A1 hasta la cima. ¿Hasta dónde subes?",
@@ -47,9 +47,9 @@ Object.assign(I18N.es, {
   wm12:"Habla con la gente del pueblo, una respuesta a la vez.",
   wm9:"Decide todo tú: qué practicas, cómo respondes y cuánto dura.",
   wmpd:"Una frase a la vez: escríbela hasta que se te quede y luego dila de memoria.",
-  wm_best:"Tu mejor marca: {n} kg", wm_pd:"{n} de {d} patrones aprendidos", wm_rounds:"Preguntas",
+  wm_pd:"{n} de {d} patrones aprendidos", 
   wm_one:"Elegir una sola cosa", wm_oneN:"Juega justo esto, toque lo que toque.", wm_isl:"Una isla", wm_talk:"Una conversación", wm_stage:"Una etapa de la historia", wm_pat:"Un patrón",
-  wm_islT:"Elige una isla", wm_talkT:"Elige una conversación", wm_on:"{n} activos", wm_allon:"Todo activado", wm_exact:"{n} elegidos", wm_nothing:"Nada elegido", wm_noend:"Sin final", wm_q:"{n} preguntas", wm_heart:"{n} corazones", wm_ends:"{n} de 2 finales"
+  wm_islT:"Elige una isla", wm_talkT:"Elige una conversación", wm_on:"{n} activos", wm_allon:"Todo activado", wm_exact:"{n} elegidos", wm_noend:"Sin final", wm_q:"{n} preguntas", wm_heart:"{n} corazones", wm_ends:"{n} de 2 finales"
 });
 const WM_IDS = [16, 1, 12, 11, 5, 6, 4, 7, 8, 10, 3, "pd", 9], WM_PD = {ico:"🔁", color:"#FFCF70"};
 const wmColor = id => id === "pd" ? WM_PD.color : (MODES.find(m => m.id === id) || {}).color || "#B9AEFF";

@@ -15,7 +15,7 @@ Object.assign(I18N.en, {
   wd8_l:"The path through the wood: {n} of {d} lanterns lit", wd8_all:"{lv} pairs: {n} of {d} told apart",
   wd9_l:"The beach: {n} of {d} parts of the castle stand", wd9_done:"The castle stands!", wd9_part:"{n} of 10 parts built",
   wd10_l:"The gym: {kg} kg on the bar, question {n} of {d}", wd10_kg:"{n} kg", wd10_best:"{n} kg lifted, your best so far!", wd10_old:"{n} kg lifted. Your best: {b} kg", wd10_next:"Next workout",
-  wd11_l:"The arena: {h} hearts. {foe}: {hp} of {max}", wd11_go:"Attack · {n}", wd11_next:"Fight again", wd11_none:"No foe beaten yet", wd11_foes:"{n} of {d} foes beaten", wd11_dmg:"{n} damage, best chain ×{c}",
+  wd11_l:"The arena: {h} hearts. {foe}: {hp} of {max}", wd11_go:"Attack · {n}", wd11_next:"Fight again", wd11_foes:"{n} of {d} foes beaten", wd11_dmg:"{n} damage, best chain ×{c}",
   wdpd_l:"Birds on a wire: {k} of {d} sentences learned, {n} said from memory",
   wd12_l:"Two people talking, {h} hearts left", wd12_past:"Earlier", wd12_say:"Your reply in {l}:", wd12_gap:"You want to say: “{m}”", wd12_next:"Another conversation"
 });
@@ -29,7 +29,7 @@ Object.assign(I18N.es, {
   wd8_l:"El camino del bosque: {n} de {d} faroles encendidos", wd8_all:"Parejas {lv}: {n} de {d} distinguidas",
   wd9_l:"La playa: {n} de {d} partes del castillo en pie", wd9_done:"¡El castillo está en pie!", wd9_part:"{n} de 10 partes construidas",
   wd10_l:"El gimnasio: {kg} kg en la barra, pregunta {n} de {d}", wd10_kg:"{n} kg", wd10_best:"{n} kg levantados, ¡tu mejor marca!", wd10_old:"{n} kg levantados. Tu mejor marca: {b} kg", wd10_next:"Siguiente entrenamiento",
-  wd11_l:"La arena: {h} corazones. {foe}: {hp} de {max}", wd11_go:"Atacar · {n}", wd11_next:"Otra pelea", wd11_none:"Ningún rival vencido todavía", wd11_foes:"{n} de {d} rivales vencidos", wd11_dmg:"{n} de daño, mejor cadena ×{c}",
+  wd11_l:"La arena: {h} corazones. {foe}: {hp} de {max}", wd11_go:"Atacar · {n}", wd11_next:"Otra pelea", wd11_foes:"{n} de {d} rivales vencidos", wd11_dmg:"{n} de daño, mejor cadena ×{c}",
   wdpd_l:"Pájaros en un cable: {k} de {d} frases aprendidas, {n} dichas de memoria",
   wd12_l:"Dos personas hablando, quedan {h} corazones", wd12_past:"Antes", wd12_say:"Tu respuesta en {l}:", wd12_gap:"Quieres decir: “{m}”", wd12_next:"Otra conversación"
 });
@@ -414,7 +414,7 @@ WD[12] = {
   ask(st, ch){
     const d = ch.dlg; if(!d || !d.hist.length) return null;
     const id = wdTalk(dlgFind(d.sid) || wdSc(st))[1], code = ch.al, l = d.hist[d.hist.length - 1], tx = code === "zh" ? xlSpace(l.tx) : l.tx;
-    $("chTask").textContent = t(ch.dvar === "gap" ? "wd12_gap" : "wd12_say", {l:langLabel(st.target), m:ch.mean || ""});
+    $("chTask").textContent = t(ch.dvar === "gap" ? "wd12_gap" : "wd12_say", {l:wdLang(st.target), m:ch.mean || ""});
     return [(d.hist.length > 1 ? `<button type="button" class="wd-early" data-wdbook>${esc(t("wd12_past"))}</button>` : "") + `<div class="wd-line">${wdFace(id)}<div class="wd-bub"><p class="tl-t" lang="${TL_TAG(code)}" dir="${TL_DIR(code)}">${esc(tx)}</p>${l.r ? `<p class="tl-rom" dir="ltr">${esc(l.r)}</p>` : ""}${tlMean ? `<p class="tl-m" dir="auto">${esc(l.tr)}</p>` : `<button type="button" class="tl-see" data-wdsee="${esc(l.tr)}">${esc(t("tl_mean"))}</button>`}${tlTts() ? `<button type="button" class="tl-hear" data-wdsay="${esc(tx)}" data-who="${id}" data-lang="${code}" aria-label="${esc(t("hear"))}">🔊</button>` : ""}</div></div>`, false];
   },
   over(st){

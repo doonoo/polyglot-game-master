@@ -27,16 +27,18 @@
    } */
 Object.assign(I18N.en, {
   wd_of:"{n} of {d}", wd_cont:"Continue", wd_next:"Next round", wd_round:"Round {n} done!", wd_perfect:"Perfect round!", wd_score:"{r} right, {w} missed", wd_score0:"{r} right, nothing missed", wd_look:"Worth another look", wd_words:"Words",
-  wd_go:"Start", wd_rule:"Rule", wd_pairs:"All pairs matched", wd_more:"What the card says", wd_lv:"{lv} complete!", wd_again:"Play again", wd_over:"The end of this run", wd_done:"{n} of {d}", wd_type:"Type it instead", wd_tap:"Use the word tiles"
+  wd_go:"Start", wd_rule:"Rule", wd_pairs:"All pairs matched", wd_more:"What the card says", wd_lv:"{lv} complete!", wd_again:"Play again", wd_type:"Type it instead", wd_tap:"Use the word tiles"
 });
 Object.assign(I18N.es, {
   wd_of:"{n} de {d}", wd_cont:"Continuar", wd_next:"Siguiente ronda", wd_round:"¡Ronda {n} terminada!", wd_perfect:"¡Ronda perfecta!", wd_score:"{r} bien, {w} mal", wd_score0:"{r} bien, ningún fallo", wd_look:"Para repasar", wd_words:"Palabras",
-  wd_go:"Empezar", wd_rule:"Regla", wd_pairs:"Todas las parejas", wd_more:"Qué dice la tarjeta", wd_lv:"¡{lv} completo!", wd_again:"Jugar otra vez", wd_over:"Fin de la partida", wd_done:"{n} de {d}", wd_type:"Prefiero escribirlo", wd_tap:"Usar las fichas"
+  wd_go:"Empezar", wd_rule:"Regla", wd_pairs:"Todas las parejas", wd_more:"Qué dice la tarjeta", wd_lv:"¡{lv} completo!", wd_again:"Jugar otra vez", wd_type:"Prefiero escribirlo", wd_tap:"Usar las fichas"
 });
 const WD = {}, WD_LEN = 10, WD_NS = "http://www.w3.org/2000/svg";
 const wdM = m => m === 2 ? 1 : m;
 const wdLen = st => { const d = wdDef(st), n = d ? d.len : 0; return typeof n === "function" ? n(st) : n; };
 const wdHere = () => !(window.__PGM_TEST && !window.__WD_FORCE);
+/* a language named inside a sentence: "en inglés", "en espagnol" */
+const wdLang = name => { const l = langLabel(name); return /^(es|fr|pt)$/.test(UI.code) ? l.charAt(0).toLocaleLowerCase(UI.code) + l.slice(1) : l; };
 function wdDef(st){ return st ? WD[wdM(st.mode)] || null : null; }
 function wdLive(st){ return !!(wdDef(st) && !luTP() && wdHere()); }
 
