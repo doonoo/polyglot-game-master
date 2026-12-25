@@ -1,0 +1,8 @@
+Cada modo de juego tiene ahora su propio lugar.
+
+- Riega un jardín, atiende un puesto del mercado, conduce un tren, sube una montaña o vence a tres rivales en la arena.
+- Rondas de diez aciertos con estrellas. Sal cuando quieras y sigue después.
+- Las reglas y palabras nuevas tienen su página, y un fallo se explica con calma.
+- En el menú cada modo es un dibujo: toca y juega.
+- También para dos jugadores.
+- Teclas de acentos para francés y portugués.
