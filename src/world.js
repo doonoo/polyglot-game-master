@@ -610,7 +610,10 @@ showMenu = wrap("showMenu", "world", showMenu, orig => function(){
 let wdNews = [];
 const wdBusy = () => !!(S && S.status === "playing" && !$("game").hidden && wdLive(S));
 const wdTells = () => !!$("wdNews") && !$("over").hidden;
+/* the same thing twice is told once: two levels up are the last one, two finds one sum */
 function wdTell(text){
+  const bare = s => s.startsWith("🦁 ") ? "🦁" : s.replace(/\d+/g, ""), n = s => +((/\+(\d+)/.exec(s) || [])[1] || 0), i = wdNews.findIndex(x => bare(x) === bare(text));
+  if(i >= 0){ const sum = n(wdNews[i]) + n(text); if(sum) text = text.replace(/\+\d+/, "+" + sum); wdNews.splice(i, 1); }
   wdNews.push(text);
   if(wdTells()) wdNewsDraw(wdNews.length - 1);
 }

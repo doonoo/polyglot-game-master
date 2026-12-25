@@ -483,8 +483,8 @@ body.noanim .answrap .mic.on{animation:none}
 #reviewBtn{display:block;width:100%;margin:12px 0;background:var(--violet-soft)}
 #bookList .bw{overflow-wrap:anywhere;min-width:0}
 #practiceRoom{line-height:1.4;overflow-wrap:anywhere;min-height:100vh;min-height:100dvh;background:radial-gradient(120% 420px at 50% 0%,color-mix(in srgb,var(--gmc) 45%,transparent),transparent 70%)}
-#practiceRoom .challenge{border-color:color-mix(in srgb,var(--gmc) 50%,var(--ink))}
-#practiceRoom .ch-head{background:linear-gradient(90deg,var(--ink),color-mix(in srgb,var(--gmc) 60%,var(--ink)))}
+#practiceRoom .challenge{border-color:color-mix(in srgb,var(--gmc) 50%,#1C1A33)}
+#practiceRoom .ch-head{background:linear-gradient(90deg,#1C1A33,color-mix(in srgb,var(--gmc) 60%,#1C1A33));color:#fff}
 #practiceRoom .ch-head h2{margin:0;line-height:1.2;outline:0;white-space:normal}
 /* the card slides in when the page opens, not again on every sentence */
 #practiceRoom:not(.fresh) .card{animation:none}
@@ -25234,8 +25234,8 @@ showMenu = wrap("showMenu", "levelup", showMenu, orig => function(){ const r = o
 .luban .lb-stk{font-size:1.6rem;background:rgba(255,255,255,.2);border-radius:10px;padding:0 6px}
 @keyframes luSlide{0%{opacity:0;transform:translate(-50%,-30px) scale(.9)}12%{opacity:1;transform:translate(-50%,0) scale(1.04)}20%{transform:translate(-50%,0)}82%{opacity:1}100%{opacity:0;transform:translate(-50%,-16px)}}
 body.lugame #game{background:radial-gradient(120% 60% at 50% 0%,color-mix(in srgb,var(--gmc) 45%,transparent),transparent 70%)}
-body.lugame #challengeCard:not(.boss) .ch-head{background:linear-gradient(90deg,var(--ink),color-mix(in srgb,var(--gmc) 60%,var(--ink)))}
-body.lugame #challengeCard{border-color:color-mix(in srgb,var(--gmc) 50%,var(--ink))}
+body.lugame #challengeCard:not(.boss) .ch-head{background:linear-gradient(90deg,#1C1A33,color-mix(in srgb,var(--gmc) 60%,#1C1A33));color:#fff}
+body.lugame #challengeCard{border-color:color-mix(in srgb,var(--gmc) 50%,#1C1A33)}
 @media (max-width:760px){.ch-head .game{font-size:.95rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}.ch-head .listen span{display:none}.ch-head{padding:8px 12px}}
 @media (prefers-reduced-motion: reduce){.luban.go,.luseg i,.luseg b,.luseg .dmg,.lubook .lb-s{animation:none}}
 .toasts .toast:nth-last-child(n+3){display:none}
@@ -32746,7 +32746,10 @@ showMenu = wrap("showMenu", "world", showMenu, orig => function(){
 let wdNews = [];
 const wdBusy = () => !!(S && S.status === "playing" && !$("game").hidden && wdLive(S));
 const wdTells = () => !!$("wdNews") && !$("over").hidden;
+/* the same thing twice is told once: two levels up are the last one, two finds one sum */
 function wdTell(text){
+  const bare = s => s.startsWith("🦁 ") ? "🦁" : s.replace(/\d+/g, ""), n = s => +((/\+(\d+)/.exec(s) || [])[1] || 0), i = wdNews.findIndex(x => bare(x) === bare(text));
+  if(i >= 0){ const sum = n(wdNews[i]) + n(text); if(sum) text = text.replace(/\+\d+/, "+" + sum); wdNews.splice(i, 1); }
   wdNews.push(text);
   if(wdTells()) wdNewsDraw(wdNews.length - 1);
 }
