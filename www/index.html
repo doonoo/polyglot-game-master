@@ -1093,6 +1093,10 @@ body.noanim :is(.wd-shots button,.wd-board span){animation:none!important}
 @keyframes wdReady{40%{transform:scale(1.035)}}
 
 #wdType{display:block;margin:8px auto 0;padding:9px 16px;border:0;background:none;box-shadow:none;color:var(--violet);font:700 .95rem/1.2 "Atkinson Hyperlegible",sans-serif;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+/* the clock starts after the page is drawn: its bar lies on the edge of the card, so nothing moves down when it comes */
+#game.wd-on .ch-body{position:relative}
+#game.wd-on #clockBar{position:absolute;inset:0 0 auto;height:6px;margin:0;border-radius:0}
+#game.wd-on #clockBar i{border-radius:0 3px 3px 0}
 /* a long question on a small screen: less air before anything has to be scrolled */
 #game.wd-on .wd-tight .ch-body{padding:9px 12px 10px}
 #game.wd-on .wd-tight .ch-head{padding-block:6px}
@@ -5570,6 +5574,7 @@ function genVocab(st, plan){
   } else {
     const oc = pick(oddCats), others = shuffle(byCat[oc]).slice(0, 3).map(key);
     task = L.vOdd; ch.target = shuffle(others.concat(k)).join("  ·  "); ch.hint = L.hOdd(CATS[oc][nat]);
+    ch.why = `${ch.hint} (${others.map(x => tgt === "zh" ? xlSpace(x) : x).join(", ")})`;      // what the other three have in common
   }
   if(plan.boss) ch.hint = "";
   Object.assign(ch, bossWrap(L, plan, task));
@@ -5992,11 +5997,10 @@ function genConj(st, plan, c, review, res){
     ch.target = `${tgt === "es" ? ES_PLABEL[q.p] : q.pron} · ${q.inf} · ${tName}`;
   } else {
     const blankS = conjFrame(tgt, q.ten, q.pron, "___ " + verbHint);
-    const full = conjFrame(tgt, q.ten, q.pron, form);
     ch.acc = acc.concat(q.forms.map(f => blankS.replace("___ " + verbHint, f)));
     if(game === "Time Machine"){ task = L.cTime(tName); ch.target = blankS; }
     else { task = L.cSlip(tName); ch.target = blankS.replace("___ " + verbHint, wrong); }
-    void full;
+    ch.full = blankS.replace("___ " + verbHint, form);      // the answer card shows the sentence, not one word out of it
   }
   const words = form.split(" ");
   ch.hint = plan.boss ? "" : words.length > 1 ? L.hStart(words[0], words.length) : L.hLetter(form.slice(0, 2), form.length);
@@ -14700,12 +14704,22 @@ function fbAlign(you, best){
 /* A gap round is answered with one word, but the card shows the whole sentence: put the word in its gap before comparing
    (3.7.2; it used to say "You wrote “nuevo” where the answer has “Una”"). A typed whole sentence is compared as it is. */
 const fbOff = al => al.ya.concat(al.ba).filter(x => x.c !== "ok").length;
+/* Time Machine and Slip Fixer are a sentence too, but the answer is one verb form (3.9): j.full is the sentence with the
+   right form in it. null when the answer isn't a part of it (a typed transliteration) or is all of it. */
+function fbForm(j, w){
+  if(!j.full || !j.answer || fbKey(j.full) === fbKey(j.answer)) return null;
+  const re = new RegExp("(^|[^\\p{L}\\p{M}])" + j.answer.trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "(?![\\p{L}\\p{M}])", "iu");
+  return re.test(j.full) ? w === undefined ? j.full : j.full.replace(re, (all, a) => a + w) : null;
+}
+const fbRight = j => fbForm(j) || j.answer;
 function fbFill(j){
-  const p = String(j.question || "").split(/_{2,}/);
-  if(p.length !== 2) return j.yours;
-  const full = (p[0] + String(j.yours).trim() + p[1]).trim();
-  if(fbToks(j.yours).length < 2) return full;   // one word is always the gap's, even if the sentence has it somewhere else
-  return fbOff(fbAlign(full, j.answer)) < fbOff(fbAlign(j.yours, j.answer)) ? full : j.yours;
+  const said = String(j.yours).trim(), right = fbRight(j), p = String(j.question || "").split(/_{2,}/);
+  let full = j.full ? fbForm(j, said) : p.length === 2 ? (p[0] + said + p[1]).trim() : null;
+  if(!full) return j.yours;
+  const two = full.match(/([\p{L}\p{M}]+)\s+\1(?![\p{L}\p{M}])/iu);      // "yo como" typed where the sentence already has its yo
+  if(two && !right.includes(two[0])) full = full.replace(two[0], two[1]);
+  if(fbToks(said).length < 2) return full;   // one word is always the gap's, even if the sentence has it somewhere else
+  return fbOff(fbAlign(full, right)) < fbOff(fbAlign(said, right)) ? full : j.yours;
 }
 const fbHtml = list => list.map(x => x.c === "ok" ? esc(x.w) : `<span class="dx dx-${x.c}">${esc(x.w)}</span>`).join(" ");
 
@@ -14768,7 +14782,7 @@ function renderFeedback(){
   let segs = [], skip = new Set(), yours = j.yours;
   if(!j.correct && !j.gaveUp && j.qgame !== "Match Madness" && j.yours){
     yours = fbFill(j);
-    const al = fbAlign(yours, j.answer);
+    const al = fbAlign(yours, fbRight(j));
     segs = al.segs;
     you = `<div><b>${esc(t("you"))}</b> ${fbHtml(al.ya)}</div>`;
     best = `<div><b>${esc(t("best"))}</b> ${fbHtml(al.ba)}</div>`;
@@ -14779,7 +14793,7 @@ function renderFeedback(){
   if(!j.correct && j.qgame !== "Match Madness" && !FB_NUMG.has(j.qgame) && j.answer && !(S && S.mode === 9 && S.custom && S.custom.tips === false)){
     // a tip about the grammar this sentence uses, preferring the part you got wrong
     const already = String(uiFeedback(j.feedback) || "");
-    const tips = tipsFor(j.answer, j.gaveUp ? "" : yours, lang, segs, skip).filter(x => !already.includes(x.slice(0, 40)));
+    const tips = tipsFor(fbRight(j), j.gaveUp ? "" : yours, lang, segs, skip).filter(x => !already.includes(x.slice(0, 40)));
     if(tips.length) notes += `<div class="fbnotes fbtips"><b>💡 ${esc(t("fbTip"))}</b><ul>${tips.map(n => `<li>${esc(n)}</li>`).join("")}</ul></div>`;
   }
   const btns = [...box.querySelectorAll("button")];
@@ -15377,7 +15391,7 @@ function absorb(res, answer, rolls, prevPlan){
   if(prevPlan && res.judgement && typeof res.judgement.correct === "boolean"){
     const j = res.judgement;
     applyResult(S, j.correct, prevPlan);
-    S.judgement = {correct:j.correct, headline:String(j.headline||""), feedback:String(j.feedback||""), answer:String(j.answer||""), yours: answer, gaveUp: answer === null, al: j.al || "", question: prevCh ? String(prevCh.target || "") : "", qgame: prevCh ? String(prevCh.game || "") : "", qal: prevCh ? String(prevCh.al || "") : "", mean: prevCh ? String(prevCh.mean || "") : "", rw: j.rw || null, alt: !!j.alt};
+    S.judgement = {correct:j.correct, headline:String(j.headline||""), feedback:String(j.feedback||""), answer:String(j.answer||""), yours: answer, gaveUp: answer === null, al: j.al || "", question: prevCh ? String(prevCh.target || "") : "", qgame: prevCh ? String(prevCh.game || "") : "", qal: prevCh ? String(prevCh.al || "") : "", mean: prevCh ? String(prevCh.mean || "") : "", full: prevCh ? String(prevCh.full || "") : "", rw: j.rw || null, alt: !!j.alt};
     if(Array.isArray(j.struggled)){
       for(const w of j.struggled){
         if(!w || !w.w) continue;
@@ -15426,7 +15440,7 @@ function absorb(res, answer, rolls, prevPlan){
   S.current = {
     plan,
     lesson:{title:String(lesson.title||""), body:String(lesson.body||""), words:Array.isArray(lesson.words) ? lesson.words.filter(w => w && w.w).slice(0,12) : []},
-    challenge:{game:String(ch.game || (plan && plan.game) || ""), boss: plan && plan.boss ? String(ch.boss || "") : "", task:String(ch.task||""), target:String(ch.target), hint: S.mode === 3 ? "" : String(ch.hint||""), answerKey:String(ch.answerKey||""), speak:String(ch.speak||""), acc:ch.acc||[], al:ch.al||"", k:ch.k||"s", nn:!!ch.nn, why:String(ch.why||""), cw:ch.cw||[], wk:ch.wk||"", wm:ch.wm||"", pairs:Array.isArray(ch.pairs) ? ch.pairs : null, opts:Array.isArray(ch.opts) ? ch.opts : null, optm:Array.isArray(ch.optm) ? ch.optm : null, strict:!!ch.strict, double:!!ch.double, parts:Array.isArray(ch.parts) ? ch.parts : null, info:ch.info && typeof ch.info === "object" ? ch.info : null, card:ch.card && typeof ch.card === "object" ? ch.card : null, dlg:ch.dlg && typeof ch.dlg === "object" ? ch.dlg : null, dvar:String(ch.dvar||""), mcon:!!ch.mcon, mean:String(ch.mean||"")}
+    challenge:{game:String(ch.game || (plan && plan.game) || ""), boss: plan && plan.boss ? String(ch.boss || "") : "", task:String(ch.task||""), target:String(ch.target), hint: S.mode === 3 ? "" : String(ch.hint||""), answerKey:String(ch.answerKey||""), speak:String(ch.speak||""), acc:ch.acc||[], al:ch.al||"", k:ch.k||"s", nn:!!ch.nn, why:String(ch.why||""), cw:ch.cw||[], wk:ch.wk||"", wm:ch.wm||"", pairs:Array.isArray(ch.pairs) ? ch.pairs : null, opts:Array.isArray(ch.opts) ? ch.opts : null, optm:Array.isArray(ch.optm) ? ch.optm : null, strict:!!ch.strict, double:!!ch.double, parts:Array.isArray(ch.parts) ? ch.parts : null, info:ch.info && typeof ch.info === "object" ? ch.info : null, card:ch.card && typeof ch.card === "object" ? ch.card : null, dlg:ch.dlg && typeof ch.dlg === "object" ? ch.dlg : null, dvar:String(ch.dvar||""), mcon:!!ch.mcon, mean:String(ch.mean||""), full:String(ch.full||"")}
   };
   S.lastGame = S.current.challenge.game;
   if(plan && plan.scene) S.recentScenes = (S.recentScenes || []).concat(plan.scene).slice(-20);
@@ -21336,6 +21350,7 @@ function xlGenConj(st, plan, c, review, res){
     ch.acc = uniq(acc.concat(q.forms.map(f => xlFill(frame, xlWithPron(code, q.p, f)))));
     if(game === "Time Machine"){ task = L.cTime(tName); ch.target = xlFill(frame, blank); }
     else { task = L.cSlip(tName); ch.target = xlFill(frame, xlWithPron(code, q.p, wrong)); }
+    ch.full = xlFill(frame, xlWithPron(code, q.p, form));
   }
   const words = form.split(" ");
   ch.hint = plan.boss || code === "ar" ? "" : words.length > 1 ? L.hStart(words[0], words.length) : L.hLetter(form.slice(0, 2), form.length);
@@ -24876,6 +24891,8 @@ const mobTimed = () => !!(S && ((S.clock && S.clock !== "off") || (S.current && 
 })();
 // the dock: label, answer box (with its mic), accent keys and the Submit row
 let mobHome = null;
+/* the page is as long as the bar is high, so its last line can be scrolled above the bar */
+function mobRoom(){ const dock = $("ansDock"); if(dock) document.documentElement.style.setProperty("--mob-dock", dock.hidden ? "0px" : Math.round(dock.getBoundingClientRect().height + 12) + "px"); }
 function mobDock(){
   const had = document.activeElement, back = () => { if(had && had !== document.activeElement && had.isConnected && (had.id === "answer" || had.closest && had.closest("#ansDock"))) try{ had.focus({preventScroll:true}); }catch(e){} };
   try{ return mobDockIn(); } finally { back(); }   // moving a focused box drops its focus
@@ -24900,7 +24917,7 @@ function mobDockIn(){
   dock.hidden = on ? $("challengeCard").hidden : false;
   if(was && !dock.hidden && typeof kbFocus === "function") try{ kbFocus(); }catch(e){}   // keyboard play skipped the box while the bar was hidden
   g.classList.toggle("mobdock", on && !dock.hidden);
-  if(on) requestAnimationFrame(() => { document.documentElement.style.setProperty("--mob-dock", dock.hidden ? "0px" : Math.round(dock.getBoundingClientRect().height + 12) + "px"); });
+  if(on){ mobRoom(); requestAnimationFrame(mobRoom); }      // at once too: whoever scrolls to the question does it in this very turn
 }
 function mobHud(){ const h = document.querySelector("#game .hud"); if(h) document.documentElement.style.setProperty("--mob-hud", Math.round(h.getBoundingClientRect().height) + "px"); }
 renderGame = wrap("renderGame", "mobile", renderGame, orig => function(fresh){
@@ -24969,6 +24986,7 @@ addEventListener("resize", () => { try{
   mobHud();
   if(opened && document.activeElement === $("answer")) requestAnimationFrame(() => {
     const card = $("challengeCard"), q = card.querySelector(".screen"), dock = $("ansDock"), hud = document.querySelector("#game .hud"); if(card.hidden || !q || !dock || !hud) return;
+    if(wdLive(S)) return wdTop();
     const room = innerHeight - hud.offsetHeight - dock.offsetHeight - 14;
     (q.getBoundingClientRect().bottom - card.getBoundingClientRect().top <= room ? card : q).scrollIntoView({block:"start"});
   });
@@ -32343,6 +32361,10 @@ function wdWho(box, list, first){
   });
   have.forEach(g => g.remove());
 }
+/* what has to be in sight to answer: the choices or tiles, and the question itself */
+const wdParts = () => [$("tiles"), $("pairs"), $("wdAsk"), $("challengeCard").querySelector(".screen")].filter(e => e && e.offsetHeight);
+/* where something starts on the page, whatever its entry animation is doing */
+const wdY = e => { let y = 0; for(; e; e = e.offsetParent) y += e.offsetTop; return y; };
 /* a keyboard or a small screen needs the room more than the picture does (tale.js does the same for its strip) */
 function wdFit(){
   const el = $("wdStrip"), card = $("challengeCard"); if(!el || $("game").hidden) return;
@@ -32355,9 +32377,10 @@ function wdFit(){
   mobHud();
   // the last choice or tile still under the answer bar? First the card gets tighter, then the picture lower and the answer box one line high.
   if(!mobOn() || card.hidden) return;
-  const parts = [$("tiles"), $("pairs"), $("wdAsk"), card.querySelector(".screen")].filter(e => e && e.offsetHeight), ok = $("wdOk"), top = ok ? ok.offsetHeight + 12 : 0;
-  const over = () => Math.max(0, ...parts.map(e => e.getBoundingClientRect().bottom)) + window.scrollY - top > h - (dock && !dock.hidden ? dock.offsetHeight : 0) - 4;
-  if(over()){ card.classList.add("wd-tight"); if(over() && !el.classList.contains("none")){ el.classList.add("low"); mobHud(); } if(over()){ $("game").classList.add("wd-short"); mobDock(); } }
+  const parts = wdParts(), ok = $("wdOk"), top = ok ? ok.offsetHeight + 12 : 0;
+  const over = () => Math.max(0, ...parts.map(e => wdY(e) + e.offsetHeight)) - top > h - (dock && !dock.hidden ? dock.offsetHeight : 0) - 4;
+  if(over()){ card.classList.add("wd-tight"); if(over() && !el.classList.contains("none")){ el.classList.add("low"); mobHud(); } if(over()) $("game").classList.add("wd-short"); }
+  mobRoom();
 }
 window.addEventListener("resize", () => { try{ wdFit(); }catch(e){} });
 
@@ -32374,7 +32397,7 @@ function wdFresh(){
 function wdMissed(rd, j){
   if(!j || j.correct || rd.seen === rd.n) return;
   rd.seen = rd.n;
-  if(j.answer && j.qgame !== "Match Madness") rd.miss.push({a:j.rw && j.rw.fix ? j.rw.fix : j.answer, m:j.mean || j.question || "", al:j.qal || ""});
+  if(j.answer && j.qgame !== "Match Madness") rd.miss.push({a:j.rw && j.rw.fix ? j.rw.fix : fbRight(j), m:j.mean || j.question || "", al:j.qal || ""});
 }
 function wdGame(fresh){
   const g = $("game"), two = luTP(), live = wdLive(S) && (S.status === "playing" || two), d = live && wdDef(S);      // of two, one can be out while the other plays on
@@ -32432,13 +32455,17 @@ function wdPause(){
   clearTimeout(wdPauseT);
   wdPauseT = setTimeout(() => { if(S && S.current === at && !$("game").hidden && tlEl.hidden) wdBook(false); }, animOn && !matchMedia("(prefers-reduced-motion:reduce)").matches ? 1100 : 500);
 }
-/* a new question starts at the top of the page when it fits there, else right under the picture */
+/* a new question starts at the top of the page when it fits there, else right under the picture. With the keyboard open
+   there may not be room for the whole card: then the sentence you answer sits just above the answer bar. */
 function wdTop(){
-  window.scrollTo(0, 0);
-  const card = $("challengeCard"), q = card.querySelector(".screen"), dock = $("ansDock");
-  if(card.hidden || !q) return;
-  const end = window.innerHeight - (mobOn() && dock && !dock.hidden ? dock.offsetHeight : 0), opts = !$("tiles").hidden ? $("tiles") : !$("pairs").hidden ? $("pairs") : q;
-  if(opts.getBoundingClientRect().bottom > end) card.scrollIntoView({block:"start"});
+  const card = $("challengeCard"), dock = $("ansDock"), parts = card.hidden ? [] : wdParts(); let y = 0;
+  if(parts.length){
+    const hud = document.querySelector("#game .hud").offsetHeight, bar = mobOn(), end = window.innerHeight - (bar && dock && !dock.hidden ? dock.offsetHeight : 0);
+    const low = Math.max(...parts.concat(bar || !dock ? [] : dock).map(e => wdY(e) + e.offsetHeight)) - end;      // on a wide screen the buttons are part of the card
+    if(low > 0) y = wdY(card) - hud - 10;
+    if(bar && low > y && $("answer").offsetHeight) y = Math.min(low + 8, wdY(parts[parts.length - 1]) - hud - 6);
+  }
+  window.scrollTo(0, y);
 }
 function wdFocus(b){ try{ b.focus({preventScroll:true}); }catch(e){} }
 /* sparks where the answer went */
@@ -32457,16 +32484,20 @@ function wdCard(j){
     if(mean && fbNorm(box.textContent).includes(fbNorm(mean.querySelector("span").textContent))) mean.remove();
     return;
   }
-  const pairs = j.qgame === "Match Madness" && S.rd.pairs, yours = j.gaveUp || !j.yours || pairs ? "" : fbFill(j), al = yours && !j.correct ? fbAlign(yours, j.answer) : null;
+  const pairs = j.qgame === "Match Madness" && S.rd.pairs, yours = j.gaveUp || !j.yours || pairs ? "" : fbFill(j), al = yours && !j.correct ? fbAlign(yours, fbRight(j)) : null, meaning = mean ? mean.querySelector("span").textContent : "";
   const marks = list => text(list.map(x => x.c === "ok" ? esc(x.w) : `<span class="dx dx-${x.c}">${esc(x.w)}</span>`).join(" "));
   // the marks show what was swapped, missing or too much; a note is for what they can't show
   const plain = ["fbSwap", "fbMissing", "fbExtra"].map(k => t(k, {y:"\u0001", b:"\u0001", w:"\u0001"}).split("\u0001")[0]).filter(Boolean);
   const notes = [...box.querySelectorAll(".fbnotes:not(.fbtips) li")].map(x => x.textContent).filter(x => !plain.some(p => x.startsWith(p))), tips = [...box.querySelectorAll(".fbtips li")].map(x => x.textContent);
-  const rule = String(uiFeedback(j.feedback) || "").split("\n").slice(1).join("\n").trim(), note = j.correct && /\*\*/.test(j.feedback) ? md(uiFeedback(j.feedback)) : "";
-  const why = [...notes.map(esc), rule ? md(rule) : tips.length ? esc(tips[0]) : "", note].filter(Boolean), rom = TL_ROM[code] ? XL_ROM[xlKey(j.answer || "")] || "" : "";
+  // "compré · comprar · preterite" is in the meaning line of a verb round
+  const heard = l => { const p = l.replace(/\*\*/g, "").split(" · "); return p.length > 1 && meaning && p.every(x => fbNorm(meaning + j.answer).includes(fbNorm(x))); };
+  const rule = String(uiFeedback(j.feedback) || "").split("\n").slice(1).filter(l => !heard(l)).join("\n").trim(), note = j.correct && /\*\*/.test(j.feedback) ? md(uiFeedback(j.feedback)) : "";
+  // "el azúcar = sugar" is what the two lines above it already say
+  const said = [al ? al.ba.map(x => x.w).join(" ") : fbRight(j) || "", meaning].map(fbNorm), again = x => { const d = document.createElement("i"); d.innerHTML = x; const two = d.textContent.split(" = ").map(fbNorm); return two.length === 2 && said.every(s => two.includes(s)); };
+  const why = [...notes.map(esc), rule ? md(rule) : tips.length ? esc(tips[0]) : "", note].filter(x => x && !again(x)), rom = TL_ROM[code] ? XL_ROM[xlKey(j.answer || "")] || "" : "";
   box.innerHTML = pairs ? `<ul class="wd-pairs">${pairs.map(p => `<li><b dir="auto">${esc(text(p[0]))}</b> <span dir="auto">${esc(text(p[1]))}</span></li>`).join("")}</ul>` :
-    `<p class="wd-right" dir="auto">${al ? marks(al.ba) : esc(text(j.answer))}</p>${rom ? `<p class="wd-rom" dir="ltr">${esc(rom)}</p>` : ""}${mean ? `<p class="wd-mean" dir="auto"><i aria-hidden="true">💬</i> ${mean.querySelector("span").innerHTML}</p>` : ""}
-    ${yours && (!j.correct || fbNorm(yours) !== fbNorm(j.answer)) ? `<p class="wd-yours"><b>${esc(t("you"))}</b> <span dir="auto">${al ? marks(al.ya) : esc(text(yours))}</span></p>` : ""}
+    `<p class="wd-right" dir="auto">${al ? marks(al.ba) : esc(text(fbRight(j)))}</p>${rom ? `<p class="wd-rom" dir="ltr">${esc(rom)}</p>` : ""}${mean ? `<p class="wd-mean" dir="auto"><i aria-hidden="true">💬</i> ${mean.querySelector("span").innerHTML}</p>` : ""}
+    ${yours && (!j.correct || fbNorm(yours) !== fbNorm(fbRight(j))) ? `<p class="wd-yours"><b>${esc(t("you"))}</b> <span dir="auto">${al ? marks(al.ya) : esc(text(yours))}</span></p>` : ""}
     ${why.map(x => `<div class="wd-why">${x}</div>`).join("")}`;
   if(btns.length){ const row = document.createElement("div"); row.className = "wd-btns"; row.append(...btns); box.append(row); }
   if(mean) mean.remove(); if(fb) fb.hidden = true;
@@ -32474,7 +32505,7 @@ function wdCard(j){
 /* what was said and what it means */
 function wdSaid(j){
   const code = LANG_CODE[S.target], sp = s => code === "zh" ? xlSpace(String(s)) : String(s), fix = j.rw && (j.rw.fix || (Array.isArray(j.rw.rows) && (j.rw.rows.find(r => /^✏️/.test(r[0])) || [])[1]));
-  const said = j.qgame === "Match Madness" ? t("wd_pairs") : sp(fix || j.answer), mean = fbMeanText(j), note = /\*\*/.test(j.feedback) || j.alt ? md(uiFeedback(j.feedback)) : "";
+  const said = j.qgame === "Match Madness" ? t("wd_pairs") : sp(fix || fbRight(j)), mean = fbMeanText(j), note = /\*\*/.test(j.feedback) || j.alt ? md(uiFeedback(j.feedback)) : "";
   return `<i aria-hidden="true">✓</i><span><b><bdi>${esc(said)}</bdi></b>${mean && fbNorm(mean) !== fbNorm(said) ? `<small><bdi>${esc(mean)}</bdi></small>` : ""}${note ? `<small class="note">${note}</small>` : ""}</span>`;
 }
 /* a right answer: one line. A tap opens the whole card (tips, listen, the lesson's own way to say it). */

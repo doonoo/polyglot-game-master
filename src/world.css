@@ -255,6 +255,10 @@ body.noanim :is(.wd-shots button,.wd-board span){animation:none!important}
 @keyframes wdReady{40%{transform:scale(1.035)}}
 
 #wdType{display:block;margin:8px auto 0;padding:9px 16px;border:0;background:none;box-shadow:none;color:var(--violet);font:700 .95rem/1.2 "Atkinson Hyperlegible",sans-serif;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+/* the clock starts after the page is drawn: its bar lies on the edge of the card, so nothing moves down when it comes */
+#game.wd-on .ch-body{position:relative}
+#game.wd-on #clockBar{position:absolute;inset:0 0 auto;height:6px;margin:0;border-radius:0}
+#game.wd-on #clockBar i{border-radius:0 3px 3px 0}
 /* a long question on a small screen: less air before anything has to be scrolled */
 #game.wd-on .wd-tight .ch-body{padding:9px 12px 10px}
 #game.wd-on .wd-tight .ch-head{padding-block:6px}

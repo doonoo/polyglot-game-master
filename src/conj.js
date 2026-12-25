@@ -380,11 +380,10 @@ function genConj(st, plan, c, review, res){
     ch.target = `${tgt === "es" ? ES_PLABEL[q.p] : q.pron} · ${q.inf} · ${tName}`;
   } else {
     const blankS = conjFrame(tgt, q.ten, q.pron, "___ " + verbHint);
-    const full = conjFrame(tgt, q.ten, q.pron, form);
     ch.acc = acc.concat(q.forms.map(f => blankS.replace("___ " + verbHint, f)));
     if(game === "Time Machine"){ task = L.cTime(tName); ch.target = blankS; }
     else { task = L.cSlip(tName); ch.target = blankS.replace("___ " + verbHint, wrong); }
-    void full;
+    ch.full = blankS.replace("___ " + verbHint, form);      // the answer card shows the sentence, not one word out of it
   }
   const words = form.split(" ");
   ch.hint = plan.boss ? "" : words.length > 1 ? L.hStart(words[0], words.length) : L.hLetter(form.slice(0, 2), form.length);

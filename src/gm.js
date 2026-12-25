@@ -693,6 +693,7 @@ function genVocab(st, plan){
   } else {
     const oc = pick(oddCats), others = shuffle(byCat[oc]).slice(0, 3).map(key);
     task = L.vOdd; ch.target = shuffle(others.concat(k)).join("  ·  "); ch.hint = L.hOdd(CATS[oc][nat]);
+    ch.why = `${ch.hint} (${others.map(x => tgt === "zh" ? xlSpace(x) : x).join(", ")})`;      // what the other three have in common
   }
   if(plan.boss) ch.hint = "";
   Object.assign(ch, bossWrap(L, plan, task));

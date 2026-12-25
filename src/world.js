@@ -160,6 +160,10 @@ function wdWho(box, list, first){
   });
   have.forEach(g => g.remove());
 }
+/* what has to be in sight to answer: the choices or tiles, and the question itself */
+const wdParts = () => [$("tiles"), $("pairs"), $("wdAsk"), $("challengeCard").querySelector(".screen")].filter(e => e && e.offsetHeight);
+/* where something starts on the page, whatever its entry animation is doing */
+const wdY = e => { let y = 0; for(; e; e = e.offsetParent) y += e.offsetTop; return y; };
 /* a keyboard or a small screen needs the room more than the picture does (tale.js does the same for its strip) */
 function wdFit(){
   const el = $("wdStrip"), card = $("challengeCard"); if(!el || $("game").hidden) return;
@@ -172,9 +176,10 @@ function wdFit(){
   mobHud();
   // the last choice or tile still under the answer bar? First the card gets tighter, then the picture lower and the answer box one line high.
   if(!mobOn() || card.hidden) return;
-  const parts = [$("tiles"), $("pairs"), $("wdAsk"), card.querySelector(".screen")].filter(e => e && e.offsetHeight), ok = $("wdOk"), top = ok ? ok.offsetHeight + 12 : 0;
-  const over = () => Math.max(0, ...parts.map(e => e.getBoundingClientRect().bottom)) + window.scrollY - top > h - (dock && !dock.hidden ? dock.offsetHeight : 0) - 4;
-  if(over()){ card.classList.add("wd-tight"); if(over() && !el.classList.contains("none")){ el.classList.add("low"); mobHud(); } if(over()){ $("game").classList.add("wd-short"); mobDock(); } }
+  const parts = wdParts(), ok = $("wdOk"), top = ok ? ok.offsetHeight + 12 : 0;
+  const over = () => Math.max(0, ...parts.map(e => wdY(e) + e.offsetHeight)) - top > h - (dock && !dock.hidden ? dock.offsetHeight : 0) - 4;
+  if(over()){ card.classList.add("wd-tight"); if(over() && !el.classList.contains("none")){ el.classList.add("low"); mobHud(); } if(over()) $("game").classList.add("wd-short"); }
+  mobRoom();
 }
 window.addEventListener("resize", () => { try{ wdFit(); }catch(e){} });
 
@@ -191,7 +196,7 @@ function wdFresh(){
 function wdMissed(rd, j){
   if(!j || j.correct || rd.seen === rd.n) return;
   rd.seen = rd.n;
-  if(j.answer && j.qgame !== "Match Madness") rd.miss.push({a:j.rw && j.rw.fix ? j.rw.fix : j.answer, m:j.mean || j.question || "", al:j.qal || ""});
+  if(j.answer && j.qgame !== "Match Madness") rd.miss.push({a:j.rw && j.rw.fix ? j.rw.fix : fbRight(j), m:j.mean || j.question || "", al:j.qal || ""});
 }
 function wdGame(fresh){
   const g = $("game"), two = luTP(), live = wdLive(S) && (S.status === "playing" || two), d = live && wdDef(S);      // of two, one can be out while the other plays on
@@ -249,13 +254,17 @@ function wdPause(){
   clearTimeout(wdPauseT);
   wdPauseT = setTimeout(() => { if(S && S.current === at && !$("game").hidden && tlEl.hidden) wdBook(false); }, animOn && !matchMedia("(prefers-reduced-motion:reduce)").matches ? 1100 : 500);
 }
-/* a new question starts at the top of the page when it fits there, else right under the picture */
+/* a new question starts at the top of the page when it fits there, else right under the picture. With the keyboard open
+   there may not be room for the whole card: then the sentence you answer sits just above the answer bar. */
 function wdTop(){
-  window.scrollTo(0, 0);
-  const card = $("challengeCard"), q = card.querySelector(".screen"), dock = $("ansDock");
-  if(card.hidden || !q) return;
-  const end = window.innerHeight - (mobOn() && dock && !dock.hidden ? dock.offsetHeight : 0), opts = !$("tiles").hidden ? $("tiles") : !$("pairs").hidden ? $("pairs") : q;
-  if(opts.getBoundingClientRect().bottom > end) card.scrollIntoView({block:"start"});
+  const card = $("challengeCard"), dock = $("ansDock"), parts = card.hidden ? [] : wdParts(); let y = 0;
+  if(parts.length){
+    const hud = document.querySelector("#game .hud").offsetHeight, bar = mobOn(), end = window.innerHeight - (bar && dock && !dock.hidden ? dock.offsetHeight : 0);
+    const low = Math.max(...parts.concat(bar || !dock ? [] : dock).map(e => wdY(e) + e.offsetHeight)) - end;      // on a wide screen the buttons are part of the card
+    if(low > 0) y = wdY(card) - hud - 10;
+    if(bar && low > y && $("answer").offsetHeight) y = Math.min(low + 8, wdY(parts[parts.length - 1]) - hud - 6);
+  }
+  window.scrollTo(0, y);
 }
 function wdFocus(b){ try{ b.focus({preventScroll:true}); }catch(e){} }
 /* sparks where the answer went */
@@ -274,16 +283,20 @@ function wdCard(j){
     if(mean && fbNorm(box.textContent).includes(fbNorm(mean.querySelector("span").textContent))) mean.remove();
     return;
   }
-  const pairs = j.qgame === "Match Madness" && S.rd.pairs, yours = j.gaveUp || !j.yours || pairs ? "" : fbFill(j), al = yours && !j.correct ? fbAlign(yours, j.answer) : null;
+  const pairs = j.qgame === "Match Madness" && S.rd.pairs, yours = j.gaveUp || !j.yours || pairs ? "" : fbFill(j), al = yours && !j.correct ? fbAlign(yours, fbRight(j)) : null, meaning = mean ? mean.querySelector("span").textContent : "";
   const marks = list => text(list.map(x => x.c === "ok" ? esc(x.w) : `<span class="dx dx-${x.c}">${esc(x.w)}</span>`).join(" "));
   // the marks show what was swapped, missing or too much; a note is for what they can't show
   const plain = ["fbSwap", "fbMissing", "fbExtra"].map(k => t(k, {y:"\u0001", b:"\u0001", w:"\u0001"}).split("\u0001")[0]).filter(Boolean);
   const notes = [...box.querySelectorAll(".fbnotes:not(.fbtips) li")].map(x => x.textContent).filter(x => !plain.some(p => x.startsWith(p))), tips = [...box.querySelectorAll(".fbtips li")].map(x => x.textContent);
-  const rule = String(uiFeedback(j.feedback) || "").split("\n").slice(1).join("\n").trim(), note = j.correct && /\*\*/.test(j.feedback) ? md(uiFeedback(j.feedback)) : "";
-  const why = [...notes.map(esc), rule ? md(rule) : tips.length ? esc(tips[0]) : "", note].filter(Boolean), rom = TL_ROM[code] ? XL_ROM[xlKey(j.answer || "")] || "" : "";
+  // "compré · comprar · preterite" is in the meaning line of a verb round
+  const heard = l => { const p = l.replace(/\*\*/g, "").split(" · "); return p.length > 1 && meaning && p.every(x => fbNorm(meaning + j.answer).includes(fbNorm(x))); };
+  const rule = String(uiFeedback(j.feedback) || "").split("\n").slice(1).filter(l => !heard(l)).join("\n").trim(), note = j.correct && /\*\*/.test(j.feedback) ? md(uiFeedback(j.feedback)) : "";
+  // "el azúcar = sugar" is what the two lines above it already say
+  const said = [al ? al.ba.map(x => x.w).join(" ") : fbRight(j) || "", meaning].map(fbNorm), again = x => { const d = document.createElement("i"); d.innerHTML = x; const two = d.textContent.split(" = ").map(fbNorm); return two.length === 2 && said.every(s => two.includes(s)); };
+  const why = [...notes.map(esc), rule ? md(rule) : tips.length ? esc(tips[0]) : "", note].filter(x => x && !again(x)), rom = TL_ROM[code] ? XL_ROM[xlKey(j.answer || "")] || "" : "";
   box.innerHTML = pairs ? `<ul class="wd-pairs">${pairs.map(p => `<li><b dir="auto">${esc(text(p[0]))}</b> <span dir="auto">${esc(text(p[1]))}</span></li>`).join("")}</ul>` :
-    `<p class="wd-right" dir="auto">${al ? marks(al.ba) : esc(text(j.answer))}</p>${rom ? `<p class="wd-rom" dir="ltr">${esc(rom)}</p>` : ""}${mean ? `<p class="wd-mean" dir="auto"><i aria-hidden="true">💬</i> ${mean.querySelector("span").innerHTML}</p>` : ""}
-    ${yours && (!j.correct || fbNorm(yours) !== fbNorm(j.answer)) ? `<p class="wd-yours"><b>${esc(t("you"))}</b> <span dir="auto">${al ? marks(al.ya) : esc(text(yours))}</span></p>` : ""}
+    `<p class="wd-right" dir="auto">${al ? marks(al.ba) : esc(text(fbRight(j)))}</p>${rom ? `<p class="wd-rom" dir="ltr">${esc(rom)}</p>` : ""}${mean ? `<p class="wd-mean" dir="auto"><i aria-hidden="true">💬</i> ${mean.querySelector("span").innerHTML}</p>` : ""}
+    ${yours && (!j.correct || fbNorm(yours) !== fbNorm(fbRight(j))) ? `<p class="wd-yours"><b>${esc(t("you"))}</b> <span dir="auto">${al ? marks(al.ya) : esc(text(yours))}</span></p>` : ""}
     ${why.map(x => `<div class="wd-why">${x}</div>`).join("")}`;
   if(btns.length){ const row = document.createElement("div"); row.className = "wd-btns"; row.append(...btns); box.append(row); }
   if(mean) mean.remove(); if(fb) fb.hidden = true;
@@ -291,7 +304,7 @@ function wdCard(j){
 /* what was said and what it means */
 function wdSaid(j){
   const code = LANG_CODE[S.target], sp = s => code === "zh" ? xlSpace(String(s)) : String(s), fix = j.rw && (j.rw.fix || (Array.isArray(j.rw.rows) && (j.rw.rows.find(r => /^✏️/.test(r[0])) || [])[1]));
-  const said = j.qgame === "Match Madness" ? t("wd_pairs") : sp(fix || j.answer), mean = fbMeanText(j), note = /\*\*/.test(j.feedback) || j.alt ? md(uiFeedback(j.feedback)) : "";
+  const said = j.qgame === "Match Madness" ? t("wd_pairs") : sp(fix || fbRight(j)), mean = fbMeanText(j), note = /\*\*/.test(j.feedback) || j.alt ? md(uiFeedback(j.feedback)) : "";
   return `<i aria-hidden="true">✓</i><span><b><bdi>${esc(said)}</bdi></b>${mean && fbNorm(mean) !== fbNorm(said) ? `<small><bdi>${esc(mean)}</bdi></small>` : ""}${note ? `<small class="note">${note}</small>` : ""}</span>`;
 }
 /* a right answer: one line. A tap opens the whole card (tips, listen, the lesson's own way to say it). */

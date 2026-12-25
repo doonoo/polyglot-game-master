@@ -562,6 +562,7 @@ function xlGenConj(st, plan, c, review, res){
     ch.acc = uniq(acc.concat(q.forms.map(f => xlFill(frame, xlWithPron(code, q.p, f)))));
     if(game === "Time Machine"){ task = L.cTime(tName); ch.target = xlFill(frame, blank); }
     else { task = L.cSlip(tName); ch.target = xlFill(frame, xlWithPron(code, q.p, wrong)); }
+    ch.full = xlFill(frame, xlWithPron(code, q.p, form));
   }
   const words = form.split(" ");
   ch.hint = plan.boss || code === "ar" ? "" : words.length > 1 ? L.hStart(words[0], words.length) : L.hLetter(form.slice(0, 2), form.length);

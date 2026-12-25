@@ -64,12 +64,22 @@ function fbAlign(you, best){
 /* A gap round is answered with one word, but the card shows the whole sentence: put the word in its gap before comparing
    (3.7.2; it used to say "You wrote “nuevo” where the answer has “Una”"). A typed whole sentence is compared as it is. */
 const fbOff = al => al.ya.concat(al.ba).filter(x => x.c !== "ok").length;
+/* Time Machine and Slip Fixer are a sentence too, but the answer is one verb form (3.9): j.full is the sentence with the
+   right form in it. null when the answer isn't a part of it (a typed transliteration) or is all of it. */
+function fbForm(j, w){
+  if(!j.full || !j.answer || fbKey(j.full) === fbKey(j.answer)) return null;
+  const re = new RegExp("(^|[^\\p{L}\\p{M}])" + j.answer.trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "(?![\\p{L}\\p{M}])", "iu");
+  return re.test(j.full) ? w === undefined ? j.full : j.full.replace(re, (all, a) => a + w) : null;
+}
+const fbRight = j => fbForm(j) || j.answer;
 function fbFill(j){
-  const p = String(j.question || "").split(/_{2,}/);
-  if(p.length !== 2) return j.yours;
-  const full = (p[0] + String(j.yours).trim() + p[1]).trim();
-  if(fbToks(j.yours).length < 2) return full;   // one word is always the gap's, even if the sentence has it somewhere else
-  return fbOff(fbAlign(full, j.answer)) < fbOff(fbAlign(j.yours, j.answer)) ? full : j.yours;
+  const said = String(j.yours).trim(), right = fbRight(j), p = String(j.question || "").split(/_{2,}/);
+  let full = j.full ? fbForm(j, said) : p.length === 2 ? (p[0] + said + p[1]).trim() : null;
+  if(!full) return j.yours;
+  const two = full.match(/([\p{L}\p{M}]+)\s+\1(?![\p{L}\p{M}])/iu);      // "yo como" typed where the sentence already has its yo
+  if(two && !right.includes(two[0])) full = full.replace(two[0], two[1]);
+  if(fbToks(said).length < 2) return full;   // one word is always the gap's, even if the sentence has it somewhere else
+  return fbOff(fbAlign(full, right)) < fbOff(fbAlign(said, right)) ? full : j.yours;
 }
 const fbHtml = list => list.map(x => x.c === "ok" ? esc(x.w) : `<span class="dx dx-${x.c}">${esc(x.w)}</span>`).join(" ");
 
@@ -132,7 +142,7 @@ function renderFeedback(){
   let segs = [], skip = new Set(), yours = j.yours;
   if(!j.correct && !j.gaveUp && j.qgame !== "Match Madness" && j.yours){
     yours = fbFill(j);
-    const al = fbAlign(yours, j.answer);
+    const al = fbAlign(yours, fbRight(j));
     segs = al.segs;
     you = `<div><b>${esc(t("you"))}</b> ${fbHtml(al.ya)}</div>`;
     best = `<div><b>${esc(t("best"))}</b> ${fbHtml(al.ba)}</div>`;
@@ -143,7 +153,7 @@ function renderFeedback(){
   if(!j.correct && j.qgame !== "Match Madness" && !FB_NUMG.has(j.qgame) && j.answer && !(S && S.mode === 9 && S.custom && S.custom.tips === false)){
     // a tip about the grammar this sentence uses, preferring the part you got wrong
     const already = String(uiFeedback(j.feedback) || "");
-    const tips = tipsFor(j.answer, j.gaveUp ? "" : yours, lang, segs, skip).filter(x => !already.includes(x.slice(0, 40)));
+    const tips = tipsFor(fbRight(j), j.gaveUp ? "" : yours, lang, segs, skip).filter(x => !already.includes(x.slice(0, 40)));
     if(tips.length) notes += `<div class="fbnotes fbtips"><b>💡 ${esc(t("fbTip"))}</b><ul>${tips.map(n => `<li>${esc(n)}</li>`).join("")}</ul></div>`;
   }
   const btns = [...box.querySelectorAll("button")];
