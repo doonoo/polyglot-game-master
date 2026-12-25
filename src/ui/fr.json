@@ -639,6 +639,8 @@
     "tl_prev": "Réplique précédente",
     "tl_say": "Lire les répliques à voix haute",
     "tl_mean": "Voir le sens",
+    "tl_meanAll": "Toujours afficher le sens",
+    "tl_tip": "Touchez une phrase pour voir ce qu'elle veut dire.",
     "tl_you": "Vous",
     "tl_pick": "Il manque un mot. Rendez-le !",
     "tl_no": "Ce n'est pas ça. Essayez un autre mot.",

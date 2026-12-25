@@ -54,6 +54,33 @@ const TALE_AGO = {
     "在大城市里，你和里奥、尼娅做了一个会倾听的广播节目。“沉默”是一朵没有嘴巴、很害羞的云，它给节目打来电话，还在剧院里悄悄帮了忙。可是菲在报纸上说，它是个怪物。",
     "في المدينة الكبيرة لك مع ليو ونيا برنامج إذاعي يستمع إلى الناس. اتصل به الصمت، وهو غيمة خجولة بلا فم، ثم ساعد سرًّا في المسرح. لكن فاي كتبت في جريدتها أنه وحش."]
 };
+/* Words that would make sense in a gap as well. The wrong tiles are the chapter's other words, and nobody sees the
+   translation unless they ask for it, so a word that fits just as well must not be offered: "four oranges" or "four
+   tomatoes", "on the left" or "on the right". One string per chapter, one entry per beat: the numbers of the beats whose
+   word fits too, 0 = none, then after a "/" what fits in one course only ("0/es4/pt15": the word of beat 4 in Spanish,
+   of beats 1 and 5 in Portuguese). At least two of the other six words have to stay in every language (test50). */
+const TALE_ALSO = {
+  A1:["23/ar46 36 2/zh67 5 7/ar6 23/zh7 0/en23/ar23",
+    "256 56/es7/fr37/pt37 0 0 126 125 0",
+    "2456 1456 0/es6/pt6/ar6 0 0 1 3",
+    "0 7 5 67 3 0 2",
+    "0/en27 0/zh4 0 267/en1/es1/fr1/pt1/ar1/zh5 0/zh247 27 1246"],
+  A2:["0 456 0 6 2/ar4 0 1",
+    "67/zh3/ar3 0 6/zh7/ar2 5 4 3 0",
+    "0 7/fr3/zh6 7/es2/pt2/ar2 67/pt23/zh3 0/zh2/ar4 7/pt2 36/ar45",
+    "2 135 12/zh7 6 2/zh37 4/zh5 0/fr46",
+    "0 3 257 0 2347 0/zh35 0/pt5"],
+  B1:["3/es6/fr6/pt6 4/zh37 0/es4/fr7/pt15/zh15/ar157 0/zh6 0 4 5",
+    "7/es2/pt2 3/zh5 25 0/zh7 0/en3/fr3 47 0/en14",
+    "7 0/zh46/ar7 0/ar127 156 146/zh3 1/zh34/ar45 1/fr2",
+    "467/zh2/ar3 35/zh67 0/zh6/ar2 7/zh6 0 1/ar2 0/fr5/zh246",
+    "23/en7/zh5/ar6 456 245/fr6 25 24 0/fr3/zh45 0/en56"],
+  B2:["2 0 567 2/zh1 23/es47/fr7/pt47/ar47 0 3",
+    "7/en6/pt3 0 17 0 0 45/en1 136",
+    "26/en4 56/en1/zh4/ar13 57/en24/es4/fr4/pt4/zh2 25 234 125 3",
+    "0/zh45 1/zh5 0/zh6 1/zh26 12/en3/zh6/ar4 14 0",
+    "256 0 0 0/es5 0/en14/fr4/pt36/zh126/ar4 3/zh5 5/zh6"]
+};
 const TALE = {A1:[
 {place:"cafe", t:["The café with no name", "El café sin nombre", "Le café sans nom", "O café sem nome", "没有名字的咖啡馆", "مقهى بلا اسم", "Méiyǒu míngzi de kāfēiguǎn", "Maqhā bi-lā ism"], sign:["Hello!", "¡Hola!", "Bonjour !", "Olá!", "你好！", "أهلًا!"], beats:[
   {on:"leo nia*", o:[
