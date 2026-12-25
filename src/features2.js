@@ -68,7 +68,7 @@ function renderExtras(fresh){
   const ch = c.challenge, isPairs = ch.game === "Match Madness" && Array.isArray(ch.pairs), ti = isPairs ? null : tileItems(ch);
   pairs.hidden = !isPairs;
   $("answer").hidden = isPairs; ansLabel.hidden = isPairs; $("submitBtn").hidden = isPairs;
-  keys.hidden = isPairs || !(ch.al === "es" && S.native !== "Spanish");
+  if(isPairs) keys.hidden = true; else letterKeys(keys, ch.al, S.native);
   screen.hidden = (!!ti && ch.game !== "Word Duel") || isPairs;
   if(isPairs){ tiles.hidden = true; renderPairs(ch, fresh); }
   else pairState = null;

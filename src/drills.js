@@ -322,7 +322,7 @@ profile.drills = {};
     if(how === "speak" && on) on.focus({preventScroll:true});
   }
   const typeHtml = ph => `<div class="pdTypeRow"><input type="text" id="pdTypeInput" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="go" placeholder="${esc(t(ph))}" aria-label="${esc(t(ph))}" dir="auto" lang="${esc(code)}"></div>
-    ${code === "es" ? `<div class="keys pdKeys">${[..."áéíóúñ¿¡"].map(c => `<button class="key" type="button" data-ms="key" data-k="${c}">${c}</button>`).join("")}</div>` : ""}`;
+    ${KEY_LETTERS[code] ? `<div class="keys pdKeys">${keyRow(code).replace(/<button/g, '<button data-ms="key"')}</div>` : ""}`;
   function typeKey(b){
     const inp = $("pdTypeInput"), at = inp.selectionStart ?? inp.value.length;
     inp.setRangeText(b.dataset.k, at, inp.selectionEnd ?? at, "end");

@@ -563,8 +563,8 @@ body.noanim .pdMic.on{animation:none}
 .pdTypeRow{display:flex}
 #pdTypeInput{flex:1 1 200px;min-width:0;min-height:44px;font:inherit;padding:8px 12px;border:2px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink)}
 .pdHow{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
-.pdKeys{flex-wrap:nowrap}
-.pdKeys .key{flex:0 1 44px;min-width:0}
+.pdKeys{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
+.pdKeys .key{flex:1 0 34px;max-width:44px;min-width:0}
 .pdStats{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,110px),1fr));gap:8px;margin:12px 0}
 .pdStat{background:var(--field);border:1px solid var(--line);border-radius:14px;padding:10px 8px;text-align:center}
 .pdStat b{display:block;font-size:1.35rem;font-family:"Bricolage Grotesque",sans-serif;font-variant-numeric:tabular-nums}
@@ -959,6 +959,7 @@ body.noanim :is(.wd-mv,.wd-mv .in,.wd-slots .in,#wdOk){transition:none;animation
 body.noanim #wdNews li{animation:none!important}
 /* the page keeps the line about the answer before it, next to whoever holds the book */
 .wd-book.said{padding-top:6px}
+.wd-book .tl-perch{width:80px}      /* bears and rabbits are taller than Olga: their ears stay on the page */
 .wd-said{display:flex;align-items:center;box-sizing:border-box;max-width:640px;min-height:104px;margin:0 auto;padding-inline-end:112px}
 .wd-said .wd-ok{margin:0;max-height:92px;overflow:hidden}
 /* hearts: the picture has them */
@@ -11812,7 +11813,14 @@ $("tiles").addEventListener("click", e => {
   all.forEach(x => x.classList.toggle("used", picked.includes(+x.dataset.i)));
   $("answer").value = picked.map(i => all[i].textContent).join(mode === "letters" ? "" : " ");
 });
-$("accentKeys").innerHTML = "áéíóúñ¿¡".split("").map(c => `<button class="key" type="button" data-k="${c}">${c}</button>`).join("");
+/* the letters an English keyboard hides, for the languages written with them (they count in Survivor and against bosses) */
+const KEY_LETTERS = {es:"áéíóúñ¿¡", fr:"éèàêçôùâîûœïë", pt:"ãáéçêâíóõúôà"};
+const keyRow = al => [...(KEY_LETTERS[al] || "")].map(c => `<button class="key" type="button" data-k="${c}">${c}</button>`).join("");
+function letterKeys(el, al, native){
+  const on = !!KEY_LETTERS[al] && LANG_CODE[native] !== al;
+  el.hidden = !on;
+  if(on && el.dataset.al !== al){ el.dataset.al = al; el.innerHTML = keyRow(al); el.scrollLeft = 0; }
+}
 $("accentKeys").addEventListener("click", e => {
   const b = e.target.closest(".key"); if(!b) return;
   const a = $("answer"), s = a.selectionStart == null ? a.value.length : a.selectionStart, en = a.selectionEnd == null ? s : a.selectionEnd;
@@ -11891,7 +11899,7 @@ function renderExtras(fresh){
   const ch = c.challenge, isPairs = ch.game === "Match Madness" && Array.isArray(ch.pairs), ti = isPairs ? null : tileItems(ch);
   pairs.hidden = !isPairs;
   $("answer").hidden = isPairs; ansLabel.hidden = isPairs; $("submitBtn").hidden = isPairs;
-  keys.hidden = isPairs || !(ch.al === "es" && S.native !== "Spanish");
+  if(isPairs) keys.hidden = true; else letterKeys(keys, ch.al, S.native);
   screen.hidden = (!!ti && ch.game !== "Word Duel") || isPairs;
   if(isPairs){ tiles.hidden = true; renderPairs(ch, fresh); }
   else pairState = null;
@@ -12246,7 +12254,7 @@ function renderQ(){
     const meaning = ch.optm && ch.optm[i];
     return `<button class="tile" dir="auto" data-qo="${esc(o)}"${meaning ? ` data-r="${esc(meaning)}"` : ""}>${esc(o)}</button>`;
   }).join("") : "";
-  $("quizKeys").hidden = !(ch.al === "es" && it.native !== "Spanish");
+  letterKeys($("quizKeys"), ch.al, it.native);
   $("quizHint").textContent = ch.hint ? "💡 " + ch.hint : ""; $("quizHint").hidden = !ch.hint;
   renderQTiles(ch);
   $("quizAnswer").value = "";
@@ -12353,7 +12361,6 @@ $("quizOpts").addEventListener("click", e => {
   $("quizOpts").querySelectorAll(".tile").forEach(x => x.classList.toggle("sel", x === b));
   $("quizAnswer").value = b.dataset.qo;
 });
-$("quizKeys").innerHTML = "áéíóúñ¿¡".split("").map(c => `<button class="key" type="button" data-k="${c}">${c}</button>`).join("");
 $("quizKeys").addEventListener("click", e => {
   const b = e.target.closest(".key"); if(!b) return;
   const a = $("quizAnswer"), s = a.selectionStart == null ? a.value.length : a.selectionStart, en = a.selectionEnd == null ? s : a.selectionEnd;
@@ -30688,7 +30695,7 @@ profile.drills = {};
     if(how === "speak" && on) on.focus({preventScroll:true});
   }
   const typeHtml = ph => `<div class="pdTypeRow"><input type="text" id="pdTypeInput" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="go" placeholder="${esc(t(ph))}" aria-label="${esc(t(ph))}" dir="auto" lang="${esc(code)}"></div>
-    ${code === "es" ? `<div class="keys pdKeys">${[..."áéíóúñ¿¡"].map(c => `<button class="key" type="button" data-ms="key" data-k="${c}">${c}</button>`).join("")}</div>` : ""}`;
+    ${KEY_LETTERS[code] ? `<div class="keys pdKeys">${keyRow(code).replace(/<button/g, '<button data-ms="key"')}</div>` : ""}`;
   function typeKey(b){
     const inp = $("pdTypeInput"), at = inp.selectionStart ?? inp.value.length;
     inp.setRangeText(b.dataset.k, at, inp.selectionEnd ?? at, "end");

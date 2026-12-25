@@ -121,6 +121,7 @@ body.noanim :is(.wd-mv,.wd-mv .in,.wd-slots .in,#wdOk){transition:none;animation
 body.noanim #wdNews li{animation:none!important}
 /* the page keeps the line about the answer before it, next to whoever holds the book */
 .wd-book.said{padding-top:6px}
+.wd-book .tl-perch{width:80px}      /* bears and rabbits are taller than Olga: their ears stay on the page */
 .wd-said{display:flex;align-items:center;box-sizing:border-box;max-width:640px;min-height:104px;margin:0 auto;padding-inline-end:112px}
 .wd-said .wd-ok{margin:0;max-height:92px;overflow:hidden}
 /* hearts: the picture has them */

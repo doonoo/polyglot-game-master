@@ -54,7 +54,14 @@ $("tiles").addEventListener("click", e => {
   all.forEach(x => x.classList.toggle("used", picked.includes(+x.dataset.i)));
   $("answer").value = picked.map(i => all[i].textContent).join(mode === "letters" ? "" : " ");
 });
-$("accentKeys").innerHTML = "áéíóúñ¿¡".split("").map(c => `<button class="key" type="button" data-k="${c}">${c}</button>`).join("");
+/* the letters an English keyboard hides, for the languages written with them (they count in Survivor and against bosses) */
+const KEY_LETTERS = {es:"áéíóúñ¿¡", fr:"éèàêçôùâîûœïë", pt:"ãáéçêâíóõúôà"};
+const keyRow = al => [...(KEY_LETTERS[al] || "")].map(c => `<button class="key" type="button" data-k="${c}">${c}</button>`).join("");
+function letterKeys(el, al, native){
+  const on = !!KEY_LETTERS[al] && LANG_CODE[native] !== al;
+  el.hidden = !on;
+  if(on && el.dataset.al !== al){ el.dataset.al = al; el.innerHTML = keyRow(al); el.scrollLeft = 0; }
+}
 $("accentKeys").addEventListener("click", e => {
   const b = e.target.closest(".key"); if(!b) return;
   const a = $("answer"), s = a.selectionStart == null ? a.value.length : a.selectionStart, en = a.selectionEnd == null ? s : a.selectionEnd;
