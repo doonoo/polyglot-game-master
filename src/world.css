@@ -199,6 +199,7 @@ strong{unicode-bidi:plaintext}
 
 /* Tricky Pairs: two boards of the signpost */
 .wd-sign{display:block;float:inline-end;width:118px;margin:-4px -4px 6px 12px}
+.wd-book .tl-book:has(.wd-sign){display:flow-root}
 #game.wd-on #challengeCard[data-wd="8"][data-game="Word Duel"] #tiles{display:grid;grid-template-columns:1fr 1fr;gap:14px 10px;padding:6px 0 2px}
 #game.wd-on #challengeCard[data-wd="8"][data-game="Word Duel"] #tiles .tile{min-height:74px;padding:10px 24px 10px 14px;border:0;border-radius:6px 0 0 6px;background:#F2DDB8;color:#1C1A33;box-shadow:none;font-family:"Bricolage Grotesque",sans-serif;font-size:clamp(1.15rem,5.6vw,1.5rem);clip-path:polygon(0 0,calc(100% - 18px) 0,100% 50%,calc(100% - 18px) 100%,0 100%)}
 #game.wd-on #challengeCard[data-wd="8"][data-game="Word Duel"] #tiles .tile:nth-child(odd){padding:10px 14px 10px 24px;border-radius:0 6px 6px 0;clip-path:polygon(18px 0,100% 0,100% 100%,18px 100%,0 50%)}

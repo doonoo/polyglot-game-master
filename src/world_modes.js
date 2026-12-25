@@ -243,10 +243,13 @@ WD[7] = {
   // the table of the verb, with what changes marked
   page(st, c){
     const code = LANG_CODE[st.target], w = c.lesson.words; if(w.length < 2 || code === "zh") return {};
-    const rows = w.map(x => { const s = first(String(x.w)), i = s.indexOf(" "); return (i > 0 ? [s.slice(0, i), s.slice(i + 1), s] : ["", s, s]).concat(x.r || ""); }), form = rows.map(x => x[1]);
-    let k = 0; if(code !== "ar" && form.length > 2) while(form.every(f => f[k] && f[k] === form[0][k])) k++;
+    const rows = w.map(x => { const s = first(String(x.w)), i = /^j['’]/i.test(s) ? 2 : s.indexOf(" "); return (/\?$/.test(s) && i > 0 ? [s.split(" ")[1], s, s] : i > 0 ? [s.slice(0, i), s.slice(i).trim(), s] : ["", s, s]).concat(x.r || ""); }), form = rows.map(x => x[1]);
+    // marked: the ending that changes with the person (com|o, com|es), a whole word where little of it stays (have / has)
+    const parts = form.map(f => f.split(" ")), one = parts.every(p => p.length === 1), many = code !== "ar" && form.length > 2 && parts.every(p => p.length === parts[0].length);
+    const keep = parts[0].map((_, i) => { const col = parts.map(p => p[i]); let k = 0; if(col.every(x => x === col[0]) || col.every((x, j) => x === rows[j][0])) return -1; while(col.every(x => x[k] && x[k] === col[0][k])) k++; return k > 2 || k === 2 && one && (code !== "en" || col.some(x => x.length === 2)) ? k : 0; });
+    const show = p => many ? p.map((x, i) => keep[i] < 0 || one && !keep[i] ? esc(x) : esc(x.slice(0, keep[i])) + (x.length > keep[i] ? `<mark>${esc(x.slice(keep[i]))}</mark>` : "")).join(" ") : esc(p.join(" "));
     const same = new Set(w.map(x => String(x.m))).size === 1;
-    return {words:`<div class="wd-table">${same ? `<h3 dir="auto">${esc(w[0].m)}</h3>` : ""}${rows.map((x, i) => `<button type="button" ${wdSay(x[2], code)}><span lang="${TL_TAG(code)}" dir="${TL_DIR(code)}">${esc(x[0])}</span><b lang="${TL_TAG(code)}" dir="${TL_DIR(code)}">${k > 1 ? esc(x[1].slice(0, k)) + `<mark>${esc(x[1].slice(k))}</mark>` : esc(x[1])}${x[3] ? `<em dir="ltr">${esc(x[3])}</em>` : ""}</b>${same ? "" : `<small dir="auto">${esc(w[i].m)}</small>`}<u aria-hidden="true">🔊</u></button>`).join("")}</div>`};
+    return {words:`<div class="wd-table">${same ? `<h3 dir="auto">${esc(w[0].m)}</h3>` : ""}${rows.map((x, i) => `<button type="button" ${wdSay(x[2], code)}><span lang="${TL_TAG(code)}" dir="${TL_DIR(code)}">${esc(x[0])}</span><b lang="${TL_TAG(code)}" dir="${TL_DIR(code)}">${show(parts[i])}${x[3] ? `<em dir="ltr">${esc(x[3])}</em>` : ""}</b>${same ? "" : `<small dir="auto">${esc(w[i].m)}</small>`}<u aria-hidden="true">🔊</u></button>`).join("")}</div>`};
   },
   over(st){
     return Object.assign({cast:["leo:cheer", "bruno:cheer"], pic:WA.place.rails() + TA.g("translate(258 284) scale(1.24)", WA.station(true)) + TA.g("translate(236 300) scale(1.12)", WA.train("")), all:wdBar(st, "wd7_all")}, wdUp(st));
@@ -258,7 +261,9 @@ WD[7] = {
 function wdPair(st, c){
   c = c || wdPoint(st);
   const ch = st.current && st.current.challenge, o = ch && ch.game === "Word Duel" && Array.isArray(ch.opts) && ch.opts.length > 1 ? ch.opts : c && c.o && c.o.length > 1 ? c.o : [...String(c && c.b || "").matchAll(/\*\*([^*]+)\*\*/g)].map(m => m[1]);
-  return o.length > 1 ? [o[0], o[1]] : ["?", "?"];
+  // a board holds a word or two: of "few / a few" it shows the first
+  const word = s => String(s).length > 9 ? String(s).split(/\s*[/,;·]\s*/)[0] : s;
+  return o.length > 1 ? [word(o[0]), word(o[1])] : ["?", "?"];
 }
 WD[8] = {
   len:WD_LEN, teach:true, host:"olga",
