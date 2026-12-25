@@ -17,7 +17,7 @@
    between its rounds. profile.sty["<code>|<lv>"]["@"] = halves of beats seen in this level (opening and closing count 1 each).
    All of it is off in two-player games, and in tests unless __TALE_FORCE. Switch: pgm-tale = "off". */
 Object.assign(I18N.en, {
-  tl_cont:"Continue", tl_skip:"Skip", tl_prev:"Previous line", tl_say:"Read the lines aloud", tl_mean:"Show the meaning", tl_you:"You",
+  tl_cont:"Continue", tl_skip:"Skip", tl_prev:"Previous line", tl_say:"Read the lines aloud", tl_mean:"Show the meaning", tl_meanAll:"Always show the meaning", tl_tip:"Tap a sentence to see what it means.", tl_you:"You",
   tl_pick:"One word is missing. Give it back!", tl_no:"Not that one. Try another word.",
   tl_gate:"Something is happening…", tl_gateBtn:"See what happens", tl_rule:"Rule", tl_book:"Olga's Big Book", tl_four:"The sentences of this stage",
   tl_words:"Words", tl_go:"Start", tl_backQ:"Back to the question", tl_strip:"{n} of {d} right: the color is coming back",
@@ -26,7 +26,7 @@ Object.assign(I18N.en, {
   tl_set:"Show the story scenes", tl_sand:"Choose a story stage", tl_sandN:"Start any stage of the story, locked or not.", tl_stage:"Stage {n}: {t}", tl_end:"The end", tl_lvEnd:"{lv} complete!"
 });
 Object.assign(I18N.es, {
-  tl_cont:"Continuar", tl_skip:"Saltar", tl_prev:"Línea anterior", tl_say:"Leer las líneas en voz alta", tl_mean:"Ver el significado", tl_you:"Tú",
+  tl_cont:"Continuar", tl_skip:"Saltar", tl_prev:"Línea anterior", tl_say:"Leer las líneas en voz alta", tl_mean:"Ver el significado", tl_meanAll:"Ver siempre el significado", tl_tip:"Toca una frase para ver qué significa.", tl_you:"Tú",
   tl_pick:"Falta una palabra. ¡Devuélvela!", tl_no:"Esa no es. Prueba con otra palabra.",
   tl_gate:"Está pasando algo…", tl_gateBtn:"Mira qué pasa", tl_rule:"Regla", tl_book:"El gran libro de Olga", tl_four:"Las frases de esta etapa",
   tl_words:"Palabras", tl_go:"Empezar", tl_backQ:"Volver a la pregunta", tl_strip:"{n} de {d} bien: el color está volviendo",
@@ -38,6 +38,14 @@ const TL_KEY = "pgm-tale", TL_SAY = "pgm-tale-say", TL_MEAN = "pgm-tale-mean";
 const tlGet = k => { try{ return localStorage.getItem(k); }catch(e){ return null; } };
 const tlPut = (k, v) => { try{ if(v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); }catch(e){} };
 let tlOn = tlGet(TL_KEY) !== "off", tlSay = tlGet(TL_SAY) !== "off";
+/* Nothing in the story is translated until the player asks (3.8.1, Emmanuel: "i want the english translation optional for
+   it, so people can actually try to learn"), at any level: "Show the meaning" is for one line, a tap on a sentence of the
+   book for that sentence, and the switch in the top bar (EN, the language the course is taught in) for all of them from now
+   on. 3.8.0 stored "on" after one tap on Show the meaning; that was nobody's choice to see every line, so it doesn't count. */
+let tlMean = false;
+const tlReadMean = () => { tlMean = tlGet(TL_MEAN) === "all"; };
+tlReadMean();
+const TL_TAGS = {en:"EN", es:"ES", fr:"FR", pt:"PT", zh:"中", ar:"ع"};
 const tlLive = st => !!(st && st.mode === 16 && st.sty && !(typeof TP !== "undefined" && TP.on) && !(window.__PGM_TEST && !window.__TALE_FORCE));
 
 /* ---------- the script ---------- */
@@ -57,6 +65,12 @@ Object.values(TALE).forEach(list => list.forEach(ch => { ch.t[2] = tlNb(ch.t[2])
 for(const lv in TALE_AGO) TALE_AGO[lv][2] = tlNb(TALE_AGO[lv][2]);
 /* the seven words a chapter gives back, in one language */
 const tlWords = (lv, c, code) => { const ch = tlChapter(lv, c); return ch ? ch.beats.map(b => { const l = b.o.find(x => tlWord(x[2])); return l ? tlWord(l[TL_COL[code]]) : ""; }).filter(Boolean) : []; };
+
+/* the chapter's words that would fit into beat b's gap as well in this language, as places in tlWords (TALE_ALSO) */
+const tlAlso = (lv, c, b, code) => {
+  const [all, ...own] = (((TALE_ALSO[lv] || [])[c] || "").split(" ")[b] || "0").split("/");
+  return [...all + own.filter(x => x.startsWith(code)).map(x => x.slice(2)).join("")].filter(x => x !== "0").map(x => x - 1);
+};
 
 /* ---------- which scenes a stage plays ---------- */
 /* beats [from, to) of stage k of m in chapter c */
@@ -141,8 +155,9 @@ function tlOpen(ctx, halves, o){
   tlDraw();
 }
 function tlTop(bar){
-  const say = tlTts() && bar;
+  const say = tlTts() && bar, nat = TLP.ctx.nat;
   return `<header class="tl-top"><button type="button" class="tl-x" aria-label="${esc(t("backMenu"))}">✕</button><div class="tl-prog"${bar ? "" : " hidden"}><i></i></div>
+    <button type="button" class="tl-en" aria-pressed="${tlMean}" aria-label="${esc(t("tl_meanAll"))}" title="${esc(t("tl_meanAll"))}"><span lang="${TL_TAG(nat)}">${TL_TAGS[nat]}</span></button>
     ${say ? `<button type="button" class="tl-snd" aria-pressed="${tlSay}" aria-label="${esc(t("tl_say"))}" title="${esc(t("tl_say"))}">${tlSay ? "🔊" : "🔇"}</button>` : ""}
     ${bar ? `<button type="button" class="tl-skip">${esc(t("tl_skip"))}</button>` : ""}</header>`;
 }
@@ -197,7 +212,28 @@ function tlStage(st){
   });
   if(TLP.people.some(a => a.late && a.in)) TLP.people.forEach((a, i) => { if(a.gone) svg.children[i].classList.add("out"); });
 }
-function tlHasMean(ctx){ const v = tlGet(TL_MEAN); return v ? v === "on" : ctx.lv === "A1" || ctx.lv === "A2"; }
+/* what the title or the line means, or the button that asks for it */
+function tlMeaning(st, c){
+  if(!tlMean && !st.m) return `<button type="button" class="tl-see">${esc(t("tl_mean"))}</button>`;
+  return `<p class="tl-m" lang="${TL_TAG(c.nat)}" dir="${TL_DIR(c.nat)}">${esc(st.title ? tlIn(tlChapter(c.lv, st.c).t, c.nat) : tlBare(st.l[TL_COL[c.nat]]))}</p>`;
+}
+/* one line, or every line from now on. Only that part of the balloon changes, and nobody says the line again. */
+function tlShowMean(every){
+  const P = TLP, st = P.steps && P.steps[P.i];
+  if(every){
+    tlMean = !tlMean; tlPut(TL_MEAN, tlMean ? "all" : null);
+    tlEl.querySelector(".tl-en").setAttribute("aria-pressed", String(tlMean));
+    if(P.steps) P.steps.forEach(x => { x.m = false; });
+    tlEl.querySelectorAll(".tl-flip").forEach(b => tlFlip(b, tlMean));
+    const tip = tlEl.querySelector(".tl-tip"); if(tip) tip.hidden = tlMean;
+  } else st.m = true;
+  const box = tlEl.querySelector(".tl-mean"); if(!st || !box) return;
+  box.innerHTML = tlMeaning(st, P.ctx);
+  st.z = 1; tlRoom(st); tlTail();
+  P.still = Date.now() + 400;   // the second tap of a double tap lands on the balloon, which would go on to the next line
+  if(!every) tlFocus();
+}
+function tlFlip(b, on){ b.setAttribute("aria-expanded", String(on)); b.querySelector(".tl-m").hidden = !on; }
 function tlDraw(){
   const P = TLP, st = P.steps[P.i], c = P.ctx, code = c.code, last = P.i === P.steps.length - 1;
   tlStage(st);
@@ -208,7 +244,7 @@ function tlDraw(){
   let html = "", waits = false;
   if(st.title){
     const ch = tlChapter(c.lv, st.c), rom = code === "zh" ? ch.t[6] : code === "ar" ? ch.t[7] : "";
-    html = `<div class="tl-title"><small>${esc(c.lv)} · ${esc(t("sy_chapter", {n:st.c + 1}))}</small><h2 lang="${TL_TAG(code)}" dir="${dir}">${esc(tlIn(ch.t, code))}</h2>${rom ? `<p class="tl-rom" dir="ltr">${esc(rom)}</p>` : ""}<p class="tl-m" dir="auto">${esc(tlIn(ch.t, c.nat))}</p></div>${st.ago ? `<div class="tl-ago"><b>${esc(t("tl_ago"))}</b><p dir="auto">${esc(tlIn(TALE_AGO[c.lv], uiLangFor(c)))}</p></div>` : ""}`;
+    html = `<div class="tl-title"><small>${esc(c.lv)} · ${esc(t("sy_chapter", {n:st.c + 1}))}</small><h2 lang="${TL_TAG(code)}" dir="${dir}">${esc(tlIn(ch.t, code))}</h2>${rom ? `<p class="tl-rom" dir="ltr">${esc(rom)}</p>` : ""}<div class="tl-mean">${tlMeaning(st, c)}</div></div>${st.ago ? `<div class="tl-ago"><b>${esc(t("tl_ago"))}</b><p dir="auto">${esc(tlIn(TALE_AGO[c.lv], uiLangFor(c)))}</p></div>` : ""}`;
   } else {
     const l = st.l, who = l[0], raw = l[TL_COL[code]] || "", w = tlWord(raw), got = !st.ask || st.got, dots = !!who && !raw;
     const rom = l[TL_ROM[code]] || "";
@@ -219,16 +255,15 @@ function tlDraw(){
       const a = (code === "zh" ? /[“‘（《]$/ : /\S{0,6}$/).exec(m[1]), b = /^\u00a0?[.,!?:;…»”’)。，！？；：、؟،؛]+/.exec(m[3]), pre = a ? a[0] : "", post = b ? b[0] : "";
       return esc(m[1].slice(0, m[1].length - pre.length)) + `<span class="tl-nb">${esc(pre)}<span class="tl-gap" role="img" aria-label="…">${esc(m[2].slice(0, 10))}</span>${esc(post)}</span>` + esc(m[3].slice(post.length));
     };
-    const mean = tlBare(l[TL_COL[c.nat]]), seeM = tlHasMean(c) || st.ask || st.m;
     html = `<div class="tl-say ${who === "you" ? "you" : who ? "npc" : "nar"}" data-who="${who}">
       ${who ? `<div class="tl-who"><b>${esc(tlName(who, uiLangFor(c)))}</b></div>` : ""}
-      ${dots ? `<p class="tl-dots" aria-label="…"><i></i><i></i><i></i></p>` : `<p class="tl-t" lang="${TL_TAG(code)}" dir="${dir}">${show(raw)}</p>${tlTts() && got ? `<button type="button" class="tl-hear" aria-label="${esc(t("hear"))}">🔊</button>` : ""}
+      ${dots ? `<p class="tl-dots" aria-label="…"><i></i><i></i><i></i></p>` : `<p class="tl-t" lang="${TL_TAG(code)}" dir="${dir}">${show(raw)}</p>${tlTts() && got ? `<button type="button" class="tl-hear"${who ? "" : ` dir="${dir}"`} aria-label="${esc(t("hear"))}">🔊</button>` : ""}
       ${rom ? `<p class="tl-rom" dir="ltr">${show(rom)}</p>` : ""}
-      ${seeM ? `<p class="tl-m" lang="${TL_TAG(c.nat)}" dir="${TL_DIR(c.nat)}">${esc(mean)}</p>` : `<button type="button" class="tl-see">${esc(t("tl_mean"))}</button>`}`}</div>`;
+      <div class="tl-mean">${tlMeaning(st, c)}</div>`}</div>`;
     if(!got){
       waits = true;
       if(!st.tiles){
-        const rest = tlWords(c.lv, st.c, code).filter(x => x !== w), roms = TL_ROM[code] ? tlChapter(c.lv, st.c).beats.map(b => { const q = b.o.find(x => tlWord(x[2])); return [tlWord(q[TL_COL[code]]), tlWord(q[TL_ROM[code]])]; }) : [];
+        const also = tlAlso(c.lv, st.c, st.b % 7, code), rest = tlWords(c.lv, st.c, code).filter((x, i) => x !== w && !also.includes(i)), roms = TL_ROM[code] ? tlChapter(c.lv, st.c).beats.map(b => { const q = b.o.find(x => tlWord(x[2])); return [tlWord(q[TL_COL[code]]), tlWord(q[TL_ROM[code]])]; }) : [];
         st.tiles = shuffle([w].concat(shuffle(rest).slice(0, 2))).map(x => ({w:x, r:(roms.find(y => y[0] === x) || [])[1] || "", no:false}));
       }
       html += `<div class="tl-ask"><p class="tl-hint">${esc(t(st.miss ? "tl_no" : "tl_pick"))}</p><div class="tl-tiles" dir="${dir}">${st.tiles.map((x, i) => `<button type="button" class="tile" data-tl="${i}" lang="${TL_TAG(code)}"${x.no ? " disabled" : ""}><span>${esc(x.w)}</span>${x.r ? `<small dir="ltr">${esc(x.r)}</small>` : ""}</button>`).join("")}</div></div>`;
@@ -244,9 +279,13 @@ function tlDraw(){
   tlEl.querySelector(".tl-dock").hidden = waits;
   tlEl.querySelector(".tl-prev").disabled = P.i === 0;
   next.textContent = last && P.last ? P.last : t("tl_cont");
-  if(waits){ const b = mine.querySelector("[data-tl]:not([disabled])"); if(b && P.kb) b.focus({preventScroll:true}); }
-  else try{ next.focus({preventScroll:true}); }catch(e){}
+  tlFocus();
   if(!waits) tlVoice(false);
+}
+/* the keyboard is on Continue, or on the first word to pick */
+function tlFocus(){
+  const waits = tlEl.querySelector(".tl-dock").hidden, b = tlEl.querySelector(waits ? ".tl-mine [data-tl]:not([disabled])" : ".tl-next");
+  if(b && (!waits || TLP.kb)) try{ b.focus({preventScroll:true}); }catch(e){}
 }
 /* the interface language decides whose spelling of the names the tag shows; English courses in Spanish say Tomás */
 const uiLangFor = c => TL_LANG.includes(UI && UI.code) ? UI.code : c.nat;
@@ -302,22 +341,25 @@ function tlCard(look){
   tlPage();
   const own = look ? [] : (s.own || []).map(n => l.it[n]).filter(Boolean), dir = TL_DIR(code);
   const line = it => { const x = canon(String(it[1])), show = code === "zh" ? xlSpace(x) : x, rom = TL_ROM[code] ? XL_ROM[xlKey(x)] || "" : ""; return tlLine(show, rom, canon(String(it[0])), code, nat); };
-  const words = (l.w || []).map(w => { const x = canon(String(w[0])), rom = TL_ROM[code] ? XL_ROM[xlKey(x)] || "" : ""; return tlLine(code === "zh" ? xlSpace(x) : x, rom, canon(String(w[1])), code, nat); }).join("");
+  const words = (l.w || []).map(w => { const x = canon(String(w[0])), rom = TL_ROM[code] ? XL_ROM[xlKey(x)] || "" : ""; return tlLine(code === "zh" ? xlSpace(x) : x, rom, canon(String(w[1])), code, nat, true); }).join("");
   tlEl.innerHTML = tlTop(false) + `<div class="tl-bookwrap"><section class="tl-book" aria-labelledby="tlBookT">
       <div class="tl-perch" dir="ltr">${tlActor("olga", "happy")}</div>
       <p class="tl-from">${esc(t("tl_book"))}</p>
       <h2 id="tlBookT" tabindex="-1">${esc(uiLabel(l.t))}</h2>
       <div class="tl-ruletext">${md(uiLesson(l.b || ""))}</div>
-      ${own.length ? `<h3>${esc(t("tl_four"))}</h3><div class="tl-lines">${own.map(line).join("")}</div>` : ""}
+      ${own.length ? `<h3>${esc(t("tl_four"))}</h3><p class="tl-tip"${tlMean ? " hidden" : ""}>${esc(t("tl_tip"))}</p><div class="tl-lines">${own.map(line).join("")}</div>` : ""}
       ${words ? (look ? `<h3>${esc(t("tl_words"))}</h3><div class="tl-lines">${words}</div>` : `<details class="tl-fold"><summary>${esc(t("tl_words"))}</summary><div class="tl-lines">${words}</div></details>`) : ""}
     </section></div>
     <div class="tl-dock"><button type="button" class="primary tl-next">${esc(t(look ? "tl_backQ" : "tl_go"))}</button></div>`;
   try{ tlEl.querySelector(".tl-next").focus({preventScroll:true}); }catch(e){}
 }
-/* one sentence with its reading and meaning; a tap reads it aloud */
-function tlLine(text, rom, mean, code, nat){
-  const inner = `<b lang="${TL_TAG(code)}" dir="${TL_DIR(code)}">${esc(text)}</b>${rom ? `<span class="tl-rom" dir="ltr">${esc(rom)}</span>` : ""}<span class="tl-m" lang="${TL_TAG(nat)}" dir="${TL_DIR(nat)}">${esc(mean)}</span>`;
-  return tlTts() ? `<button type="button" class="tl-line" data-tlsay="${esc(text)}" data-tlang="${code}"><span class="tl-ic" aria-hidden="true">🔊</span>${inner}</button>` : `<div class="tl-line">${inner}</div>`;
+/* One sentence with its reading: a tap on it shows what it means, 🔊 reads it aloud. A word of a word list (open) always
+   has its meaning, because the list is there to look words up; a tap reads it aloud. */
+function tlLine(text, rom, mean, code, nat, open){
+  const tts = tlTts(), say = `data-tlsay="${esc(text)}" data-tlang="${code}"`, on = open || tlMean;
+  const inner = `<b lang="${TL_TAG(code)}" dir="${TL_DIR(code)}">${esc(text)}</b>${rom ? `<span class="tl-rom" dir="ltr">${esc(rom)}</span>` : ""}<span class="tl-m" lang="${TL_TAG(nat)}" dir="${TL_DIR(nat)}"${on ? "" : " hidden"}>${esc(mean)}</span>`;
+  if(open) return tts ? `<button type="button" class="tl-line" ${say}><span class="tl-txt">${inner}</span><span class="tl-ic" aria-hidden="true">🔊</span></button>` : `<div class="tl-line"><div class="tl-txt">${inner}</div></div>`;
+  return `<div class="tl-line"><button type="button" class="tl-txt tl-flip" aria-expanded="${on}">${inner}</button>${tts ? `<button type="button" class="tl-ic" ${say} aria-label="${esc(t("hear") + ": " + text)}">🔊</button>` : ""}</div>`;
 }
 
 /* ---------- in and out of the rounds ---------- */
@@ -431,7 +473,7 @@ function tlOver(again){
     <p class="tl-score">${esc(t("tl_stage", {n:s.n, t:uiLabel(s.t)}))} · ${esc(t("tl_score", {r:s.right, a:s.asked}))}</p>
     <div class="tl-dots2" dir="ltr" aria-hidden="true">${mine.map(x => `<i class="${x.done ? "on" : ""}${x.key === s.key ? " me" : ""}${x.kind === "c" ? " fin" : ""}">${x.kind === "c" ? "★" : ""}</i>`).join("")}</div>
     <div class="tl-cta"></div>
-    ${won ? lines() : j && j.answer ? `<div class="tl-lines"><div class="tl-line"><span class="tl-m">${esc(t("answerWas"))}</span><b dir="auto">${esc(j.answer)}</b></div></div>` : ""}`;
+    ${won ? lines() : j && j.answer ? `<div class="tl-lines"><div class="tl-line"><div class="tl-txt"><span class="tl-m">${esc(t("answerWas"))}</span><b dir="auto">${esc(j.answer)}</b></div></div></div>` : ""}`;
   ov.prepend(box);
   $("restartBtn").textContent = t(won ? "playAgain" : "tl_retry");
   const go = $("syNextBtn"), slot = box.querySelector(".tl-cta");
@@ -525,15 +567,20 @@ tlEl.addEventListener("click", e => {
     if(b.classList.contains("tl-next")) return P && P.kind === "scene" ? tlNext() : tlFinish();
     if(b.classList.contains("tl-prev")) return tlPrev();
     if(b.classList.contains("tl-hear")) return tlVoice(true);
-    if(b.classList.contains("tl-see")){ tlPut(TL_MEAN, "on"); return tlDraw(); }
+    if(b.classList.contains("tl-see") || b.classList.contains("tl-en")){ try{ Sound.tap(); }catch(err){} return tlShowMean(b.classList.contains("tl-en")); }
+    if(b.classList.contains("tl-flip")){ try{ Sound.tap(); }catch(err){} return tlFlip(b, b.getAttribute("aria-expanded") !== "true"); }
     if(b.classList.contains("tl-snd")){ tlSay = !tlSay; tlPut(TL_SAY, tlSay ? null : "off"); b.textContent = tlSay ? "🔊" : "🔇"; b.setAttribute("aria-pressed", String(tlSay)); if(tlSay) tlVoice(true); else Narrator.stop(); return; }
     if(b.dataset.tl) return tlTile(+b.dataset.tl);
     if(b.dataset.tlsay) return tlSpeak(b.dataset.tlsay, b.dataset.tlang, "", "A1");
     return;
   }
-  if(e.target.closest(".tl-pic,.tl-say") && P && P.kind === "scene") tlNext();
+  if(e.target.closest(".tl-pic,.tl-say") && P && P.kind === "scene" && !(P.still > Date.now())) tlNext();
 });
-$("over").addEventListener("click", e => { const b = e.target.closest("[data-tlsay]"); if(b) tlSpeak(b.dataset.tlsay, b.dataset.tlang, "", "A1"); });
+$("over").addEventListener("click", e => {
+  const b = e.target.closest("[data-tlsay],.tl-flip"); if(!b) return;
+  if(b.dataset.tlsay) return tlSpeak(b.dataset.tlsay, b.dataset.tlang, "", "A1");
+  try{ Sound.tap(); }catch(err){} tlFlip(b, b.getAttribute("aria-expanded") !== "true");
+});
 /* ahead of keyboard.js: Enter / space / → go on, ← back, 1-3 pick a word, Esc leaves */
 document.addEventListener("keydown", e => {
   if(e.altKey || e.ctrlKey || e.metaKey || e.isComposing || $("kbHelp")) return;
@@ -595,4 +642,4 @@ function tlPaint(){
   document.querySelectorAll(".tlChk").forEach(x => { x.checked = tlOn; });
 }
 tlPaint();
-if(window.__PGM_TEST) window.__tale = {TALE, TALE_WHO, TALE_SEASON, TALE_AGO, TL_MUSIC, TA, places:Object.keys(TP_ART.PL), talePlace, TP_NIGHT, get P(){ return TLP; }, get later(){ return tlLater.length; }, tlCut, tlShare, tlDue, tlWords, tlWord, tlBare, tlCast, tlNext, tlPrev, tlTile, tlFinish, tlPicker, tlReadAgain, tlRead, tlOpen, setOn:v => { tlOn = v; tlPaint(); }};
+if(window.__PGM_TEST) window.__tale = {TALE, TALE_ALSO, TALE_WHO, TALE_SEASON, TALE_AGO, TL_MUSIC, TA, places:Object.keys(TP_ART.PL), talePlace, TP_NIGHT, get P(){ return TLP; }, get later(){ return tlLater.length; }, get mean(){ return tlMean; }, readMean:tlReadMean, tlAlso, tlCut, tlShare, tlDue, tlWords, tlWord, tlBare, tlCast, tlNext, tlPrev, tlTile, tlFinish, tlPicker, tlReadAgain, tlRead, tlOpen, setOn:v => { tlOn = v; tlPaint(); }};

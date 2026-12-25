@@ -74,6 +74,19 @@ function script(){
   for(const x of faces){ const [id, m] = x.split("|"), k = id + T.TA.actor(id, m); if(m && m !== "happy") (drawn[k] = drawn[k] || []).push(x); }
   for(const id in T.TALE_WHO) drawn[id + T.TA.actor(id, "happy")] = (drawn[id + T.TA.actor(id, "happy")] || []).concat(id + "|happy");
   for(const k in drawn) if(drawn[k].length > 1) fail("moods that look the same", drawn[k].join(" = "));
+  // the words a gap must not offer, because they would make sense there too (the translation may be hidden)
+  for(const lv of LV) for(let c = 0; c < 5; c++){
+    const row = T.TALE_ALSO[lv][c].split(" ");
+    if(row.length !== 7 || row.some(x => !/^[0-7]+(\/(en|es|fr|pt|zh|ar)[1-7]+)*$/.test(x))) fail(`${lv}-${c + 1}`, "TALE_ALSO: seven entries, written like the note says", row.join(" "));
+    for(let b = 0; b < 7; b++) for(const code of LANGS){
+      const also = T.tlAlso(lv, c, b, code), at = `${lv}-${c + 1} beat ${b + 1} ${code}`;
+      if(also.some(x => !(x >= 0 && x < 7) || x === b) || new Set(also).size !== also.length) fail(at, "TALE_ALSO", JSON.stringify(also));
+      else if(6 - also.length < 2) fail(at, "needs two wrong words", also.length);
+    }
+  }
+  const twin = (lv, c, b, code, x) => T.tlAlso(lv, c - 1, b - 1, code).includes(x - 1);
+  if(!LANGS.every(x => twin("A1", 3, 2, x, 4) && twin("A1", 4, 3, x, 5) && twin("A1", 4, 5, x, 3))) fail("four oranges or four tomatoes, left or right: only one of them may be offered");
+  if(!twin("A2", 3, 7, "ar", 5) || twin("A2", 3, 7, "en", 5) || !twin("B1", 1, 3, "pt", 1) || twin("B1", 1, 3, "fr", 1)) fail("a word that fits in one language only is out in that one");
   // every split of a chapter: each stage has its share, scenes never overlap, the last one comes after the rounds
   for(let m = 2; m <= 9; m++){
     let next = 0;
@@ -93,12 +106,14 @@ function script(){
 const clean = (where, s) => { if(/undefined|NaN|\[object|\[|\]/.test(s)) fail(where, "bad text on the page", /.{0,40}(?:undefined|NaN|\[object|\[|\]).{0,40}/.exec(s)[0]); };
 /* a line as it reads once the word is back: the gap keeps its place with at most ten letters of it */
 const shown = (p, word) => { const c = p.cloneNode(true), g = c.querySelector(".tl-gap"); if(g && g.textContent === word.slice(0, 10)) g.textContent = word; return c.textContent; };
+const seen_ = s => all(s).filter(x => !x.closest("[hidden]"));
 /* reads the scene on the page to its end; returns the halves it showed */
 function read(where, o){
   const seen = new Set(), X = T.P; let drawn = -1; o = o || {};
   for(let k = 0; k < 400 && T.P === X; k++){
     const st = X.steps[X.i], tl = $("tale"); seen.add(st.h);
     clean(where, tl.textContent);
+    if(seen_("#tale .tl-m").length !== (T.mean || st.m ? 1 : 0) && !(st.l && !st.l[2])) fail(where, "a translation nobody asked for, or none", T.mean, JSON.stringify(st.l || st.c));
     if(drawn !== st.h){ drawn = st.h; if(/undefined|NaN/.test(tl.querySelector(".tl-art").innerHTML)) fail(where, "bad picture", st.b, st.close); }
     if(!$("game").hidden || !$("menu").hidden) fail(where, "a scene shares the screen with something else");
     if(st.title){ if(!tl.querySelector(".tl-title h2").textContent) fail(where, "no chapter title"); }
@@ -114,6 +129,8 @@ function read(where, o){
       T.tlNext(); if(T.P.steps[T.P.i] !== st) fail(where, "went on without the word");
       const w0 = T.tlWord(st.l[COL[X.ctx.code]]), tiles = all("#tale [data-tl]");
       if(tiles.length !== 3 || tiles.filter(b => b.querySelector("span").textContent === w0).length !== 1) fail(where, "three tiles, one right", tiles.map(b => b.textContent).join());
+      const twins = T.tlAlso(X.ctx.lv, Math.floor(st.b / 7), st.b % 7, X.ctx.code).map(x => T.tlWords(X.ctx.lv, Math.floor(st.b / 7), X.ctx.code)[x]);
+      if(tiles.some(b => twins.includes(b.querySelector("span").textContent))) fail(where, "a wrong word that would fit too", tiles.map(b => b.textContent).join());
       if((X.ctx.code === "zh" || X.ctx.code === "ar") && tiles.some(b => !b.querySelector("small"))) fail(where, "tile without its reading");
       if(o.wrong !== false){
         const hp = P.S && P.S.hp; tiles.find(b => b.querySelector("span").textContent !== w0).click();
@@ -142,6 +159,7 @@ function stage(where, right){
     if(!$("tale").hidden){
       if(T.P.kind === "card"){
         log.cards++; clean(where, $("tale").textContent);
+        if(seen_("#tale .tl-book > .tl-lines .tl-m").length !== (T.mean ? P.S.sty.own.length : 0)) fail(where, "Olga's page: translations only when asked for");
         const own = P.S.sty.own.length;
         if(log.turns || !own || all("#tale .tl-book > .tl-lines .tl-line").length !== own || !q("#tale .tl-ruletext").textContent.trim()) fail(where, "Olga's page: the rule and the stage's sentences, before the rounds");
         q("#tale .tl-next").click(); continue;
@@ -197,6 +215,50 @@ const key = k => d.dispatchEvent(new w.KeyboardEvent("keydown", {key:k, bubbles:
     if(!$("goScene") || !/2/.test($("goInfo").textContent)) fail(target, "the Start card should show the story", $("goInfo").textContent);
     q("#syBox [data-tlread]").click();
     if(read(target + " again").length !== 14 || $("menu").hidden) fail(target, "reading a chapter again");
+  }
+
+  // the translation is the player's choice (3.8.1): hidden at every level until asked for, for one line or for all of them
+  const means = () => seen_("#tale .tl-m").map(x => x.textContent), en = () => q("#tale .tl-en"), stored = () => w.localStorage.getItem("pgm-tale-mean");
+  course("Spanish", "English"); $("startBtn").click();
+  if(!T.P.steps[0].title || means().length || !q("#tale .tl-title .tl-see")) fail("a chapter title is not translated before you ask", means().join());
+  q("#tale .tl-title .tl-see").click();
+  if(means().join() !== T.TALE.A1[0].t[0] || q("#tale .tl-see")) fail("Show the meaning on a title", means().join());
+  key("ArrowRight"); if(means().length) fail("Show the meaning is for one line only", means().join());
+  const l1 = T.P.steps[1].l; q("#tale .tl-see").click();
+  if(means().join() !== l1[COL.en] || T.P.i !== 1) fail("Show the meaning on a line", means().join());
+  q("#tale .tl-say").click(); if(T.P.i !== 1) fail("the second tap of a double tap takes away the line whose meaning just came");
+  T.P.still = 0; q("#tale .tl-say").click(); if(T.P.i !== 2) fail("a tap on the balloon goes on"); key("ArrowLeft");
+  key("ArrowRight"); key("ArrowLeft"); if(means().join() !== l1[COL.en]) fail("a meaning that was shown stays with its line");
+  if(stored()) fail("Show the meaning should not switch all of them on", stored());
+  while(!T.P.steps[T.P.i].ask) T.tlNext();
+  if(means().length || !q("#tale .tl-mine .tl-see")) fail("your own line is not translated before you ask", means().join());
+  all("#tale [data-tl]").find(b => b.querySelector("span").textContent === T.tlWord(T.P.steps[T.P.i].l[COL.es])).click();
+  if(means().length) fail("nor when the word is back", means().join());
+  // EN in the top bar: every line from now on, on every page, until it is switched off
+  if(!en() || en().getAttribute("aria-pressed") !== "false" || en().textContent.trim() !== "EN") fail("the switch says which language it shows", en() && en().textContent);
+  const step = T.P.i; en().click();
+  if(means().join() !== T.tlBare(T.P.steps[step].l[COL.en]) || T.P.i !== step || en().getAttribute("aria-pressed") !== "true" || stored() !== "all") fail("EN shows the meaning at once and stays on", means().join(), stored());
+  T.tlFinish();
+  if(!T.P || T.P.kind !== "card" || means().length < P.S.sty.own.length || !en() || en().getAttribute("aria-pressed") !== "true" || seen_("#tale .tl-tip").length) fail("EN counts on Olga's page too", means().length);
+  en().click();
+  if(seen_("#tale .tl-book > .tl-lines .tl-m").length || stored() || !seen_("#tale .tl-tip").length) fail("EN off hides them again", means().length, stored());
+  const flips = all("#tale .tl-book > .tl-lines .tl-flip");
+  flips[1].click();
+  if(flips.map(b => b.getAttribute("aria-expanded")).join() !== flips.map((b, i) => String(i === 1)).join() || seen_("#tale .tl-book > .tl-lines .tl-m").length !== 1 || !flips[1].contains(seen_("#tale .tl-book > .tl-lines .tl-m")[0])) fail("a tap on a sentence shows what that one means");
+  flips[1].click(); if(seen_("#tale .tl-book > .tl-lines .tl-m").length) fail("and a second tap hides it");
+  if(seen_("#tale .tl-fold .tl-m").length !== all("#tale .tl-fold .tl-line").length) fail("the list of words is there to look them up");
+  stage("meanings", () => true);
+  if(all("#tlOver .tl-line").length !== P.S.sty.own.length || seen_("#tlOver .tl-m").length) fail("results: translations only when asked for", seen_("#tlOver .tl-m").length);
+  all("#tlOver .tl-flip")[0].click(); if(seen_("#tlOver .tl-m").length !== 1) fail("results: a tap shows one");
+  $("overMenuBtn").click();
+  // 3.8.0 stored "on" after one tap on Show the meaning: that was never a choice to see all of them
+  w.localStorage.setItem("pgm-tale-mean", "on"); T.readMean(); if(T.mean) fail("an old \"on\" should not count");
+  w.localStorage.removeItem("pgm-tale-mean");
+  // the switch carries the language the course is taught in
+  for(const [target, native, tag] of [["English", "Spanish", "ES"], ["English", "French", "FR"], ["English", "Mandarin Chinese", "中"], ["English", "Arabic", "ع"], ["Arabic", "English", "EN"]]){
+    course(target, native); $("startBtn").click();
+    if(!en() || en().textContent.trim() !== tag) fail("the switch in", target, "from", native, en() && en().textContent);
+    key("Escape");
   }
 
   // every chapter draws and reads well, the languages taking turns

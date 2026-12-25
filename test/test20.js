@@ -127,15 +127,21 @@ function pickMode(target, native){
   d.querySelector(`#modes [data-mode="1"]`).click();
   P.startNew();
   // 3.4: Practice picks lessons at random since 3.3, so 25 turns sometimes put every miss on a topic lesson or a
-  // mixed drill (not gym points); keep playing (up to 80 turns) until a grammar point has a miss on record
-  for(let i = 0; i < 80 && P.S.status === "playing" && (i < 25 || !G.gymWeak("Spanish", 3).length); i++){ answer(i % 3 !== 0); if($("nextBtn") && !$("nextBtn").hidden) $("nextBtn").click(); }
+  // mixed drill (not gym points), or leave the missed point solid again (its miss more than three answers old, so it
+  // no longer counts as weak); keep playing (up to 80 turns) until a grammar point is weak
+  const weakNow = () => G.gymWeak("Spanish", 50).filter(k => { const r = P.profile.gym.es[k]; return G.gymMastery(r).id !== "gSolid" || r.h.slice(-3).includes("0"); });
+  for(let i = 0; i < 80 && P.S.status === "playing" && (i < 25 || !weakNow().length); i++){ answer(i % 3 !== 0); if($("nextBtn") && !$("nextBtn").hidden) $("nextBtn").click(); }
   const rec = (P.profile.gym || {}).es || {};
   if(!Object.keys(rec).length) fail("Practice rounds were not recorded for the gym");
   pickMode("Spanish", "English");
-  if(!G.gymWeak("Spanish", 3).length) fail("weak spots empty after practice misses");
-  const wk = G.gymFind("Spanish", G.gymWeak("Spanish", 1)[0]);
-  const pl = G.gymPlan("Spanish", wk.lv);
-  if(!pl.picks.some(p => p.idx === wk.idx && p.why === "gWhyWeak")) fail("Practice weak spot not in the workout", JSON.stringify(pl.picks));
+  const weak = weakNow();
+  if(!weak.length) fail("weak spots empty after practice misses");
+  else {
+    // the weakest point leads its level's workout; of two equally weak ones, the first in the course
+    const lv = G.gymFind("Spanish", weak[0]).lv, lead = G.gymPlan("Spanish", lv).picks[0];
+    const first = G.gymWeak("Spanish", 1, G.gymLessons("Spanish", lv).filter(x => weak.includes(G.gymKey(lv, x.t))))[0];
+    if(lead.why !== "gWhyWeak" || G.gymKey(lead.lv, lead.t) !== first) fail("Practice weak spot does not lead the workout", JSON.stringify(lead), first);
+  }
   // the Sandbox link opens Sandbox
   d.querySelector('#gymBody [data-gsand]').click();
   if(P.setup.mode !== 9) fail("Sandbox link did not pick Sandbox", P.setup.mode);

@@ -639,6 +639,8 @@
     "tl_prev": "Fala anterior",
     "tl_say": "Ler as falas em voz alta",
     "tl_mean": "Ver o significado",
+    "tl_meanAll": "Mostrar sempre o significado",
+    "tl_tip": "Toque em uma frase para ver o que ela significa.",
     "tl_you": "Você",
     "tl_pick": "Falta uma palavra. Devolva-a!",
     "tl_no": "Não é essa. Tente outra palavra.",

@@ -7,9 +7,13 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 (async () => {
   await sleep(300);
   const seen = {}, MC = ["Quick Pick","Meaning Match","Right or Wrong","Spot the Mistake"]; let bad = 0; const fail = (...a) => { bad++; console.log("FAIL", ...a); };
+  // The rounds are random, so a game can miss a mode's few rounds by chance (about 1 run in 100 for Quick Pick in Vocab).
+  // Where one has to come up, play on until it has: 300 rounds without it is no longer bad luck.
+  const MUST = ["Sp5 Quick Pick","Sp7 Quick Pick"];
   for(const [tgt, nat, mode] of [["Spanish","English",1],["English","Spanish",1],["Spanish","English",3],["Spanish","English",5],["Spanish","English",7],["Spanish","English",8],["French","English",1],["Mandarin Chinese","English",1]]){
+    const missing = () => MUST.some(k => k.startsWith(tgt.slice(0,2) + mode + " ") && !seen[k]);
     w.__pickMode(mode); P.setup.mode = mode; P.setup.target = tgt; P.setup.native = nat; P.setup.level = "A1"; $("targetSel").value = tgt; $("nativeSel").value = nat; P.startNew();
-    for(let i = 0; i < (mode === 1 || mode === 8 ? 90 : 40); i++){
+    for(let i = 0; i < (mode === 1 || mode === 8 ? 90 : 40) || (i < 300 && missing()); i++){
       const S = P.S; if(S.status !== "playing") break;
       const ch = S.current.challenge;
       if(MC.includes(ch.game)){
@@ -31,7 +35,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     }
   }
   for(const g of MC) if(!seen["Sp1 " + g] && !seen["En1 " + g]) fail("never played", g);
-  for(const k of ["Sp5 Quick Pick","Sp7 Quick Pick"]) if(!seen[k]) fail("never played", k);
+  for(const k of MUST) if(!seen[k]) fail("never played", k);
   if(!seen["Fr1 Quick Pick"] && !seen["Fr1 Meaning Match"]) fail("no option games in French");
   if(!seen["Ma1 Quick Pick"] && !seen["Ma1 Meaning Match"]) fail("no option games in Mandarin");
   // quiz screens (typing) never get the option games

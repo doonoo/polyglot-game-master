@@ -16,11 +16,18 @@
 .tl-top{flex:none;display:flex;align-items:center;gap:8px;padding:calc(8px + env(safe-area-inset-top,0px)) 10px 8px;background:var(--card)}
 .tl-top button{flex:none;min-width:44px;min-height:44px;border:0;border-radius:14px;background:transparent;color:var(--ink);font-weight:700;font-size:1rem;padding:4px 8px}
 .tl-top button:hover{background:var(--violet-soft)}
+/* the switch for the translation: crossed out = the story speaks only the language you learn */
+.tl-top .tl-en{margin-inline-start:auto;padding:4px 2px}
+.tl-en span{position:relative;display:inline-grid;place-items:center;min-width:2.3em;height:1.95em;padding:0 .35em;border:2px solid;border-radius:.5em;box-sizing:border-box;font-size:.86rem;line-height:1}
+.tl-en[aria-pressed="false"] span{--off:color-mix(in srgb,var(--muted) 55%,transparent);isolation:isolate;border-color:var(--off)}
+.tl-en[aria-pressed="false"] span::after{content:"";position:absolute;z-index:-1;inset:0;background:linear-gradient(to top right,transparent calc(50% - 1px),var(--off) calc(50% - 1px) calc(50% + 1px),transparent calc(50% + 1px))}
+.tl-en[aria-pressed="true"] span{background:var(--tl-violet);border-color:var(--tl-violet);color:#fff}
 .tl-prog{flex:1;height:12px;border-radius:999px;background:var(--violet-soft);overflow:hidden}
-.tl-prog[hidden]{display:block;visibility:hidden}
 .tl-prog i{display:block;height:100%;width:0;border-radius:999px;background:var(--gold);transition:width .35s cubic-bezier(.2,.8,.2,1)}
 #tale .tl-pic{flex:1 1 0;min-height:0;cursor:pointer}
-.tl-art{position:absolute;inset:0;overflow:hidden}
+.tl-art{position:absolute;inset:0;overflow:hidden;container-type:size}
+/* a place is drawn 1040 wide and 530 high: where there is more width than that (your line in a low window), the sky is cut, not the sides */
+.tl-art > svg{top:auto;height:max(100%,51cqw)}
 .tl-act .in{transition:filter .9s ease .1s;transform-box:fill-box;transform-origin:50% 100%}
 .tl-act.mute .in{filter:grayscale(1) brightness(1.08) contrast(.82)}
 .tl-act.out{opacity:0}
@@ -71,7 +78,8 @@
 .tl-m{margin:6px 0 0;font-size:1rem;line-height:1.38;color:var(--muted);overflow-wrap:anywhere}
 .tl-say.you .tl-m{color:rgba(255,255,255,.88)}
 .tl-say.nar .tl-m{color:color-mix(in srgb,var(--bg) 78%,transparent)}
-.tl-see{display:inline-block;margin:6px 0 0;padding:6px 0;min-height:40px;border:0;background:none;font-size:.98rem;font-weight:700;color:var(--violet);text-decoration:underline;text-underline-offset:3px}
+/* asks for the meaning, and takes exactly the room its first line will need, so nothing moves when it comes */
+.tl-see{--h:max(40px,calc(1.38rem + 12px));display:block;height:var(--h);margin:calc(6px + .69rem - var(--h)/2) 0 calc(.69rem - var(--h)/2);padding:0;border:0;background:none;font-size:.98rem;font-weight:700;color:var(--violet);text-decoration:underline;text-underline-offset:3px}
 .tl-say.you .tl-see,.tl-say.nar .tl-see{color:inherit}
 .tl-dots{display:flex;gap:9px;margin:8px 0 10px}
 .tl-dots i{width:13px;height:13px;border-radius:50%;background:var(--ink);opacity:.75;animation:tlDot 1.5s ease-in-out infinite}
@@ -84,6 +92,7 @@
 .tl-title h2{margin:4px 0 0;font-size:clamp(1.7rem,8vw,2.4rem);line-height:1.12;text-wrap:balance}
 .tl-title h2[lang="ar"]{line-height:1.45}
 .tl-title .tl-m{color:rgba(255,255,255,.9)}
+.tl-title .tl-see{color:inherit;margin-inline:auto}
 /* the story so far, under the title */
 .tl-ago{margin-top:8px;padding:9px 18px 11px;border-radius:20px;background:var(--card);color:var(--ink);box-shadow:0 10px 26px -14px rgba(28,26,51,.55);line-height:1.42}
 .tl-ago b{font-family:"Bricolage Grotesque",sans-serif;font-weight:700;font-size:1.08rem}
@@ -91,6 +100,7 @@
 .tl-title:has(+ .tl-ago){padding:9px 18px 11px}
 .tl-title:has(+ .tl-ago) h2{margin:0;font-size:clamp(1.5rem,7vw,1.95rem)}
 .tl-title:has(+ .tl-ago) .tl-m{margin-top:2px}
+.tl-title:has(+ .tl-ago) .tl-see{margin-top:calc(2px + .69rem - var(--h)/2)}
 .tl-ask{padding:4px 2px calc(16px + env(safe-area-inset-bottom,0px))}
 .tl-hint{margin:0 0 8px;font-size:1rem;font-weight:700}
 .tl-tiles{display:flex;flex-wrap:wrap;gap:10px}
@@ -117,14 +127,17 @@ html[dir=rtl] .tl-book{border-radius:22px 8px 8px 22px;box-shadow:inset -10px 0 
 .tl-ruletext{line-height:1.5;overflow-wrap:anywhere}
 .tl-ruletext p{margin:0 0 8px}
 .tl-book h3,#tlOver h3{margin:18px 0 8px;font-size:1.05rem}
+.tl-tip{margin:-5px 0 9px;color:var(--muted);font-size:.95rem;line-height:1.35}
 .tl-lines{display:grid;gap:0;border-top:1px solid var(--line)}
-.tl-line{position:relative;display:block;width:100%;text-align:start;background:none;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:10px 36px 10px 2px;color:inherit;font:inherit;min-height:48px}
-html[dir=rtl] .tl-line{padding:10px 2px 10px 36px}
-button.tl-line:hover{background:var(--violet-soft)}
+/* the sentence on the left (a tap shows what it means), its loudspeaker on the right */
+.tl-line{display:flex;align-items:stretch;width:100%;padding:0;text-align:start;background:none;border:0;border-bottom:1px solid var(--line);border-radius:0;color:inherit;font:inherit;min-height:48px}
+.tl-txt{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center;padding:10px 2px;text-align:start;background:none;border:0;border-radius:0;color:inherit;font:inherit;line-height:1.3}
+.tl-ic{flex:none;display:grid;place-items:center;width:44px;padding:0;border:0;border-radius:0;background:none;font-size:1rem}
+:is(button.tl-line,.tl-flip,button.tl-ic):hover{background:var(--violet-soft)}
 .tl-line b{display:block;font-family:"Bricolage Grotesque",sans-serif;font-size:1.12rem;line-height:1.3;overflow-wrap:anywhere}
 .tl-line .tl-rom{display:block;margin:1px 0 0;font-size:.88rem}
 .tl-line .tl-m{display:block;margin:1px 0 0;font-size:.95rem}
-.tl-ic{position:absolute;inset-inline-end:4px;top:12px;font-size:1rem}
+.tl-line .tl-m[hidden]{display:none}
 .tl-fold{margin-top:14px}
 .tl-fold summary{cursor:pointer;font-weight:700;padding:10px 0;min-height:44px;box-sizing:border-box}
 
