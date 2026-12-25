@@ -115,7 +115,7 @@ freshState = wrap("freshState", "dialog", freshState, orig => function(o){
     // when a two-player game ends, so a solo run never copies an old duel)
     const mate = typeof TP !== "undefined" && TP && TP.on && Array.isArray(TP.states) ?
       TP.states.find(x => x && x.mode === 12 && x.level === st.level && x.dlg && Array.isArray(x.dlg.order) && x.dlg.order.length) : null;
-    st.dlg = {order:pk && pk.lv === st.level ? dlgStamp([pk.id]) : mate ? mate.dlg.order.slice() : dlgRunOrder(st.level), si:0, ti:0, right:0, asked:0, miss:[], rq:[]};
+    st.dlg = {order:pk && pk.lv === st.level ? dlgStamp([pk.id]) : mate ? mate.dlg.order.slice() : Array.isArray(o.order) && o.order.length ? o.order.slice() : dlgRunOrder(st.level), si:0, ti:0, right:0, asked:0, miss:[], rq:[]};
     st.syllabus = [t("m12n")]; st.done = [false];
   }
   return st;

@@ -203,3 +203,86 @@ body.noanim :is(.wd-shots button,.wd-board span){animation:none!important}
 /* the loudspeaker stands at the end of the question, never alone on a line of its own */
 #game.wd-on #chTarget{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:0 10px}
 #game.wd-on #chTarget > :is(.lisbox,.xlrom){grid-column:1/-1}
+
+/* ---------- tiles that build a sentence: one row of places, a tap takes a tile back ---------- */
+#game.wd-on:has(.wd-build) #ansDock :is(label,.answer-wrap,#answer,#micBtn,#accentKeys){display:none!important}
+#game.wd-on .wd-build #tiles .undo{display:none}
+#wdPlay{display:flex;flex-wrap:wrap;gap:8px;align-items:stretch;margin:14px 0 4px;padding:10px 0 12px;border-block:1px solid var(--line);min-height:52px}
+#wdPlay .tile{min-height:48px;background:var(--violet-soft);border-color:var(--violet);color:var(--ink);animation:wdPut .22s cubic-bezier(.2,1.5,.4,1) backwards}
+#wdPlay i{flex:0 0 auto;width:3.4rem;min-height:48px;box-sizing:border-box;border:2px dashed color-mix(in srgb,var(--muted) 45%,transparent);border-radius:12px}
+#wdPlay.letters{gap:5px}
+#wdPlay.letters :is(.tile,i){width:2.35rem;padding:6px 0;text-align:center}
+@keyframes wdPut{from{transform:translateY(16px) scale(.9)}to{transform:none}}
+#game.wd-on .wd-build #tiles .tile.used{visibility:hidden}
+#game.wd-on #submitBtn.wd-ready{animation:wdReady .5s cubic-bezier(.2,1.5,.4,1)}
+@keyframes wdReady{40%{transform:scale(1.035)}}
+
+/* ---------- Card Clash ---------- */
+#game.wd-on:has(#wdStrip:is(.wd-m11,.wd-m12):not(.none)) #hudHearts{display:none}
+#game.wd-on #cardBar,body:has(#wdStrip.wd-m11) .jx-banner{display:none}
+.wd-foe{position:absolute;top:8px;right:10px;width:min(46%,230px);text-align:right;color:#fff;pointer-events:none}
+.wd-foe b{display:block;font-family:"Bricolage Grotesque",sans-serif;font-size:1.02rem;line-height:1.15;text-shadow:0 1px 3px rgba(28,26,51,.75),0 0 1px rgba(28,26,51,.9)}
+.wd-foe span{display:block;height:11px;margin-top:3px;padding:2px;border-radius:7px;background:rgba(28,26,51,.72)}
+.wd-foe i{display:block;height:100%;border-radius:5px;background:#EF4452;transition:width .6s cubic-bezier(.3,.8,.3,1)}
+.wd-hit{position:absolute;top:34%;font-family:"Bricolage Grotesque",sans-serif;font-size:1.7rem;font-weight:800;color:#FFF6DC;text-shadow:0 2px 0 #1C1A33,0 0 6px #1C1A33,0 0 2px #1C1A33;pointer-events:none;animation:wdHit 1.4s cubic-bezier(.2,.8,.3,1) forwards}
+.wd-hit.big{font-size:2.15rem;color:#FFD45C}
+.wd-hit.foe{right:26%}
+.wd-hit.leo{left:18%}
+@keyframes wdHit{0%{opacity:0;transform:translateY(16px) scale(.5)}18%{opacity:1;transform:translateY(-6px) scale(1.15)}65%{opacity:1;transform:translateY(-16px)}100%{opacity:0;transform:translateY(-34px)}}
+.wd-mv.dash .in{animation:wdDash .62s cubic-bezier(.3,.6,.3,1)}
+.wd-mv.lunge .in{animation:wdLunge .62s cubic-bezier(.3,.6,.3,1)}
+.wd-mv.hurt .in{animation:wdHurt .5s linear .14s}
+.wd-mv.fall .in{animation:wdFall 1.5s cubic-bezier(.5,0,.8,.6) .12s forwards}
+.wd-mv.talk .in{animation:wdTalk .42s ease-in-out}
+@keyframes wdDash{40%{transform:translateX(150px) rotate(7deg)}}
+@keyframes wdLunge{40%{transform:translateX(-140px) rotate(-7deg)}}
+@keyframes wdHurt{20%{transform:translateX(12px) rotate(4deg)}45%{transform:translateX(-7px)}70%{transform:translateX(6px)}}
+@keyframes wdFall{25%{transform:rotate(9deg)}55%,75%{transform:rotate(84deg);opacity:1}100%{transform:rotate(84deg);opacity:0}}
+@keyframes wdTalk{30%{transform:scale(1.03,1.05)}65%{transform:scale(.99,.98)}}
+/* the hand: every card says how hard it hits */
+#game.wd-on #challengeCard[data-wd="11"].wd-build :is(#tiles,#wdPlay){gap:8px}
+#game.wd-on #challengeCard[data-wd="11"].wd-build #tiles{justify-content:center;padding-bottom:4px}
+#game.wd-on #challengeCard[data-wd="11"].wd-build .tile:not(.undo){position:relative;display:grid;place-items:center;min-width:4.2rem;min-height:4.9rem;padding:17px 9px 11px;border:0;border-radius:10px;background:#FFFDF6;color:#1C1A33;box-shadow:0 0 0 1px #CFC8E8,0 7px 12px -7px rgba(28,26,51,.7);font-size:1.14rem;overflow-wrap:anywhere}
+#game.wd-on #challengeCard[data-wd="11"].wd-build .tile::after{content:var(--pw);position:absolute;top:5px;left:8px;font:700 .82rem/1 "Atkinson Hyperlegible",sans-serif;color:#C9303D}
+#game.wd-on #challengeCard[data-wd="11"].wd-build #tiles .tile:nth-child(odd){rotate:-1.6deg}
+#game.wd-on #challengeCard[data-wd="11"].wd-build #tiles .tile:nth-child(3n){rotate:1.4deg}
+#game.wd-on #challengeCard[data-wd="11"].wd-build #wdPlay{justify-content:center;border:0;padding:8px;border-radius:14px;background:color-mix(in srgb,var(--gmc) 16%,transparent)}
+#game.wd-on #challengeCard[data-wd="11"].wd-build #wdPlay .tile{min-height:4.4rem;min-width:3.6rem;padding:17px 8px 9px;font-size:1.05rem}
+#game.wd-on #challengeCard[data-wd="11"].wd-build #wdPlay i{width:3.1rem;min-height:4.4rem;border-radius:10px}
+
+#game.wd-on #challengeCard[data-wd="11"].wd-build #tiles .tile:not(.undo){animation:wdDeal .34s cubic-bezier(.2,.9,.3,1.1) backwards}
+#game.wd-on #challengeCard[data-wd="11"].wd-build #tiles .tile:nth-child(2){animation-delay:.04s}
+#game.wd-on #challengeCard[data-wd="11"].wd-build #tiles .tile:nth-child(3){animation-delay:.08s}
+#game.wd-on #challengeCard[data-wd="11"].wd-build #tiles .tile:nth-child(4){animation-delay:.12s}
+#game.wd-on #challengeCard[data-wd="11"].wd-build #tiles .tile:nth-child(5){animation-delay:.16s}
+#game.wd-on #challengeCard[data-wd="11"].wd-build #tiles .tile:nth-child(n+6){animation-delay:.2s}
+@keyframes wdDeal{from{opacity:0;transform:translate(70px,-60px) rotate(16deg)}to{opacity:1;transform:none}}
+
+/* ---------- Dialogues ---------- */
+#game.wd-on #dlgBox{display:none}
+.wd-scene{box-sizing:border-box;width:100%;max-width:640px;margin:0 auto;padding:16px 20px 6px;text-align:center}
+.wd-scene h2{margin:10px 0 6px;font-size:clamp(1.6rem,7.4vw,2.1rem);line-height:1.14;outline:0;text-wrap:balance}
+.wd-scene p:not(.wd-ok){margin:0 auto;max-width:36ch;font-size:1.1rem;line-height:1.42;color:var(--muted);text-wrap:balance}
+.wd-line{display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;align-items:end}
+.wd-face{width:62px;height:62px;border-radius:50%;background:color-mix(in srgb,var(--gmc,var(--violet)) 26%,var(--card))}
+.wd-bub{position:relative;padding:11px 48px 12px 15px;border-radius:18px 18px 18px 4px;background:var(--violet-soft)}
+html[dir=rtl] .wd-bub{padding:11px 15px 12px 48px;border-radius:18px 18px 4px 18px}
+.wd-bub > b{display:block;margin-bottom:2px;font-size:.9rem;color:var(--muted)}
+.wd-bub .tl-t{font-size:clamp(1.18rem,5.2vw,1.5rem)}
+.wd-bub .tl-rom{color:var(--violet)}
+#wdAsk.new .wd-bub{animation:wdBub .32s cubic-bezier(.2,1.3,.4,1) backwards}
+@keyframes wdBub{from{opacity:0;transform:translateY(8px) scale(.96)}to{opacity:1;transform:none}}
+/* your side of the talk: a reply that is still to be said */
+#game.wd-on #challengeCard[data-wd="12"] .screen{margin-inline-start:34px;border:2px dashed color-mix(in srgb,var(--gmc,var(--violet)) 60%,var(--muted));border-radius:18px 18px 4px 18px;background:none}
+html[dir=rtl] #game.wd-on #challengeCard[data-wd="12"] .screen{border-radius:18px 18px 18px 4px}
+#game.wd-on #challengeCard[data-wd="12"] #chTask{margin-inline-start:34px}
+.wd-past{border-top:0}
+.wd-past > div{width:fit-content;max-width:88%;margin:0 0 8px;padding:0 12px;border-radius:16px 16px 16px 4px;background:var(--violet-soft)}
+.wd-past > .y{margin-inline-start:auto;border-radius:16px 16px 4px 16px;background:var(--green-soft)}
+.wd-past .tl-line{border:0}
+.wd-done{display:inline-block;margin:3px 4px;padding:4px 12px;border-radius:999px;border:1px solid var(--line);color:var(--muted);font-size:1rem}
+.wd-done.on{border-color:transparent;background:var(--green-soft);color:var(--ink);font-weight:700}
+body.noanim :is(.wd-hit,.wd-foe i,.wd-mv .in,#wdPlay .tile,#tiles .tile,#submitBtn,.wd-bub){animation:none!important;transition:none}
+body.noanim .wd-hit{opacity:1}
+@media (prefers-reduced-motion:reduce){:is(.wd-foe i,#game.wd-on #tiles .tile,#wdPlay .tile,#submitBtn.wd-ready,#wdAsk.new .wd-bub){animation:none!important;transition:none}.wd-mv:is(.dash,.lunge,.hurt,.fall,.talk) .in{animation:none!important}.wd-hit{animation-name:wdFade}}
+@keyframes wdFade{0%,70%{opacity:1}100%{opacity:0}}

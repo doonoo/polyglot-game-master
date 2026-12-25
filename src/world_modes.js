@@ -12,7 +12,10 @@ Object.assign(I18N.en, {
   wd5_l:"The photo wall: {n} of {d} photos in this round", wd5_all:"{lv} words: {n} of {d} learned",
   wd6_l:"The island: {n} of {d} phrases known by heart", wd6_all:"{name}: {n} of {d} phrases known by heart", wd6_go:"Hide it, I'll try", wd6_look:"Phrase", wd6_hint:"Say it a few times. The question comes without it.", wd6_end:"{name}: done!", wd6_endN:"All its phrases are yours now.", wd6_next:"Sail on: {name}",
   wd7_l:"The train: stop {n} of {d}", wd7_all:"{lv} verbs: {n} of {d} learned",
-  wd8_l:"The path through the wood: {n} of {d} lanterns lit", wd8_all:"{lv} pairs: {n} of {d} told apart"
+  wd8_l:"The path through the wood: {n} of {d} lanterns lit", wd8_all:"{lv} pairs: {n} of {d} told apart",
+  wd10_l:"The gym: {kg} kg on the bar, question {n} of {d}", wd10_kg:"{n} kg", wd10_best:"{n} kg lifted, your best so far!", wd10_old:"{n} kg lifted. Your best: {b} kg", wd10_next:"Next workout",
+  wd11_l:"The arena: {h} hearts. {foe}: {hp} of {max}", wd11_go:"Attack · {n}", wd11_next:"Fight again", wd11_none:"No foe beaten yet", wd11_foes:"{n} of {d} foes beaten", wd11_dmg:"{n} damage, best chain ×{c}",
+  wd12_l:"Two people talking, {h} hearts left", wd12_past:"Earlier", wd12_say:"Your reply in {l}:", wd12_gap:"You want to say: “{m}”", wd12_next:"Another conversation"
 });
 Object.assign(I18N.es, {
   wd1_l:"El jardín de Leo: {n} de {d} plantadas en esta ronda", wd1_all:"Jardín {lv}: {n} de {d} lecciones en flor", wd1_grow:"{n} más creciendo",
@@ -21,8 +24,13 @@ Object.assign(I18N.es, {
   wd5_l:"La pared de fotos: {n} de {d} fotos en esta ronda", wd5_all:"Palabras {lv}: {n} de {d} aprendidas",
   wd6_l:"La isla: {n} de {d} frases de memoria", wd6_all:"{name}: {n} de {d} frases de memoria", wd6_go:"Ocúltala, voy a probar", wd6_look:"Frase", wd6_hint:"Dila unas cuantas veces. La pregunta viene sin ella.", wd6_end:"{name}: ¡completa!", wd6_endN:"Todas sus frases ya son tuyas.", wd6_next:"Seguir navegando: {name}",
   wd7_l:"El tren: parada {n} de {d}", wd7_all:"Verbos {lv}: {n} de {d} aprendidos",
-  wd8_l:"El camino del bosque: {n} de {d} faroles encendidos", wd8_all:"Parejas {lv}: {n} de {d} distinguidas"
+  wd8_l:"El camino del bosque: {n} de {d} faroles encendidos", wd8_all:"Parejas {lv}: {n} de {d} distinguidas",
+  wd10_l:"El gimnasio: {kg} kg en la barra, pregunta {n} de {d}", wd10_kg:"{n} kg", wd10_best:"{n} kg levantados, ¡tu mejor marca!", wd10_old:"{n} kg levantados. Tu mejor marca: {b} kg", wd10_next:"Siguiente entrenamiento",
+  wd11_l:"La arena: {h} corazones. {foe}: {hp} de {max}", wd11_go:"Atacar · {n}", wd11_next:"Otra pelea", wd11_none:"Ningún rival vencido todavía", wd11_foes:"{n} de {d} rivales vencidos", wd11_dmg:"{n} de daño, mejor cadena ×{c}",
+  wd12_l:"Dos personas hablando, quedan {h} corazones", wd12_past:"Antes", wd12_say:"Tu respuesta en {l}:", wd12_gap:"Quieres decir: “{m}”", wd12_next:"Otra conversación"
 });
+/* hearts in the sky on the left, for the modes that count them; pill = a pale ground for a picture that is full there */
+const wdHearts = (n, d, y, pill) => (pill ? [[-90, y, 1, TA.r(-15, -14, d * 23 + 7, 28, 14, "#fff", ' opacity=".86"')]] : []).concat(Array.from({length:d}, (_, i) => [-90 + i * 23, y, 1, WA.heart(0, 0, 1.08, i < n ? "" : pill ? "#CFCBE2" : "rgba(28,26,51,.3)")]));
 const wdLow = k => String(k || "").toLowerCase();
 const wdOf = st => t("wd_of", {n:Math.min(wdTen(st).length, WD_LEN), d:WD_LEN});
 
@@ -181,7 +189,7 @@ const wdIsle = st => wdStages(st);
 const wdThing = (i, s) => s ? `<g class="wd-thing${s === 1 ? " ghost" : ""}" data-s="${s}">${WA.ISLE[i][2]()}</g>` : "";
 const wdIslK = st => Math.max(0, islandsFor(st.target).findIndex(x => x.id === st.islandId)) % 4;
 WD[6] = {
-  len:WD_LEN, host:"pico", look:"wd6_look", hide:(st, c) => c.plan.kind !== "syllabus",      // when it is recalled later there is nothing to look at
+  len:WD_LEN, host:"pico", look:"wd6_look", has:(st, c) => c.plan.kind === "syllabus" && c.lesson.words.length > 0,      // when it is recalled later there is nothing to look at
   key:st => st.islandId,
   teach:(st, c) => c.plan.kind === "syllabus" && !c.studied && c.lesson.words.length > 0,
   back:st => WA.place.isle({k:wdIslK(st)}),
@@ -255,3 +263,144 @@ WD[8] = {
     return Object.assign({cast:["leo:cheer", "olga:cheer"], pic:WA.place.wood() + Array.from({length:WD_LEN}, (_, i) => TA.g(`translate(${20 + i * 40} ${i % 2 ? 312 : 290}) scale(${i % 2 ? 1.15 : 1})`, WA.lantern(true))).join(""), all:wdBar(st, "wd8_all")}, wdUp(st));
   }
 };
+
+/* ---------- 10 Grammar Gym ---------- */
+/* a plate for every right answer; after twelve the inner ones are swapped for heavier ones */
+const wdPlates = n => Array.from({length:Math.min(12, n)}, (_, i) => i < n - 12 ? "#2B2A44" : WA.PLATE[(i >> 1) % 5]);
+const wdKg = st => st.stats.correct * 5;
+const wdGymPt = (st, p) => (gymLessons(st.target, p.lv).find(x => x.idx === p.idx) || {label:uiLabel(p.t)}).label;
+WD[10] = {
+  len:0, teach:true, host:"bruno", boss:false,
+  stars:st => { const p = st.stats.correct / Math.max(1, st.stats.answered); return p >= .9 ? 3 : p >= .75 ? 2 : p >= .6 ? 1 : 0; },
+  back:() => WA.place.gym(),
+  slots:st => [[-62, 156, 1, TA.r(-40, -17, 80, 34, 6, "#2B2A44") + TA.r(-36, -13, 72, 26, 4, "#3B3960") + WA.txt(0, 7, t("wd10_kg", {n:wdKg(st)}), WA.fitText(t("wd10_kg", {n:wdKg(st)}), 20, 66), "#FFD45C")]],
+  // up it goes with a right answer, and down again
+  who(st, m){ const pl = wdPlates(st.stats.correct); return [["bruno", 424, 304, -.6, TA.actor("bruno", m === "sad" ? "think" : m)], ["leo", 200, 304, .6, m === "cheer" ? TA.actor("leo", "cheer") + WA.lift(pl) : TA.actor("leo", m) + WA.hair(pl)]]; },
+  label:st => t("wd10_l", {kg:wdKg(st), n:Math.min(st.stats.answered + 1, st.gym.rounds), d:st.gym.rounds}),
+  prog:st => t("wd_of", {n:st.stats.answered, d:st.gym.rounds}),
+  page:(st, c) => ({title:wdGymPt(st, c.plan)}),
+  over(st){
+    const kg = wdKg(st), best = wdP().best, k = "10|" + LANG_CODE[st.target], old = +best[k] || 0, poor = !WD[10].stars(st), g = $("overText").querySelector(".gover ul"), pl = wdPlates(st.stats.correct);
+    if(kg > old){ best[k] = kg; st.rd.top = 1; try{ saveProfile(); }catch(e){} }
+    return {
+      title:t(poor ? "gKeepT" : "gDoneT"), cast:[], sub:esc(st.rd.top ? t("wd10_best", {n:kg}) : t("wd10_old", {n:kg, b:Math.max(old, kg)})), next:t("wd10_next"),
+      pic:WA.place.gym() + TA.g("translate(322 418) scale(-.94 .94)", TA.actor("bruno", poor ? "think" : "cheer")) + TA.g("translate(142 418) scale(.94)", poor ? TA.actor("leo", "think") + WA.hair(pl) : TA.actor("leo", "cheer") + WA.lift(pl)),
+      extra:g ? `<div class="gover">${g.outerHTML}</div>` : ""
+    };
+  }
+};
+
+/* ---------- 11 Card Clash ---------- */
+const wdPow = st => 8 * (1 + .25 * Math.min(st.card.chain, 6));      // what one card is worth: it grows with the chain (cards.js)
+let wdHold = -1, wdKo = 0;      // a beaten foe stays for a moment, so everybody sees it fall
+const wdFoe = st => wdHold >= 0 ? wdHold : Math.min(st.card.foe, CARD_FOES.length - 1);
+const WD_FOE_K = [.86, .78, .74];
+function wdFoeBar(el){
+  const c = S.card, held = wdHold >= 0;
+  let b = el.querySelector(".wd-foe");
+  if(!b){ b = document.createElement("div"); b.className = "wd-foe"; b.innerHTML = `<b dir="auto"></b><span><i></i></span>`; el.append(b); }
+  b.firstChild.textContent = cardFoeName(CARD_FOES[wdFoe(S)]);
+  b.querySelector("i").style.width = held ? "0%" : Math.max(0, Math.min(100, 100 * c.hp / c.max)) + "%";
+}
+/* a number that flies up from whoever was hit */
+function wdHit(el, text, side, big){
+  const b = document.createElement("b"); b.className = "wd-hit " + side + (big ? " big" : ""); b.textContent = text; el.append(b);
+  setTimeout(() => b.remove(), 1500);
+}
+function wdMoveOnce(el, id, cls, ms){
+  const g = el.querySelector(`[data-id="${id}"]`); if(!g) return;
+  g.classList.remove("walk", "enter", cls); void g.getBoundingClientRect(); g.classList.add(cls); setTimeout(() => g.classList.remove(cls), ms);
+}
+WD[11] = {
+  len:0, boss:false, box:"-110 108 620 198",
+  stars:st => st.hp >= 4 ? 3 : st.hp >= 2 ? 2 : 1,
+  key:st => "f" + wdFoe(st),
+  back:st => WA.place.arena({k:wdFoe(st)}),
+  slots:st => wdHearts(st.hp, CARD_HEARTS, 126),
+  who(st, m){
+    const c = st.card, k = wdFoe(st), mood = wdHold >= 0 ? "sad" : m === "cheer" ? "wow" : m === "sad" ? "cheer" : c.hp < c.max * .34 ? "angry" : "happy";
+    return [["leo", 34, 306, .68, wdLeo(m)], ["foe", 366, 306, WD_FOE_K[k], WA.foe(k, mood)]];
+  },
+  label:st => t("wd11_l", {h:st.hp, foe:cardFoeName(CARD_FOES[wdFoe(st)]), hp:Math.max(0, st.card.hp), max:st.card.max}),
+  prog:st => t("kFoe", {n:Math.min(st.card.foe + 1, CARD_FOES.length), d:CARD_FOES.length}),
+  before(fresh, j){
+    const ev = S.card.ev; if(!fresh || !j || !ev || !(ev.ko >= 0) || ev.id === wdKo) return;
+    wdKo = ev.id; wdHold = ev.ko;
+    clearTimeout(this.t);
+    this.t = setTimeout(() => { wdHold = -1; const el = $("wdStrip"); if(!el || !wdLive(S) || S.mode !== 11 || S.status !== "playing") return; wdStrip(); wdFoeBar(el); wdMoveOnce(el, "foe", "enter", 700); }, animOn ? 1500 : 60);
+  },
+  act(el, fresh, j){
+    wdFoeBar(el);
+    const ev = S.card.ev; if(!fresh || !j || !ev || ev.id === el.wdEv) return;
+    el.wdEv = ev.id;
+    if(ev.hit){ wdMoveOnce(el, "foe", "lunge", 700); wdHit(el, "−❤️", "leo"); return; }
+    wdMoveOnce(el, "leo", "dash", 700); wdMoveOnce(el, "foe", ev.ko >= 0 ? "fall" : "hurt", ev.ko >= 0 ? 1600 : 700);
+    wdHit(el, "−" + ev.dmg + (ev.linked ? " 🔗" : ""), "foe", ev.linked || ev.dmg >= 60);
+  },
+  go(st, n){ return t("wd11_go", {n:Math.round(wdPow(st) * n)}); },
+  pow:st => wdPow(st),
+  over(st){
+    const c = st.card, won = st.status === "conquered", k = won ? CARD_FOES.length - 1 : Math.min(c.foe, CARD_FOES.length - 1), n = Math.min(c.foe, CARD_FOES.length);
+    return {
+      title:t(won ? "kWinT" : "kLoseT"), cast:[], next:t("wd11_next"), score:t("wd11_dmg", {n:c.dealt, c:c.best}), all:[n, CARD_FOES.length, t("wd11_foes", {n, d:CARD_FOES.length})],
+      pic:WA.place.arena({k}) + TA.g(`translate(292 412) scale(${WD_FOE_K[k] * 1.16})`, WA.foe(k, won ? "sad" : "cheer")) + TA.g("translate(98 418)", TA.actor("leo", won ? "cheer" : "sad"))
+    };
+  }
+};
+
+/* ---------- 12 Dialogues ---------- */
+/* where each talk happens (one of the story's places), with whom, and what the sign there says when it isn't the story's
+   word: English, Spanish, French, Portuguese, Chinese, Arabic */
+const WD_TALK = {cafe:["cafe", "tomas"], meet:["village", "fay"], taxi:["city", "bruno", ["Taxi", "Taxi", "Taxi", "Táxi", "出租车", "تاكسي"]], family:["house", "nia"], market:["market", "rosa"], bus:["rain", "greta"], phone:["clock", "duck"],
+  directions:["cross", "nia"], clothes:["market", "duck", ["Clothes", "Ropa", "Vêtements", "Roupas", "服装", "ملابس"]], plans:["garden", "frog"], restaurant:["dining", "paco"], train:["train", "greta"], hobbies:["river", "bruno"], party:["fest", "mimi", ["Party", "Fiesta", "Fête", "Festa", "派对", "حفلة"]],
+  doctor:["hall", "olga"], hotel:["hotel", "paco"], flat:["house", "mayor"], luggage:["train", "greta"], repair:["city", "owlet", ["Repairs", "Reparaciones", "Réparations", "Consertos", "维修", "تصليح"]], carhire:["rain", "bruno"], course:["school", "tomas", ["Courses", "Cursos", "Cours", "Cursos", "课程", "دورات"]],
+  interview:["news", "fay", ["Interviews", "Entrevistas", "Entretiens", "Entrevistas", "面试", "مقابلات"]], complaint:["city", "duck", ["Returns", "Devoluciones", "Retours", "Devoluções", "退货", "المرتجعات"]], neighbour:["house", "bruno"], remote:["cafe", "rosa"], meeting:["hall", "mayor"], advice:["garden", "nia"], film:["theatre", "frog"]};
+const wdSc = st => dlgFind(wdStay || st.dlg.order[Math.min(st.dlg.si, st.dlg.order.length - 1)]) || dlgScenes(st.level)[0];
+const wdTalk = sc => WD_TALK[sc.id] || ["cafe", "tomas"];
+let wdStay = "";      // the last answer of a talk is still said where it took place
+/* the sign in the picture, in the language of the course: the chapters of the story have them all */
+const wdSign = (place, code) => { for(const lv in TALE) for(const c of TALE[lv]) if(c.place === place) return tlIn(c.sign, code); return ""; };
+const wdPlaceOf = (sc, code) => { const [place, , sign] = wdTalk(sc); return talePlace(place, {plain:1, word:sign ? tlIn(sign, code) : wdSign(place, code)}); };
+const wdFace = id => { const h = TA.H[id], k = h * .56; return `<svg class="wd-face" viewBox="${-k / 2} ${-h - 3} ${k} ${k}" aria-hidden="true" focusable="false">${TA.actor(id, "happy")}</svg>`; };
+WD[12] = {
+  len:0, boss:false,
+  key:st => wdSc(st).id,
+  back:st => wdPlaceOf(wdSc(st), LANG_CODE[st.target]),
+  slots:st => wdHearts(st.hp, DLG_HEARTS, 150, true),
+  before(fresh, j){ const d = S.dlg, c = S.current; wdStay = j && c && c.plan.ti === 0 && !c.plan.again && d.si > 0 ? d.order[d.si - 1] : ""; },
+  who:(st, m) => { const id = wdTalk(wdSc(st))[1]; return [["leo", 96, 304, .64, wdLeo(m)], ["with", 330, 304, -.64, TA.actor(id, m === "sad" ? "think" : "happy")]]; },
+  act(el, fresh){ if(fresh) setTimeout(() => wdMoveOnce(el, "with", "talk", 500), 350); },
+  label:st => t("wd12_l", {h:st.hp}),
+  prog:st => t("dScene", {n:Math.min(st.dlg.si + 1, st.dlg.order.length), d:st.dlg.order.length}),
+  teach:(st, c) => !!(c.challenge.dlg && c.plan.ti === 0 && !c.plan.again),
+  look:"wd12_past", has:(st, c) => !!(c.challenge.dlg && c.challenge.dlg.hist.length > 1),
+  scene(st, c){
+    const sc = dlgFind(c.challenge.dlg.sid) || wdSc(st);
+    return {pic:wdPlaceOf(sc, LANG_CODE[st.target]), cast:["leo:happy", wdTalk(sc)[1] + ":happy"], title:sc.t[dlgUi()] || sc.t.en, note:(sc.note && (sc.note[dlgUi()] || sc.note.en)) || ""};
+  },
+  // the talk so far
+  page(st, c){
+    const d = c.challenge.dlg, code = c.challenge.al, nat = LANG_CODE[st.native];
+    return {title:d.t, body:"", words:`<div class="tl-lines wd-past">${d.hist.map(l => `<div class="${l.w}">${tlLine(code === "zh" ? xlSpace(l.tx) : l.tx, l.r || "", l.tr, code, nat)}</div>`).join("")}</div>`};
+  },
+  // one line at a time, from the person who says it; what it means only when asked
+  first:true,
+  ask(st, ch){
+    const d = ch.dlg; if(!d || !d.hist.length) return null;
+    const id = wdTalk(dlgFind(d.sid) || wdSc(st))[1], code = ch.al, l = d.hist[d.hist.length - 1], tx = code === "zh" ? xlSpace(l.tx) : l.tx;
+    $("chTask").textContent = t(ch.dvar === "gap" ? "wd12_gap" : "wd12_say", {l:langLabel(st.target), m:ch.mean || ""});
+    return [`<div class="wd-line">${wdFace(id)}<div class="wd-bub"><p class="tl-t" lang="${TL_TAG(code)}" dir="${TL_DIR(code)}">${esc(tx)}</p>${l.r ? `<p class="tl-rom" dir="ltr">${esc(l.r)}</p>` : ""}${tlMean ? `<p class="tl-m" dir="auto">${esc(l.tr)}</p>` : `<button type="button" class="tl-see" data-wdsee="${esc(l.tr)}">${esc(t("tl_mean"))}</button>`}${tlTts() ? `<button type="button" class="tl-hear" data-wdsay="${esc(tx)}" data-who="${id}" data-lang="${code}" aria-label="${esc(t("hear"))}">🔊</button>` : ""}</div></div>`, false];
+  },
+  over(st){
+    wdStay = "";
+    const d = st.dlg, won = st.status === "conquered", sc = wdSc(st), who = wdTalk(sc)[1], n = Math.min(d.si, d.order.length);
+    return {title:t(won ? "dWinT" : "dLoseT"), pic:wdPlaceOf(sc, LANG_CODE[st.target]), cast:[won ? "leo:cheer" : "leo:sad", who + (won ? ":cheer" : ":think")],
+      sub:d.order.map((id, i) => { const s = dlgFind(id); return s ? `<span class="wd-done${i < n ? " on" : ""}">${i < n ? "✓ " : ""}${esc(s.t[dlgUi()] || s.t.en)}</span>` : ""; }).join(" "), next:t("wd12_next")};
+  }
+};
+$("challengeCard").addEventListener("click", e => {
+  const b = e.target.closest("[data-wdsee],[data-wdsay]"); if(!b) return;
+  if(b.dataset.wdsay) return tlSpeak(b.dataset.wdsay, b.dataset.lang, b.dataset.who, S.level);
+  try{ Sound.tap(); }catch(err){}
+  const p = document.createElement("p"); p.className = "tl-m"; p.dir = "auto"; p.textContent = b.dataset.wdsee; b.replaceWith(p);
+});

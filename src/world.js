@@ -77,7 +77,7 @@ applyResult = wrap("applyResult", "world", applyResult, orig => function(st, cor
   if(st !== S) return;
   const p = wdP();
   if(st.event && d.len){ const k = [wdM(st.mode), LANG_CODE[st.target], lv].join("|"); p.lv[k] = (p.lv[k] || 0) + 1; }
-  if(rd.end || st.status === "conquered") luAward(st, wdStars(rd));
+  if(rd.end || st.status === "conquered") luAward(st, d.stars ? d.stars(st) : wdStars(rd));
 });
 
 /* ---------- the strip ---------- */
@@ -171,15 +171,24 @@ function wdFresh(){
 function wdGame(fresh){
   const g = $("game"), live = wdLive(S) && S.status === "playing", d = live && wdDef(S);
   g.classList.toggle("wd-on", !!live);
-  if(!live){ for(const id of ["wdStrip", "wdStop", "wdOk", "wdRule", "wdAsk"]) if($(id)) $(id).remove(); $("judgeCard").classList.remove("wd-off"); return; }
+  if(!live){
+    if($("wdStrip")) $("submitBtn").textContent = t("submit");
+    for(const id of ["wdStrip", "wdStop", "wdOk", "wdRule", "wdAsk", "wdPlay"]) if($(id)) $(id).remove();
+    $("judgeCard").classList.remove("wd-off"); $("challengeCard").classList.remove("wd-own", "wd-build"); delete $("challengeCard").dataset.wd;
+    return;
+  }
   const rd = wdRd(S), j = S.judgement;
   if(j && !j.correct && rd.seen !== rd.n){
     rd.seen = rd.n;
     if(j.answer && j.qgame !== "Match Madness") rd.miss.push({a:j.rw && j.rw.fix ? j.rw.fix : j.answer, m:j.mean || j.question || "", al:j.qal || ""});
   }
+  if(d.before) d.before(fresh, j);
   const pop = wdStrip();
+  if(d.act) d.act($("wdStrip"), fresh, j);
   if(fresh && j && j.correct && pop) wdSpark(pop);
   wdAsk(d);
+  wdPlay();
+  if(!d.go || !wdBuilds()) $("submitBtn").textContent = t("submit");
   // how to answer a verb round is said three times, not every time
   if(S.current && S.stats.answered > 2) for(const k in GMT) if(GMT[k].cHow && $("chTask").textContent.includes(GMT[k].cHow)) $("chTask").textContent = $("chTask").textContent.replace(GMT[k].cHow, "").trim();
   const stop = wdStops();
@@ -288,7 +297,7 @@ function wdGoOn(){
 }
 /* 📖 in the question's head opens the page again */
 function wdRuleBtn(d){
-  let b = $("wdRule"); const c = S.current, on = !!(d.teach && c && c.plan && !c.plan.boss && (c.lesson.body || c.lesson.words.length) && !(d.hide && d.hide(S, c)));
+  let b = $("wdRule"); const c = S.current, on = !!(d.teach && c && c.plan && !c.plan.boss && (d.has ? d.has(S, c) : c.lesson.body || c.lesson.words.length));
   if(!on){ if(b) b.remove(); return; }
   if(!b){ b = document.createElement("button"); b.id = "wdRule"; b.type = "button"; b.addEventListener("click", () => { try{ Sound.tap(); }catch(e){} wdBook(true); }); document.querySelector("#challengeCard .ch-head").append(b); }
   b.textContent = "📖 " + t(d.look || "wd_rule");
@@ -300,9 +309,43 @@ function wdAsk(d){
   let box = $("wdAsk");
   card.classList.toggle("wd-own", !!own);
   if(!html){ if(box) box.remove(); return; }
-  if(!box){ box = document.createElement("div"); box.id = "wdAsk"; card.querySelector(".screen").before(box); }
+  if(!box){ box = document.createElement("div"); box.id = "wdAsk"; (d.first ? $("chTask") : card.querySelector(".screen")).before(box); }
   if(box.wdHtml !== html){ box.wdHtml = html; box.innerHTML = html; box.classList.remove("new"); void box.offsetWidth; box.classList.add("new"); }
 }
+
+/* tiles that make a sentence or a word go into a row of their own instead of the text box: one place for every tile, and
+   a tap on a placed one takes it back. (Mandarin and Arabic rounds that are typed keep their box: there the tiles only help.) */
+function wdBuilds(){
+  const ch = S && S.current && S.current.challenge, box = $("tiles");
+  return !!(ch && wdLive(S) && !box.hidden && /^(words|letters)$/.test(box.dataset.mode) && (ch.game === "Syntax Scramble" || ch.card || ch.dvar === "tiles"));
+}
+function wdPlay(){
+  let row = $("wdPlay"); const on = wdBuilds(), card = $("challengeCard");
+  card.classList.toggle("wd-build", on);
+  if(!on){ if(row) row.remove(); return; }
+  if(!row){
+    row = document.createElement("div"); row.id = "wdPlay"; row.setAttribute("aria-live", "polite"); $("tiles").before(row);
+    row.addEventListener("click", e => { const b = e.target.closest("[data-wp]"); if(!b) return; try{ Sound.untile(); }catch(err){} picked.splice(+b.dataset.wp, 1); wdPut(); });
+  }
+  wdPut();
+}
+function wdPut(){
+  const row = $("wdPlay"), ch = S.current.challenge, box = $("tiles"), all = [...box.querySelectorAll(".tile[data-i]")], letters = box.dataset.mode === "letters";
+  const n = ch.card ? ch.card.n : ch.dvar === "tiles" ? canon(ch.acc[0]).split(" ").filter(Boolean).length : all.length;
+  row.dir = box.dir || "ltr"; row.className = letters ? "letters" : "";
+  row.innerHTML = picked.map((i, k) => `<button type="button" class="tile" data-wp="${k}"${all[i].dataset.r ? ` data-r="${esc(all[i].dataset.r)}"` : ""}>${esc(all[i].textContent)}</button>`).join("") + "<i></i>".repeat(Math.max(0, n - picked.length));
+  all.forEach(x => x.classList.toggle("used", picked.includes(+x.dataset.i)));
+  $("answer").value = picked.map(i => all[i].textContent).join(letters ? "" : " ");
+  const d = wdDef(S), b = $("submitBtn");
+  if(d.pow) for(const box of [row, $("tiles")]) box.style.setProperty("--pw", `"${Math.round(d.pow(S))}"`);
+  if(d.go) b.textContent = picked.length ? d.go(S, picked.length) : t("submit");
+  b.classList.toggle("wd-ready", picked.length >= n);
+}
+$("tiles").addEventListener("click", () => { if($("wdPlay") && wdBuilds()) wdPut(); });
+document.addEventListener("keydown", e => {
+  if(e.key !== "Backspace" || !$("wdPlay") || $("game").hidden || !picked.length || kbTyping(document.activeElement) && document.activeElement.offsetParent) return;
+  e.preventDefault(); picked.pop(); wdPut();
+});
 
 /* ---------- a page for what is new ---------- */
 const wdRom = (w, code) => TL_ROM[code] ? XL_ROM[xlKey(first(String(w)))] || XL_ROM[xlKey(canon(String(w)))] || "" : "";
@@ -313,6 +356,14 @@ function wdBook(look){
     tlBackToGame(!look);
   }};
   tlPage();
+  const sc = !look && d.scene && d.scene(S, c);
+  if(sc){       // a place to go to: the picture, and what this is about
+    tlEl.innerHTML = tlTop(false) + `<div class="tl-pic" dir="ltr">${wdPic(sc.pic, sc.cast, "", "0 -90 400 530")}</div>
+      <div class="wd-scene">${S.judgement && S.judgement.correct ? `<p class="wd-ok">${wdSaid(S.judgement)}</p>` : ""}<h2 id="tlBookT" tabindex="-1">${esc(sc.title)}</h2>${sc.note ? `<p>${esc(sc.note)}</p>` : ""}</div>
+      <div class="tl-dock"><button type="button" class="primary tl-next">${esc(t("wd_go"))}</button></div>`;
+    tlEl.querySelector(".tl-en").hidden = true;
+    return wdFocus(tlEl.querySelector(".tl-next"));
+  }
   const words = l.words.map(w => { const x = first(String(w.w)); return tlLine(code === "zh" ? xlSpace(x) : x, wdRom(w.w, code), first(String(w.m)), code, nat, true); }).join("");
   const page = d.page ? d.page(S, c) || {} : {}, title = page.title || uiLabel(l.title), body = page.body == null ? md(uiLesson(l.body || "")) : page.body, j = S.judgement;
   const list = page.words == null ? words && `<div class="tl-lines">${words}</div>` : page.words;
@@ -330,16 +381,16 @@ function wdBook(look){
 }
 
 /* ---------- the results page ---------- */
-const wdPic = (svg, cast, front) => {
+const wdPic = (svg, cast, front, box) => {
   const at = tlPlaces(cast.map(a => ({id:a.split(":")[0]})));
-  return `<svg class="tl-cast" viewBox="${WA_FULL}" preserveAspectRatio="xMidYMax meet" aria-hidden="true" focusable="false">${svg}${cast.map((a, i) => { const [id, mood] = a.split(":"); return `<g class="tl-act" style="--i:${i}" transform="translate(${at[i][0]} 418) scale(${i && at[i][0] > 210 ? -at[i][1] : at[i][1]} ${at[i][1]})"><g class="in">${TA.actor(id, mood || "happy")}</g></g>`; }).join("")}${front || ""}</svg>`;
+  return `<svg class="tl-cast" viewBox="${box || WA_FULL}" preserveAspectRatio="xMidYMax meet" aria-hidden="true" focusable="false">${svg}${cast.map((a, i) => { const [id, mood] = a.split(":"); return `<g class="tl-act" style="--i:${i}" transform="translate(${at[i][0]} 418) scale(${i && at[i][0] > 210 ? -at[i][1] : at[i][1]} ${at[i][1]})"><g class="in">${TA.actor(id, mood || "happy")}</g></g>`; }).join("")}${front || ""}</svg>`;
 };
 function wdOver(again){
   const d = wdDef(S), rd = wdRd(S), end = S.status !== "playing", ov = $("over");
   if(!end) showOnly("over");
   wdOverOff();
   ov.classList.add("wd"); ov.classList.toggle("wd-round", !end);
-  const v = d.over(S, end), lost = end && S.status !== "conquered", stars = v.stars === undefined ? (lost ? 0 : wdStars(rd)) : v.stars;
+  const v = d.over(S, end), lost = end && S.status !== "conquered", stars = lost ? 0 : d.stars ? d.stars(S) : wdStars(rd);
   const code = LANG_CODE[S.target], nat = LANG_CODE[S.native], miss = [], seen = new Set();
   for(const m of rd.miss.slice().reverse()) if(!seen.has(m.a) && miss.length < 6){ seen.add(m.a); miss.push(m); }
   const line = m => { const own = m.al === nat && m.al !== code, a = own ? m.m : m.a, b = own ? m.a : m.m, x = code === "zh" ? xlSpace(a) : a; return tlLine(x, TL_ROM[code] ? XL_ROM[xlKey(a)] || "" : "", b, code, nat); };
@@ -348,7 +399,7 @@ function wdOver(again){
     <h2 class="display${lost ? "" : " win"}" tabindex="-1">${esc(v.title || t(rd.w ? "wd_round" : "wd_perfect", {n:rd.no}))}</h2>
     ${stars ? `<p class="tl-stars" aria-label="${stars} / 3">${[1, 2, 3].map(n => `<i class="${n <= stars ? "on" : ""}" style="--i:${n}">★</i>`).join("")}</p>` : ""}
     ${v.sub ? `<p class="wd-sub">${v.sub}</p>` : ""}
-    <p class="tl-score">${esc([v.gain, t(rd.w ? "wd_score" : "wd_score0", {r:rd.r, w:rd.w})].filter(Boolean).join(" · "))}</p>
+    <p class="tl-score">${esc([v.gain, v.score === undefined ? t(rd.w ? "wd_score" : "wd_score0", {r:rd.r, w:rd.w}) : v.score].filter(Boolean).join(" · "))}</p>
     ${v.all ? `<div class="wd-all"><div class="bar"><i style="width:${Math.round(100 * v.all[0] / Math.max(1, v.all[1]))}%"></i></div><small>${esc(v.all[2])}</small></div>` : ""}
     <div class="tl-cta">${end ? "" : `<button type="button" class="primary" id="wdNext">${esc(v.next || t("wd_next"))}</button>`}</div>
     <ul id="wdNews" hidden></ul>
@@ -360,7 +411,7 @@ function wdOver(again){
   window.scrollTo(0, 0);
   if(again) return;
   wdFocus(box.querySelector(".tl-cta button"));
-  if(!lost) tlCheer(box, 300);
+  if(stars) tlCheer(box, 300);
   if(!lost && !end && (S.event || !rd.w)) try{ confetti(S.event ? 140 : 60); }catch(e){}
 }
 /* the old end page gets its button back before anybody else draws on it */
@@ -390,8 +441,8 @@ document.addEventListener("keydown", e => {
 /* ---------- every mode keeps its place ----------
    A snapshot, not the whole run: the finished lessons by name (an update may add lessons), the review queue, the words and
    the score. The question is not in it; coming back starts with a new one. In the profile, so a backup takes it along. */
-const WD_KEEP = new Set([1, 4, 5, 6, 7, 8]);
-const wdKey = (mode, target, native, level, isl) => [wdM(mode), LANG_CODE[target], LANG_CODE[native], mode === 6 ? isl : level].join("|");
+const WD_KEEP = new Set([1, 4, 5, 6, 7, 8, 10, 11, 12]), WD_SUB = {10:"gym", 11:"card", 12:"dlg"};      // the last three keep their state in a part of their own
+const wdKey = (mode, target, native, level, isl) => [wdM(mode), LANG_CODE[target], LANG_CODE[native], mode === 6 ? isl : mode === 10 ? "" : level].join("|");
 const wdKeyOf = st => wdKey(st.mode, st.target, st.native, st.level, st.islandId);
 const wdKeeps = st => !!(st && WD_KEEP.has(wdM(st.mode)) && st.status === "playing" && st.clock !== "attack" && st.stats && st.stats.answered > 0);
 let wdDrop = false;      // Start over: the run on screen is not worth keeping
@@ -401,6 +452,7 @@ function wdStash(st){
   if(st.syllabus) o.done = st.syllabus.filter((_, i) => st.done[i]);
   if(st.hit && st.syllabus) o.hit = st.syllabus.map((k, i) => [k, st.hit[i]]).filter((x, i) => x[1] != null && !st.done[i]);
   if(st.cefr) o.cefr = 1;
+  const sub = WD_SUB[st.mode]; if(sub){ o[sub] = clone(st[sub]); o.hp = st.hp; delete o.done; }
   if(st.mode === 5){ o.vc = st.vocabCleared; o.seen = (st.seenW || []).slice(-400); o.won = st.won || []; }
   const run = wdP().run, keys = Object.keys(run);
   run[wdKeyOf(st)] = o;
@@ -414,6 +466,8 @@ function wdWake(st, o){
   st.lu = {stars:+o.lu || 0, got:[], ev:null, n:0};
   st.rd = wdRound(+o.no || 1);
   if(o.cefr) st.cefr = 1;
+  const sub = WD_SUB[st.mode];
+  if(sub){ if(o[sub]) st[sub] = clone(o[sub]); if(+o.hp > 0) st.hp = +o.hp; if(st.gym && st.gym.picks.length) st.level = st.gym.picks[0].lv; return st; }
   if(st.mode === 5){ st.vocabCleared = +o.vc || 0; st.seenW = o.seen || []; st.won = o.won || []; }
   else {
     const keep = enxNew; enxNew = st;      // the lessons in the language this run is taught in, whatever the menu is set to
@@ -437,7 +491,7 @@ function wdResume(){
   const m = setup.mode, isl = m === 6 ? wdIsland(setup.target, setup.native) : "", got = profile.clock === "attack" ? null : wdSaved(m, setup.target, setup.native, setup.level, isl);
   if(m === 6) setup.island = isl;
   if(!got) return false;
-  if(!got.now) S = wdWake(freshState({mode:m, target:setup.target, native:setup.native, level:setup.level, islandId:isl}), got.o);
+  if(!got.now) S = wdWake(freshState({mode:m, target:setup.target, native:setup.native, level:setup.level, islandId:isl, order:got.o.dlg && got.o.dlg.order}), got.o);
   else {
     // the switches in the menu count for a run that goes on, too; another way to answer needs another question
     S.mode = m;
