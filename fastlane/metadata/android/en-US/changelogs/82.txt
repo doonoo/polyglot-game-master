@@ -5,4 +5,4 @@ Every game mode now has a place of its own.
 - New rules and words get a page first, and a miss stops to explain.
 - All modes are pictures in the menu: tap one and play.
 - Two players play in the same places.
-- French, Portuguese, Chinese and Arabic texts rewritten; accent keys for French and Portuguese.
+- Many French, Portuguese, Chinese and Arabic texts rewritten; accent keys for French and Portuguese.
