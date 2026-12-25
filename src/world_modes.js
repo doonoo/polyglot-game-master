@@ -448,3 +448,4 @@ function wdMeet(id, code, mood){
   const sc = {id:"ms:" + id}, who = wdTalk(sc)[1];
   return wdBand(wdPlaceOf(sc, code) + TA.g("translate(96 304) scale(.64)", wdLeo(mood === "sad" ? "sad" : mood || "happy")) + TA.g("translate(330 304) scale(-.64 .64)", TA.actor(who, mood === "sad" ? "think" : mood === "cheer" ? "cheer" : "happy")));
 }
+if(window.__PGM_TEST) Object.assign(window.__wd, {wdNumPic, wdDigits, WD_TALK, wdPlaceOf, wdMeet, wdWire});

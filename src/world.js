@@ -59,8 +59,9 @@ const wdRound = no => ({no, n:0, r:0, w:0, got:[], miss:[], end:null});
 function wdRd(st){ return st.rd && Array.isArray(st.rd.got) ? st.rd : (st.rd = wdRound(1)); }
 /* the up to ten right answers the picture shows: with Time Attack the round never ends and the picture starts anew */
 const wdTen = st => { const rd = wdRd(st), n = rd.r && rd.r % WD_LEN === 0 ? WD_LEN : rd.r % WD_LEN; return n ? rd.got.slice(-n) : []; };
-/* a boss is the end of every second round: it needs as many hits as the round still has questions (boss.js) */
-const wdBossDue = st => { const rd = wdRd(st); return rd.no % 2 === 0 && !rd.foe && !rd.end && rd.r >= wdLen(st) - bossMax(st); };
+/* a boss is the end of every second round, and of the next one after a lost fight. It needs as many hits as the round
+   still has questions (boss.js); st.bossRd = the round it came in last. */
+const wdBossDue = st => { const rd = wdRd(st), n = wdLen(st) - rd.r; return !rd.end && n > 1 && n <= bossMax(st) && rd.no - (st.bossRd || 0) >= (st.bossRematch ? 1 : 2); };
 const wdStars = rd => rd.w <= 1 ? 3 : rd.w <= 3 ? 2 : 1;
 /* The outermost layer: it runs on the preview copy and then on S, with the same outcome both times, so nothing here may
    touch anything but st (the stars, which go to the profile, are for the pass on S only). st.current is still the
@@ -73,7 +74,6 @@ applyResult = wrap("applyResult", "world", applyResult, orig => function(st, cor
   rd.n++;
   if(correct){ rd.r++; rd.got.push(d.got ? d.got(st, plan, ch, pre) : 1); if(rd.got.length > 40) rd.got.shift(); } else rd.w++;
   rd.pairs = Array.isArray(ch.pairs) ? ch.pairs : null;
-  if(st.bossJust === "lost") rd.foe = 1;      // it comes back in another round, not in this one
   if(d.after) d.after(st, correct, plan, rd);
   if(st.event) rd.up = lv;                    // the level that is finished now
   const len = wdLen(st);
@@ -263,7 +263,7 @@ function wdCard(j){
   const why = [...notes.map(esc), rule ? md(rule) : tips.length ? esc(tips[0]) : "", note].filter(Boolean), rom = TL_ROM[code] ? XL_ROM[xlKey(j.answer || "")] || "" : "";
   box.innerHTML = pairs ? `<ul class="wd-pairs">${pairs.map(p => `<li><b dir="auto">${esc(text(p[0]))}</b> <span dir="auto">${esc(text(p[1]))}</span></li>`).join("")}</ul>` :
     `<p class="wd-right" dir="auto">${al ? marks(al.ba) : esc(text(j.answer))}</p>${rom ? `<p class="wd-rom" dir="ltr">${esc(rom)}</p>` : ""}${mean ? `<p class="wd-mean" dir="auto"><i aria-hidden="true">💬</i> ${mean.querySelector("span").innerHTML}</p>` : ""}
-    ${yours && fbNorm(yours) !== fbNorm(j.answer) ? `<p class="wd-yours"><b>${esc(t("you"))}</b> <span dir="auto">${al ? marks(al.ya) : esc(text(yours))}</span></p>` : ""}
+    ${yours && (!j.correct || fbNorm(yours) !== fbNorm(j.answer)) ? `<p class="wd-yours"><b>${esc(t("you"))}</b> <span dir="auto">${al ? marks(al.ya) : esc(text(yours))}</span></p>` : ""}
     ${why.map(x => `<div class="wd-why">${x}</div>`).join("")}`;
   if(btns.length){ const row = document.createElement("div"); row.className = "wd-btns"; row.append(...btns); box.append(row); }
   if(mean) mean.remove(); if(fb) fb.hidden = true;
@@ -377,7 +377,7 @@ function wdPut(){
 }
 $("tiles").addEventListener("click", () => { if($("wdPlay") && wdBuilds()) wdPut(); });
 document.addEventListener("keydown", e => {
-  if(e.key !== "Backspace" || !$("wdPlay") || $("game").hidden || !picked.length || kbTyping(document.activeElement) && document.activeElement.offsetParent) return;
+  if(e.key !== "Backspace" || e.defaultPrevented || !$("wdPlay") || $("game").hidden || !picked.length || kbTyping(document.activeElement) && document.activeElement.offsetParent) return;
   e.preventDefault(); picked.pop(); wdPut();
 });
 
@@ -489,6 +489,7 @@ function wdStash(st){
   if(st.syllabus) o.done = st.syllabus.filter((_, i) => st.done[i]);
   if(st.hit && st.syllabus) o.hit = st.syllabus.map((k, i) => [k, st.hit[i]]).filter((x, i) => x[1] != null && !st.done[i]);
   if(st.cefr) o.cefr = 1;
+  if(st.bossRd){ o.boss = st.bossRd; o.back = st.bossRematch ? 1 : 0; }
   const sub = WD_SUB[st.mode]; if(sub){ o[sub] = clone(st[sub]); o.hp = st.hp; delete o.done; }
   if(st.mode === 5){ o.vc = st.vocabCleared; o.seen = (st.seenW || []).slice(-400); o.won = st.won || []; }
   const run = wdP().run, keys = Object.keys(run);
@@ -506,6 +507,7 @@ function wdWake(st, o){
   if(o.lb) st.lbId = String(o.lb);      // one run, one row on the scoreboard
   if(st.mode === 3){ if(hasLevel(3, st.target, o.lv)) st.level = o.lv; if(+o.hp > 0) st.hp = +o.hp; }
   if(o.cefr) st.cefr = 1;
+  if(+o.boss){ st.bossRd = +o.boss; st.bossRematch = o.back ? 1 : 0; }
   const sub = WD_SUB[st.mode];
   if(sub){ if(o[sub]) st[sub] = clone(o[sub]); if(+o.hp > 0) st.hp = +o.hp; if(st.gym && st.gym.picks.length) st.level = st.gym.picks[0].lv; return st; }
   if(st.mode === 5){ st.vocabCleared = +o.vc || 0; st.seenW = o.seen || []; st.won = o.won || []; }
@@ -638,4 +640,4 @@ confetti = wrap("confetti", "world", confetti, orig => function(){ if(!wdBusy())
 for(const k of ["levelUp", "badge", "loot"]) Sound[k] = (orig => function(...a){ if(!wdBusy()) return orig(...a); })(Sound[k]);
 /* read aloud: only the explanation while the answer card waits for Continue */
 turnLines = wrap("turnLines", "world", turnLines, orig => function(){ return S && S.status === "playing" && wdLive(S) && wdStops() ? judgeLines() : orig.apply(this, arguments); });
-if(window.__PGM_TEST) window.__wd = {WD, WA, wdLive, wdRd, wdStash, wdWake, wdSaved, wdResume, wdStartOver, wdIsland, wdKeyOf, wdNext, wdGoOn, wdStars, get P(){ return wdP(); }};
+if(window.__PGM_TEST) window.__wd = {WD, WA, wdLive, wdRd, wdStash, wdWake, wdSaved, wdResume, wdStartOver, wdIsland, wdKeyOf, wdNext, wdGoOn, wdStars, WD_LEN, WD_KEEP, get P(){ return wdP(); }, get news(){ return wdNews.slice(); }};

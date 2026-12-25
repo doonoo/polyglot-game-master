@@ -4,7 +4,7 @@
      never always lesson 1; the saved plan matches the challenge; a lesson not met in Story Mode opens with an
      easy tap game; mixed drills never come within two turns of each other and never more than seven apart.
    - Survivor: lessons in a random order. Numbers / Conjugation / Tricky Pairs: the first concept is one of the
-     first two, the next one of the next three not done.
+     first two, then points that were begun and the next three take turns (3.9: three right answers each).
    - Dialogues: four scenes per level (dialog_data2.js), two per run.
    - Content: Spanish / English A1–A2 have the new deep_*_more.js sentences; the Arabic إذا…فـ fix. */
 const fs = require("fs"), path = require("path"); const { JSDOM } = require("jsdom");
@@ -114,17 +114,23 @@ function start(mode, level, target, native){
         if(pl.idx > 1) fail("mode", m, "first concept should be one of the first two", pl.idx);
         f.add(pl.idx);
       }
-      let prev = pl;
-      for(let n = 0; n < 12 && P.S.status === "playing"; n++){
-        const st = P.S, p2 = st.current.plan;
+      // 3.9: a point is learned after three right answers. The next question is about a point that was begun (three at a
+      // time at most) or one of the next three that weren't, and not about the same one twice while there is another.
+      let prev = pl; const rights = {};
+      for(let n = 0; n < 24 && P.S.status === "playing"; n++){
+        const st = P.S, p2 = st.current.plan, hit = i => (st.hit || [])[i], all = st.syllabus.map((_, i) => i);
+        const begun = all.filter(i => !st.done[i] && hit(i) != null), fresh = all.filter(i => !st.done[i] && hit(i) == null);
+        if(begun.length > 3) fail("mode", m, "too many points at a time", begun.join(","));
         if(n && p2.kind === "syllabus" && !p2.boss){
-          const ex = prev && prev.kind === "syllabus" ? prev.idx : -1;
-          const undone = st.syllabus.map((_, i) => i).filter(i => !st.done[i] && i !== ex);
-          if(undone.indexOf(p2.idx) > 2) fail("mode", m, "next concept should be one of the next three not done", p2.idx, undone.slice(0, 4).join(","));
+          if(!begun.includes(p2.idx) && fresh.indexOf(p2.idx) > 2 || st.done[p2.idx]) fail("mode", m, "next point should be a begun one or one of the next three", p2.idx, "begun", begun.join(","), "next", fresh.slice(0, 4).join(","));
+          if(prev.kind === "syllabus" && prev.idx === p2.idx && begun.some(i => i !== p2.idx)) fail("mode", m, "the same point twice in a row", p2.idx);
         }
+        for(const i of all) if(st.done[i] && (rights[i] || 0) < 3 && !st.cycles) fail("mode", m, "learned after", rights[i] || 0, "right answers");
+        if(p2.kind === "syllabus") rights[p2.idx] = (rights[p2.idx] || 0) + 1;
         prev = p2;
         answer(true); next();
       }
+      if(!P.S.done.some(Boolean) && !P.S.cycles) fail("mode", m, "nothing learned after 24 right answers");
       toMenu();
     }
     if(f.size < 2) fail("mode", m, "runs should not always start on the same concept", [...f].join(","));
