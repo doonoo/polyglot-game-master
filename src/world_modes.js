@@ -68,9 +68,9 @@ const wdHeight = st => st.stats.correct * 10;
 WD[3] = {
   len:WD_LEN, ends:false,      // a new level doesn't cut the climb short: the camp tells it
   key:st => "z" + (wdRd(st).no - 1) % 4,
-  back:st => { const z = (wdRd(st).no - 1) % 4; return WA.place.peak({zone:z}) + TA.g("translate(486 172) scale(.72)", WA.camp(z, false)); },
+  back:st => { const z = (wdRd(st).no - 1) % 4; return WA.place.peak({zone:z}) + TA.g("translate(486 208) scale(.72)", WA.camp(z, false)); },
   slots:st => { const z = (wdRd(st).no - 1) % 4, n = wdTen(st).length; return Array.from({length:WD_LEN}, (_, i) => { const [x, y] = WA.ledge(i + 1); return [x + 9, y, .8, i < n ? WA.flag(z) : ""]; }).concat([0, 1, 2].map(i => [-88 + i * 27, 150, 1, i < st.hp ? WA.heart(0, 0, 1.25) : WA.heart(0, 0, 1.25, "rgba(28,26,51,.28)")])); },
-  who:(st, m) => { const [x, y] = WA.ledge(wdTen(st).length); return [["leo", x - 8, y, .5, wdLeo(m)]]; },
+  who:(st, m) => { const [x, y] = WA.ledge(wdTen(st).length); return [["leo", x - 8, y, .47, wdLeo(m)]]; },
   label:st => t("wd3_l", {n:wdTen(st).length, d:WD_LEN, hp:st.hp}),
   prog:st => t("wd3_m", {n:wdHeight(st)}),
   after(st, correct, plan, rd){ if(rd.r === WD_LEN && st.hp < 3 && st.clock !== "attack" && !luTP()){ st.hp++; rd.rest = 1; } },

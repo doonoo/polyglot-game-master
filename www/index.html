@@ -32003,7 +32003,7 @@ const WA = (() => {
   const can = pour => g(`rotate(${pour ? 28 : 0})`, l("M-9 6 C-22 -8 -14 -22 4 -14", "#3E86C9", 4) + p("M-10 -4 H16 L14 20 H-8Z", "#5AA7E8") + p("M15 6 L34 -8 L37 -4 L16 14Z", "#3E86C9") + e(37, -7, 3.4, 6, "#2F6FAE", ' transform="rotate(38 37 -7)"')) + (pour ? [[42, 10], [48, 20], [39, 24], [52, 31], [44, 36]].map(([x, y]) => p(`M${x} ${y} q4 7 0 10 q-4 -3 0 -10Z`, "#6CC3F2")).join("") : "");
 
   /* ---------- Survivor: the mountain. Ten ledges to a camp; every camp stands in another zone ---------- */
-  const ledge = i => [-30 + i * 49, n(292 - i * 11.6)];
+  const RISE = 8, ledge = i => [-30 + i * 49, 292 - i * RISE];      // low enough for Leo to stand on every one of them inside the strip
   const ZONES = [
     {sky:["#BFE6F7", "#D5F0F4", "#EAF8EC"], far:"#B5D3E8", near:"#94BFD6", cap:"#FFFFFF", rock:"#8B7658", dark:"#74603F", top:"#7CC36E", front:"#6FB463", flag:"#EF4452"},
     {sky:["#FFDDB8", "#FFE9CF", "#FFF4E2"], far:"#F2B98C", near:"#E5A073", cap:"#F7CDA6", rock:"#C27F55", dark:"#A3643F", top:"#E8AE7E", front:"#D3945F", flag:"#5B3FD9"},
@@ -32016,9 +32016,9 @@ const WA = (() => {
     return sky(...Z.sky, 90, 150) + (z === 3 ? stars(70) + c(60, 150, 24, "#FFF0C0") + c(70, 143, 21, Z.sky[1]) + p("M-320 96 Q-60 40 220 96 T720 70 L720 104 Q460 70 220 128 T-320 130Z", "#5FD6B5", ' opacity=".28"') : c(40, 146, 30, z === 2 ? "#FFF6D8" : "#FFD45C") + cloud(150, 118, .9, "#fff") + cloud(-170, 150, 1, "#fff") + cloud(330, 96, .8, "#fff")) +
       mt(-140, 310, 150, 150, Z.far) + mt(110, 310, 170, 128, Z.far) + mt(10, 320, 130, 104, Z.near) + mt(330, 310, 210, 196, Z.near) + mt(600, 310, 190, 236, Z.far) +
       (z === 0 ? pine(-150, 298, 1, "#3F8F5C") + pine(-110, 300, .76, "#4FA36B") + pine(-196, 300, .84, "#357D50") : z === 1 ? [[-150, 1], [-100, .7]].map(([x, k]) => g(`translate(${x} 298) scale(${k})`, r(-7, -62, 14, 64, 7, "#6FA35A"), l("M-7 -26 H-20 V-42 M7 -34 H19 V-52", "#6FA35A", 9))).join("") : z === 2 ? pine(-150, 300, 1, "#5E8FA8") + p("M-172 254 L-150 210 L-128 254 Q-150 244 -172 254Z", "#fff") + pine(-104, 300, .72, "#6D9DB5") : pine(-150, 300, 1, "#2E2963") + pine(-106, 300, .74, "#383277")) +
-      p(`M${X0} 445 L${X0} 300 L-70 300${line} L560 176 L600 150 L${X1} 118 L${X1} 445Z`, Z.rock) +
-      rep(10, i => { const [x, y] = ledge(i); return p(`M${x + 14} ${y} L${x + 22} ${n(y - 11.6)} L${x + 30} ${n(y + 20 + (i * 13) % 18)} L${x + 6} ${n(y + 34)}Z`, Z.dark, ' opacity=".55"') + (i % 2 ? p(`M${x - 18} ${n(y + 30)} l16 8 l-7 20 l-15 -9Z`, Z.dark, ' opacity=".35"') : ""); }) +
-      l(`M${X0} 300 L-70 300${line} L560 176 L600 150 L${X1} 118`, Z.top, 7) +
+      p(`M${X0} 445 L${X0} 300 L-70 300${line} L560 212 L600 178 L${X1} 118 L${X1} 445Z`, Z.rock) +
+      rep(10, i => { const [x, y] = ledge(i); return p(`M${x + 14} ${y} L${x + 22} ${y - RISE} L${x + 30} ${n(y + 20 + (i * 13) % 18)} L${x + 6} ${n(y + 34)}Z`, Z.dark, ' opacity=".55"') + (i % 2 ? p(`M${x - 18} ${n(y + 30)} l16 8 l-7 20 l-15 -9Z`, Z.dark, ' opacity=".35"') : ""); }) +
+      l(`M${X0} 300 L-70 300${line} L560 212 L600 178 L${X1} 118`, Z.top, 7) +
       p(`M${X0} 445 L${X0} 344 Q-120 324 60 346 T420 336 T${X1} 350 L${X1} 445Z`, Z.front) + p(`M${X0} 352 L${X0} 344 Q-120 324 60 346 T420 336 T${X1} 350 L${X1} 358 Q560 340 420 344 T60 354 T${X0} 352Z`, Z.top, ' opacity=".8"') +
       rep(9, i => e(X0 + 60 + i * 118, 384 + (i * 41) % 40, 15 + i % 3 * 5, 5, Z.dark, ' opacity=".28"')) + (z === 2 ? rep(46, i => c(X0 + (i * 137.5) % WD, 96 + (i * 61) % 210, 1.6 + i % 3 * .7, "#fff", ' opacity=".9"')) : "");
   };
@@ -32967,9 +32967,9 @@ const wdHeight = st => st.stats.correct * 10;
 WD[3] = {
   len:WD_LEN, ends:false,      // a new level doesn't cut the climb short: the camp tells it
   key:st => "z" + (wdRd(st).no - 1) % 4,
-  back:st => { const z = (wdRd(st).no - 1) % 4; return WA.place.peak({zone:z}) + TA.g("translate(486 172) scale(.72)", WA.camp(z, false)); },
+  back:st => { const z = (wdRd(st).no - 1) % 4; return WA.place.peak({zone:z}) + TA.g("translate(486 208) scale(.72)", WA.camp(z, false)); },
   slots:st => { const z = (wdRd(st).no - 1) % 4, n = wdTen(st).length; return Array.from({length:WD_LEN}, (_, i) => { const [x, y] = WA.ledge(i + 1); return [x + 9, y, .8, i < n ? WA.flag(z) : ""]; }).concat([0, 1, 2].map(i => [-88 + i * 27, 150, 1, i < st.hp ? WA.heart(0, 0, 1.25) : WA.heart(0, 0, 1.25, "rgba(28,26,51,.28)")])); },
-  who:(st, m) => { const [x, y] = WA.ledge(wdTen(st).length); return [["leo", x - 8, y, .5, wdLeo(m)]]; },
+  who:(st, m) => { const [x, y] = WA.ledge(wdTen(st).length); return [["leo", x - 8, y, .47, wdLeo(m)]]; },
   label:st => t("wd3_l", {n:wdTen(st).length, d:WD_LEN, hp:st.hp}),
   prog:st => t("wd3_m", {n:wdHeight(st)}),
   after(st, correct, plan, rd){ if(rd.r === WD_LEN && st.hp < 3 && st.clock !== "attack" && !luTP()){ st.hp++; rd.rest = 1; } },
