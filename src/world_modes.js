@@ -13,8 +13,10 @@ Object.assign(I18N.en, {
   wd6_l:"The island: {n} of {d} phrases known by heart", wd6_all:"{name}: {n} of {d} phrases known by heart", wd6_go:"Hide it, I'll try", wd6_look:"Phrase", wd6_hint:"Say it a few times. The question comes without it.", wd6_end:"{name}: done!", wd6_endN:"All its phrases are yours now.", wd6_next:"Sail on: {name}",
   wd7_l:"The train: stop {n} of {d}", wd7_all:"{lv} verbs: {n} of {d} learned",
   wd8_l:"The path through the wood: {n} of {d} lanterns lit", wd8_all:"{lv} pairs: {n} of {d} told apart",
+  wd9_l:"The beach: {n} of {d} parts of the castle stand", wd9_done:"The castle stands!", wd9_part:"{n} of 10 parts built",
   wd10_l:"The gym: {kg} kg on the bar, question {n} of {d}", wd10_kg:"{n} kg", wd10_best:"{n} kg lifted, your best so far!", wd10_old:"{n} kg lifted. Your best: {b} kg", wd10_next:"Next workout",
   wd11_l:"The arena: {h} hearts. {foe}: {hp} of {max}", wd11_go:"Attack · {n}", wd11_next:"Fight again", wd11_none:"No foe beaten yet", wd11_foes:"{n} of {d} foes beaten", wd11_dmg:"{n} damage, best chain ×{c}",
+  wdpd_l:"Birds on a wire: {k} of {d} sentences learned, {n} said from memory",
   wd12_l:"Two people talking, {h} hearts left", wd12_past:"Earlier", wd12_say:"Your reply in {l}:", wd12_gap:"You want to say: “{m}”", wd12_next:"Another conversation"
 });
 Object.assign(I18N.es, {
@@ -25,8 +27,10 @@ Object.assign(I18N.es, {
   wd6_l:"La isla: {n} de {d} frases de memoria", wd6_all:"{name}: {n} de {d} frases de memoria", wd6_go:"Ocúltala, voy a probar", wd6_look:"Frase", wd6_hint:"Dila unas cuantas veces. La pregunta viene sin ella.", wd6_end:"{name}: ¡completa!", wd6_endN:"Todas sus frases ya son tuyas.", wd6_next:"Seguir navegando: {name}",
   wd7_l:"El tren: parada {n} de {d}", wd7_all:"Verbos {lv}: {n} de {d} aprendidos",
   wd8_l:"El camino del bosque: {n} de {d} faroles encendidos", wd8_all:"Parejas {lv}: {n} de {d} distinguidas",
+  wd9_l:"La playa: {n} de {d} partes del castillo en pie", wd9_done:"¡El castillo está en pie!", wd9_part:"{n} de 10 partes construidas",
   wd10_l:"El gimnasio: {kg} kg en la barra, pregunta {n} de {d}", wd10_kg:"{n} kg", wd10_best:"{n} kg levantados, ¡tu mejor marca!", wd10_old:"{n} kg levantados. Tu mejor marca: {b} kg", wd10_next:"Siguiente entrenamiento",
   wd11_l:"La arena: {h} corazones. {foe}: {hp} de {max}", wd11_go:"Atacar · {n}", wd11_next:"Otra pelea", wd11_none:"Ningún rival vencido todavía", wd11_foes:"{n} de {d} rivales vencidos", wd11_dmg:"{n} de daño, mejor cadena ×{c}",
+  wdpd_l:"Pájaros en un cable: {k} de {d} frases aprendidas, {n} dichas de memoria",
   wd12_l:"Dos personas hablando, quedan {h} corazones", wd12_past:"Antes", wd12_say:"Tu respuesta en {l}:", wd12_gap:"Quieres decir: “{m}”", wd12_next:"Otra conversación"
 });
 /* hearts in the sky on the left, for the modes that count them; pill = a pale ground for a picture that is full there */
@@ -264,6 +268,26 @@ WD[8] = {
   }
 };
 
+/* ---------- 9 Sandbox ---------- */
+/* a sandcastle in ten parts. With a set number of rounds it is spread over them, without an end every ten right answers build one. */
+const wdSand = st => { const c = st.custom || {}; return c.rounds ? Math.floor(10 * st.stats.correct / c.rounds) : wdTen(st).length; };
+const wdPart = st => { const p = st.stats.correct / Math.max(1, st.stats.answered); return p >= .9 ? 3 : p >= .75 ? 2 : p >= .5 ? 1 : 0; };
+WD[9] = {
+  len:st => st.custom && st.custom.rounds ? 0 : WD_LEN, boss:false, host:"pico",
+  stars:st => st.custom && st.custom.rounds ? wdPart(st) : wdStars(st.rd),
+  // picked by hand to drill just that: then the rule comes first. In a mix of everything 📖 has it.
+  teach:(st, c) => { const p = st.custom ? ptSel(st.custom, LANG_CODE[st.target]) : []; return p.length > 0 && p.length < 7 && st.custom.lessons !== false && !(st.met || []).includes(c.lesson.title); },
+  back:() => WA.place.beach(),
+  slots:st => [[284, 294, .86, WA.castle(wdSand(st))]].concat(st.custom && st.custom.hearts ? wdHearts(st.hp, st.custom.hearts, 150) : []),
+  who:(st, m) => [["leo", 88, 304, .62, wdLeo(m)]],
+  label:st => t("wd9_l", {n:wdSand(st), d:10}),
+  prog:st => st.custom && st.custom.rounds ? t("wd_of", {n:st.stats.answered, d:st.custom.rounds}) : wdOf(st),
+  over(st, end){
+    const k = end ? wdSand(st) : 10, won = st.status !== "gameover";
+    return {title:end ? t(!won ? "gameOver" : k === 10 ? "wd9_done" : "cDoneT") : "", cast:[won ? "leo:cheer" : "leo:sad"], pic:WA.place.beach() + TA.g("translate(262 330) scale(1.28)", WA.castle(k)), sub:end && k < 10 ? esc(t("wd9_part", {n:k})) : ""};
+  }
+};
+
 /* ---------- 10 Grammar Gym ---------- */
 /* a plate for every right answer; after twelve the inner ones are swapped for heavier ones */
 const wdPlates = n => Array.from({length:Math.min(12, n)}, (_, i) => i < n - 12 ? "#2B2A44" : WA.PLATE[(i >> 1) % 5]);
@@ -363,7 +387,7 @@ const wdSign = (place, code) => { for(const lv in TALE) for(const c of TALE[lv])
 const wdPlaceOf = (sc, code) => { const [place, , sign] = wdTalk(sc); return talePlace(place, {plain:1, word:sign ? tlIn(sign, code) : wdSign(place, code)}); };
 const wdFace = id => { const h = TA.H[id], k = h * .56; return `<svg class="wd-face" viewBox="${-k / 2} ${-h - 3} ${k} ${k}" aria-hidden="true" focusable="false">${TA.actor(id, "happy")}</svg>`; };
 WD[12] = {
-  len:0, boss:false,
+  len:0, boss:false, host:st => wdTalk(wdSc(st))[1],
   key:st => wdSc(st).id,
   back:st => wdPlaceOf(wdSc(st), LANG_CODE[st.target]),
   slots:st => wdHearts(st.hp, DLG_HEARTS, 150, true),
@@ -404,3 +428,20 @@ $("challengeCard").addEventListener("click", e => {
   try{ Sound.tap(); }catch(err){}
   const p = document.createElement("p"); p.className = "tl-m"; p.dir = "auto"; p.textContent = b.dataset.wdsee; b.replaceWith(p);
 });
+
+/* ---------- Pattern drills and the talks with two ways: the same strip on their page (missions.js) ---------- */
+const wdBand = (svg, label) => `<div class="wd-band" dir="ltr" role="img" aria-label="${esc(label || "")}"><svg viewBox="${WA_BAND}" preserveAspectRatio="xMidYMax meet" aria-hidden="true" focusable="false">${svg}</svg></div>`;
+/* a bird for every sentence of the pattern: 0 not there yet, 1 on the wire = in the queue, 2 singing = said from memory */
+let wdBirds = [];
+function wdWire(list, mood){
+  const was = wdBirds.length === list.length ? wdBirds : list.map(() => 0); wdBirds = list.slice();
+  return wdBand(WA.place.wire() + WA.place.wires() + TA.g(`translate(-40 ${WA.wireY(-40) + 2}) scale(.5)`, TA.actor("pico", mood || "happy")) +
+    list.map((s, i) => { const x = 28 + i * 52; return TA.g(`translate(${x} ${WA.wireY(x)}) scale(1.25)`, `<g class="wd-bird${s > was[i] ? " new" + s : ""}">${WA.bird(i, s)}${s === 2 ? `<text class="wd-note" x="22" y="-34" font-size="17" fill="#5B4BD6">♪</text>` : ""}</g>`); }).join(""), t("wdpd_l", {n:list.filter(x => x === 2).length, k:list.filter(Boolean).length, d:list.length}));
+}
+/* who is met in a talk with two ways */
+Object.assign(WD_TALK, {"ms:lost":["school", "olga"], "ms:picnic":["market", "rosa"], "ms:museum":["cross", "nia"], "ms:rain":["rain", "mimi"], "ms:delivery":["village", "paco"],
+  "ms:jacket":["market", "duck", WD_TALK.clothes[2]], "ms:bill":["dining", "paco"], "ms:club":["school", "greta"]});
+function wdMeet(id, code, mood){
+  const sc = {id:"ms:" + id}, who = wdTalk(sc)[1];
+  return wdBand(wdPlaceOf(sc, code) + TA.g("translate(96 304) scale(.64)", wdLeo(mood === "sad" ? "sad" : mood || "happy")) + TA.g("translate(330 304) scale(-.64 .64)", TA.actor(who, mood === "sad" ? "think" : mood === "cheer" ? "cheer" : "happy")));
+}

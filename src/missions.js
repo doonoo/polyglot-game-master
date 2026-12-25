@@ -53,14 +53,14 @@ const PracticeRoom = (() => {
       returnTo = document.activeElement;
       showOnly("practiceRoom");
     }
-    const {ico, name, color, lv, n, d} = look;
+    const {ico, name, color, lv, n, d, pic} = look;      // pic: a strip like the one the modes have (world_modes.js)
     el.style.setProperty("--gmc", color);
     el.innerHTML = `<header class="hud"><div class="hud-in">
         <div class="badge">${esc(lv || ico)}</div>
         <div class="hud-mid"><div class="lbl"><span>${esc(name)}</span><span>${d ? n + "/" + d : ""}</span></div>
           ${d ? `<div class="msTrack" aria-hidden="true">${Array.from({length:d}, (_, i) => `<i class="${i < n ? "on" : ""}"></i>`).join("")}</div>` : ""}</div>
         <div class="hud-r"><button type="button" data-ms="close" class="iconbtn msClose" aria-label="${esc(t(from === "book" ? "rvBook" : "backMenu"))}">${from === "book" ? "✕" : "☰"}</button></div>
-      </div></header>
+      </div>${pic && wdHere() ? pic : ""}</header>
       <main class="wrap"><section class="card challenge">
         <div class="ch-head"><span class="gico" aria-hidden="true">${ico}</span><h2 class="game" id="msHeading" tabindex="-1">${esc(title)}</h2></div>
         <div class="ch-body"><small class="msCtx">${esc(context)}</small>
@@ -108,8 +108,8 @@ const msPicked = () => msScenes().find(m => MS_PRE + m.id === dlgPick);
 (() => {
   const {el, btn, close, audio, phrase, language} = PracticeRoom;
   const DLG_MODE = MODES.find(m => m.id === 12);
-  const show = (title, context, content, actions, n) => PracticeRoom.show(title, context, content, actions, back,
-    {ico:scene.icon, name:modeName(12), color:DLG_MODE.color, lv:scene.lv, n, d:3});
+  const show = (title, context, content, actions, n, mood) => PracticeRoom.show(title, context, content, actions, back,
+    {ico:scene.icon, name:modeName(12), color:DLG_MODE.color, lv:scene.lv, n, d:3, pic:wdHere() ? wdMeet(scene.id, code, mood) : ""});
   const courses = ["es","en","fr","pt","zh","ar"];
   let code, scene, run;
   const note = obj => obj[dlgUi()];
@@ -228,7 +228,7 @@ const msPicked = () => msScenes().find(m => MS_PRE + m.id === dlgPick);
     show(t("msRight") + (first ? " +10 XP" : ""), subtitle(note(scene.title)),
       `<div class="msStack">${bubble(turn.ask[i],true)}${bubble(turn.replies[i],true)}</div>
       <p>${esc(note(turn.clues[i]))}</p>${btn("next",finished ? "msEnd" : "msNext","primary")}`,
-      {next:finished ? finish : ask}, run.step+1);
+      {next:finished ? finish : ask}, run.step+1, "cheer");
   }
   function finish(){
     const rows = turns(), other = progress(scene).best[1-run.route] < 0;
@@ -236,7 +236,7 @@ const msPicked = () => msScenes().find(m => MS_PRE + m.id === dlgPick);
       `<div class="msFeedback"><b>${esc(note(scene.ends[run.route]))}</b><small>${esc(t("msScore",{n:run.first}))}</small></div>
       <p>${esc(t("msKept"))}</p><div class="msStack">${rows.map(r => bubble(r,true)).join("")}</div>
       <div class="msActions">${btn("review","msPractice","primary")}${btn("again", other ? "msOther" : "msAgain")}</div>`,
-      {again:() => start(scene), review:() => PhraseReview.open(rows.map(r => profile.bank[code + "|" + r[code].toLowerCase()]),finish)}, 3);
+      {again:() => start(scene), review:() => PhraseReview.open(rows.map(r => profile.bank[code + "|" + r[code].toLowerCase()]),finish)}, 3, "cheer");
   }
   // Start plays the picked branching scene instead of a run. Capture on document: before the two-player and solo starts.
   document.addEventListener("click", e => {

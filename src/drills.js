@@ -174,8 +174,15 @@ profile.drills = {};
 (() => {
   const {btn, audio, language, onCleanup} = PracticeRoom;
   // n = the step shown in the top bar; screens without one (Sandbox's list and overview) leave it out
-  const show = (title, context, content, actions, back, n) => PracticeRoom.show(title, context, content, actions, back,
-    {ico:"🔁", name:t("pdTitle"), color:"#FFCF70", lv:drill && drill.lv, n, d:n ? drill.steps.length : 0});
+  // birds = the state of the wire and Pico's mood (world_modes.js)
+  const show = (title, context, content, actions, back, n, birds) => PracticeRoom.show(title, context, content, actions, back,
+    {ico:"🔁", name:t("pdTitle"), color:"#FFCF70", lv:drill && drill.lv, n, d:n ? drill.steps.length : 0, pic:n && wdHere() ? wdWire(...(birds || [wire(qPos)])) : ""});
+  // One bird for every sentence: it lands when the sentence joins the queue and sings once it is said from memory in a round.
+  const wire = at => {
+    if(stage === "repeat" || stage === "one") return drill.steps.map((_, i) => i < repIdx || (i === repIdx && at > qPos) ? 1 : 0);
+    const left = new Set(queue.slice(at).map(x => x.idx));
+    return drill.steps.map((_, i) => left.has(i) ? 1 : 2);
+  };
   const COURSES = ["es","en","fr","pt","zh","ar"];
   const SPD_KEY = "pgm-pd-speed";
   const SPEEDS = [
@@ -784,7 +791,7 @@ profile.drills = {};
         hesitate:() => { if(!wasRetry) cleanMs.delete(item.idx); requeueItem(item); advanceRecall(); },
         miss:() => { requeueItem(item); showRecallResult(item, "fix", "", elapsedMs); },
         clean:() => { markClean(); advanceRecall(); }
-      }, backGallery(), now);
+      }, backGallery(), now, [wire(verifiedOk && !slow ? qPos + 1 : qPos), verifiedOk && !slow ? "cheer" : outcome === "self" ? "happy" : "sad"]);
     onCleanup(clearActive);
     if($("pdTypeInput")) onTyped(copy);
     if(isMiss || outcome === "fix") autoSay(st);
@@ -855,7 +862,7 @@ profile.drills = {};
         faster:() => startDrill(drill, "speed", faster.ms),
         nextPattern:() => manual ? overview(nextDrill) : auto(code),
         again:() => { why = "pdWhyMore"; startDrill(drill, "repeat", manual ? speedObj(speedId).ms : pickedMs); }
-      }, backGallery(), drill.steps.length);
+      }, backGallery(), drill.steps.length, [drill.steps.map(() => 2), "cheer"]);
   }
 
   const openBtn = $("pdOpen");

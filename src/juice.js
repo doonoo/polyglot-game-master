@@ -167,8 +167,8 @@ playOutcome = wrap("playOutcome", "juice", playOutcome, orig => function(prevPla
     if(!prevPlan || !S || !S.judgement || !juOn()) { if(S) juXp = S.xp || 0; return; }
     const p = juHere(), xp = S.xp || 0, gain = juXp === null ? 0 : xp - juXp; juXp = xp;
     if(S.judgement.correct){
-      juBurst(p.x, p.y, 16, ["#4FD195", "#FFD45C", "#F2B01E", "#FFFFFF"]);
-      juFloat(p.x, p.y - 10, gain > 0 ? `+${gain} XP` : "✓", "#4FD195");
+      // a mode with a place of its own (world.js) shows the answer there, not on top of the next question
+      if(!wdLive(S)){ juBurst(p.x, p.y, 16, ["#4FD195", "#FFD45C", "#F2B01E", "#FFFFFF"]); juFloat(p.x, p.y - 10, gain > 0 ? `+${gain} XP` : "✓", "#4FD195"); }
       const st = S.stats.streak;
       if(prevPlan.boss){ juFlash("#FFFFFF"); juBanner(t("ju_bossDown"), "ok"); juBurst(window.innerWidth / 2, window.innerHeight * 0.4, 40, null, 220); }
       else if(S.status === "conquered"){ juBanner(t("ju_win"), "ok"); }

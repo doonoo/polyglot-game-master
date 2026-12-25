@@ -13,7 +13,7 @@
    Off in two-player games, and in tests unless __WD_FORCE.
 
    WD[mode] = {
-     len           right answers in a round (0 = the mode has an end of its own)
+     len           right answers in a round (0 = the mode has an end of its own); may be a function of st
      host          who hands over the page of the book and stands on the results page
      teach         true when a new rule or word list gets a page
      box           the part of the picture the strip shows (WA_BAND unless said otherwise)
@@ -35,6 +35,7 @@ Object.assign(I18N.es, {
 });
 const WD = {}, WD_LEN = 10, WD_NS = "http://www.w3.org/2000/svg";
 const wdM = m => m === 2 ? 1 : m;
+const wdLen = st => { const d = wdDef(st), n = d ? d.len : 0; return typeof n === "function" ? n(st) : n; };
 const wdHere = () => !(window.__PGM_TEST && !window.__WD_FORCE);
 function wdDef(st){ return st ? WD[wdM(st.mode)] || null : null; }
 function wdLive(st){ return !!(wdDef(st) && !luTP() && wdHere()); }
@@ -57,7 +58,7 @@ function wdRd(st){ return st.rd && Array.isArray(st.rd.got) ? st.rd : (st.rd = w
 /* the up to ten right answers the picture shows: with Time Attack the round never ends and the picture starts anew */
 const wdTen = st => { const rd = wdRd(st), n = rd.r && rd.r % WD_LEN === 0 ? WD_LEN : rd.r % WD_LEN; return n ? rd.got.slice(-n) : []; };
 /* a boss is the end of every second round: it needs as many hits as the round still has questions (boss.js) */
-const wdBossDue = st => { const rd = wdRd(st); return rd.no % 2 === 0 && !rd.foe && !rd.end && rd.r >= wdDef(st).len - bossMax(st); };
+const wdBossDue = st => { const rd = wdRd(st); return rd.no % 2 === 0 && !rd.foe && !rd.end && rd.r >= wdLen(st) - bossMax(st); };
 const wdStars = rd => rd.w <= 1 ? 3 : rd.w <= 3 ? 2 : 1;
 /* The outermost layer: it runs on the preview copy and then on S, with the same outcome both times, so nothing here may
    touch anything but st (the stars, which go to the profile, are for the pass on S only). st.current is still the
@@ -73,10 +74,11 @@ applyResult = wrap("applyResult", "world", applyResult, orig => function(st, cor
   if(st.bossJust === "lost") rd.foe = 1;      // it comes back in another round, not in this one
   if(d.after) d.after(st, correct, plan, rd);
   if(st.event) rd.up = lv;                    // the level that is finished now
-  if(st.status === "playing" && d.len && st.clock !== "attack" && (rd.r >= d.len || (st.event && d.ends !== false))){ rd.end = 1; st.bossFight = null; }
+  const len = wdLen(st);
+  if(st.status === "playing" && len && st.clock !== "attack" && (rd.r >= len || (st.event && d.ends !== false))){ rd.end = 1; st.bossFight = null; }
   if(st !== S) return;
   const p = wdP();
-  if(st.event && d.len){ const k = [wdM(st.mode), LANG_CODE[st.target], lv].join("|"); p.lv[k] = (p.lv[k] || 0) + 1; }
+  if(st.event && len){ const k = [wdM(st.mode), LANG_CODE[st.target], lv].join("|"); p.lv[k] = (p.lv[k] || 0) + 1; }
   if(rd.end || st.status === "conquered") luAward(st, d.stars ? d.stars(st) : wdStars(rd));
 });
 
@@ -168,6 +170,12 @@ function wdFresh(){
   if(!d.teach || !c || !c.plan || c.plan.boss || c.read || S.clock === "attack" || !(c.lesson.body || c.lesson.words.length)) return false;
   return d.teach === true ? !(S.met || []).includes(c.lesson.title) : d.teach(S, c);
 }
+/* what was missed goes on the results page */
+function wdMissed(rd, j){
+  if(!j || j.correct || rd.seen === rd.n) return;
+  rd.seen = rd.n;
+  if(j.answer && j.qgame !== "Match Madness") rd.miss.push({a:j.rw && j.rw.fix ? j.rw.fix : j.answer, m:j.mean || j.question || "", al:j.qal || ""});
+}
 function wdGame(fresh){
   const g = $("game"), live = wdLive(S) && S.status === "playing", d = live && wdDef(S);
   g.classList.toggle("wd-on", !!live);
@@ -178,10 +186,7 @@ function wdGame(fresh){
     return;
   }
   const rd = wdRd(S), j = S.judgement;
-  if(j && !j.correct && rd.seen !== rd.n){
-    rd.seen = rd.n;
-    if(j.answer && j.qgame !== "Match Madness") rd.miss.push({a:j.rw && j.rw.fix ? j.rw.fix : j.answer, m:j.mean || j.question || "", al:j.qal || ""});
-  }
+  wdMissed(rd, j);
   if(d.before) d.before(fresh, j);
   const pop = wdStrip();
   if(d.act) d.act($("wdStrip"), fresh, j);
@@ -332,7 +337,8 @@ function wdPlay(){
 function wdPut(){
   const row = $("wdPlay"), ch = S.current.challenge, box = $("tiles"), all = [...box.querySelectorAll(".tile[data-i]")], letters = box.dataset.mode === "letters";
   const n = ch.card ? ch.card.n : ch.dvar === "tiles" ? canon(ch.acc[0]).split(" ").filter(Boolean).length : all.length;
-  row.dir = box.dir || "ltr"; row.className = letters ? "letters" : "";
+  row.dir = box.dir || "ltr"; row.className = letters ? "letters" : n > 5 ? "many" : "";
+  $("challengeCard").classList.toggle("wd-many", all.length > 8);
   row.innerHTML = picked.map((i, k) => `<button type="button" class="tile" data-wp="${k}"${all[i].dataset.r ? ` data-r="${esc(all[i].dataset.r)}"` : ""}>${esc(all[i].textContent)}</button>`).join("") + "<i></i>".repeat(Math.max(0, n - picked.length));
   all.forEach(x => x.classList.toggle("used", picked.includes(+x.dataset.i)));
   $("answer").value = picked.map(i => all[i].textContent).join(letters ? "" : " ");
@@ -350,7 +356,7 @@ document.addEventListener("keydown", e => {
 /* ---------- a page for what is new ---------- */
 const wdRom = (w, code) => TL_ROM[code] ? XL_ROM[xlKey(first(String(w)))] || XL_ROM[xlKey(canon(String(w)))] || "" : "";
 function wdBook(look){
-  const c = S.current, d = wdDef(S), code = LANG_CODE[S.target], nat = LANG_CODE[S.native], l = c.lesson, host = d.host || "olga", rd = wdRd(S);
+  const c = S.current, d = wdDef(S), code = LANG_CODE[S.target], nat = LANG_CODE[S.native], l = c.lesson, host = (typeof d.host === "function" ? d.host(S) : d.host) || "olga", rd = wdRd(S);
   TLP = {ctx:{code, nat, lv:S.level}, kind:"card", done:() => {
     if(!look){ c.read = true; c.studied = true; S.met = (S.met || []).filter(x => x !== l.title).concat(l.title).slice(-60); S.judgement = null; save(); }
     tlBackToGame(!look);
@@ -376,7 +382,7 @@ function wdBook(look){
     <div class="tl-dock"><button type="button" class="primary tl-next">${esc(look ? t("tl_backQ") : page.go || t("wd_go"))}</button></div>`;
   // the round goes on behind the page: its bar is in the place of the story's
   const bar = tlEl.querySelector(".tl-prog"), en = tlEl.querySelector(".tl-en"); en.hidden = !tlEl.querySelector(".tl-flip");
-  if(d.len){ bar.hidden = false; bar.firstChild.style.width = Math.round(rd.r / d.len * 100) + "%"; }
+  if(wdLen(S)){ bar.hidden = false; bar.firstChild.style.width = Math.round(rd.r / wdLen(S) * 100) + "%"; }
   wdFocus(tlEl.querySelector(".tl-next"));
 }
 
@@ -391,6 +397,7 @@ function wdOver(again){
   wdOverOff();
   ov.classList.add("wd"); ov.classList.toggle("wd-round", !end);
   const v = d.over(S, end), lost = end && S.status !== "conquered", stars = lost ? 0 : d.stars ? d.stars(S) : wdStars(rd);
+  wdMissed(rd, S.judgement);      // the miss that ended the run never came to the game page
   const code = LANG_CODE[S.target], nat = LANG_CODE[S.native], miss = [], seen = new Set();
   for(const m of rd.miss.slice().reverse()) if(!seen.has(m.a) && miss.length < 6){ seen.add(m.a); miss.push(m); }
   const line = m => { const own = m.al === nat && m.al !== code, a = own ? m.m : m.a, b = own ? m.a : m.m, x = code === "zh" ? xlSpace(a) : a; return tlLine(x, TL_ROM[code] ? XL_ROM[xlKey(a)] || "" : "", b, code, nat); };
