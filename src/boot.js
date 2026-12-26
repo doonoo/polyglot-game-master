@@ -108,7 +108,7 @@ Object.assign(I18N.en, {
   q_correct:"Get {g} answers right", q_xp:"Earn {g} XP", q_combo:"Get {g} right in a row", q_lesson:"Finish {g} path lessons", q_master:"Master {g} lessons in Practice", q_perfect:"Get a perfect lesson",
   q_story:"Read a story", q_daily:"Play the daily challenge", q_fix:"Fix {g} of your mistakes", q_conj:"Conjugate {g} verbs correctly",
   q_tricky:"Get {g} tricky pairs right", q_vocab:"Get {g} words right in Lexicon Onslaught", q_listen:"Get {g} listening rounds right",
-  islHide:"Hide it and test me", islHideNote:"Study the phrase first. Once it is hidden you answer from memory.", b_master25:"Trailblazer", b_master25_d:"Master 25 lessons in Practice", b_path10:"Trailblazer", b_path10_d:"Complete 10 steps on the learning path", b_story3:"Bookworm", b_story3_d:"Finish 3 stories", b_quest10:"Quest hunter", b_quest10_d:"Complete 10 daily quests",
+  islHide:"Hide it and test me", islHideNote:"Study the phrase first. Once it is hidden you answer from memory.", b_master25:"Trailblazer", b_master25_d:"Master 25 lessons in Practice", b_path10:"Trailblazer", b_path10_d:"Complete 10 steps on the learning path", b_story3:"Story fan", b_story3_d:"Finish 3 stories", b_quest10:"Quest hunter", b_quest10_d:"Complete 10 daily quests",
 });
 Object.assign(I18N.es, {
   path:"Ruta de aprendizaje", pathSub:"{lang}: {d} de {n} pasos hechos. Toca el círculo brillante para seguir.", pathBtn:"Siguiente: {x}", pathAllDone:"¡Ruta completa!",
@@ -124,7 +124,7 @@ Object.assign(I18N.es, {
   q_correct:"Acierta {g} respuestas", q_xp:"Gana {g} XP", q_combo:"Acierta {g} seguidas", q_lesson:"Termina {g} lecciones de la ruta", q_master:"Domina {g} lecciones en Práctica", q_perfect:"Haz una lección perfecta",
   q_story:"Lee una historia", q_daily:"Juega el reto diario", q_fix:"Corrige {g} de tus errores", q_conj:"Conjuga {g} verbos bien",
   q_tricky:"Acierta {g} pares engañosos", q_vocab:"Acierta {g} palabras en Avalancha de vocabulario", q_listen:"Acierta {g} rondas de escucha",
-  islHide:"Escóndela y ponme a prueba", islHideNote:"Primero estudia la frase. Cuando se esconda, respondes de memoria.", b_master25:"Pionero", b_master25_d:"Domina 25 lecciones en Práctica", b_path10:"Pionero", b_path10_d:"Completa 10 pasos de la ruta", b_story3:"Ratón de biblioteca", b_story3_d:"Termina 3 historias", b_quest10:"Cazador de misiones", b_quest10_d:"Completa 10 misiones diarias",
+  islHide:"Escóndela y ponme a prueba", islHideNote:"Primero estudia la frase. Cuando se esconda, respondes de memoria.", b_master25:"Pionero", b_master25_d:"Domina 25 lecciones en Práctica", b_path10:"Pionero", b_path10_d:"Completa 10 pasos de la ruta", b_story3:"Fan de las historias", b_story3_d:"Termina 3 historias", b_quest10:"Cazador de misiones", b_quest10_d:"Completa 10 misiones diarias",
 });
 Object.assign(I18N.en, {
   n_btn:"Reminders", n_master:"Practice reminders", n_masterD:"A nudge each day to keep learning.", n_time:"Reminder time", n_timeD:"When the daily reminder arrives.",
@@ -265,4 +265,5 @@ initMenu();
   renderReadUi();
   const saved = loadSave();
   if(saved){ S = saved; refreshContinue(); }
+  wmBoot();
 })();

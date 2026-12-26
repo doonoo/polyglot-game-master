@@ -83,11 +83,14 @@ generate = wrap("generate", "practice", generate, orig => function(st, plan){
      order, so it still climbs). A lesson not cleared in Story Mode opens with an easy tap game, since nothing
      teaches it here; once it has been recalled, the easy games give way to harder ones (3.2).
    - Survivor: lessons in a random order (a gauntlet: one right answer clears a lesson).
-   - Numbers, Conjugation Station, Tricky Pairs: the next concept is one of the next PR_WIN not done yet, the
-     first one of the first two.
+   - Numbers, Conjugation Station, Tricky Pairs: a new point is one of the next PR_WIN not begun yet, the first
+     one of the first two. 3.9: a point is learned after PR_HITS right answers instead of one (st.hit[i]; a miss
+     takes one back, null = not begun), so the rule on its page is used before the next one comes. At most PR_OPEN
+     points are being learned at a time, and the one that was just asked waits for another to come between.
    - Mixed-in drills: about 1 in 5 at random, but never two within two turns and at least one every seven
      (st.mixGap, counted in applyResult). 3.2's plain 20% roll sometimes served six in a row. */
-const PR_WIN = 3, PR_DRILL = new Set([4, 7, 8]);
+const PR_WIN = 3, PR_HITS = 3, PR_OPEN = 3, PR_DRILL = new Set([4, 7, 8]);
+const prHits = st => Array.isArray(st.hit) && st.syllabus && st.hit.length === st.syllabus.length ? st.hit : (st.syllabus || []).map((_, i) => st.done[i] ? PR_HITS : null);
 const prRand = (x, k) => (x * k) % 1;      // a second draw from one die, independent enough of the first
 const prLow = k => String(k || "").toLowerCase();
 // the rule generate uses above: a brand-new run switches to CEFR order; a level-up keeps the save's own order
@@ -132,8 +135,10 @@ makePlanCore = wrap("makePlanCore", "practice", makePlanCore, orig => function(s
     return p;
   }
   if(PR_DRILL.has(st.mode) && st.syllabus && p.kind === "syllabus"){
-    const undone = st.syllabus.map((_, i) => i).filter(i => !st.done[i] && i !== exIdx);
-    if(undone.length > 1){ const win = undone.slice(0, PR_WIN); p.idx = win[Math.floor(prRand(rolls.c, 59) * win.length)]; }
+    const h = prHits(st), undone = st.syllabus.map((_, i) => i).filter(i => !st.done[i]), begun = undone.filter(i => h[i] != null);
+    const open = begun.filter(i => i !== exIdx), fresh = undone.filter(i => h[i] == null).slice(0, PR_WIN);
+    const from = open.length && (!fresh.length || begun.length >= PR_OPEN || prRand(rolls.c, 41) < .55) ? open : fresh.length ? fresh : begun;
+    if(from.length) p.idx = from[Math.floor(prRand(rolls.c, 59) * from.length)];
     return p;
   }
   if(!isCefr(st) || !st.syllabus) return p;
@@ -186,6 +191,13 @@ makePlanCore = wrap("makePlanCore", "practice", makePlanCore, orig => function(s
 
 applyResult = wrap("applyResult", "practice", applyResult, orig => function(st, correct, plan){
   // turns since the last mixed-in drill (3.3: keeps them spread out; see makePlanCore)
+  if(plan && plan.kind === "syllabus" && st.syllabus && PR_DRILL.has(st.mode)){
+    const h = prHits(st).slice(), i = plan.idx, n = h[i] || 0;
+    h[i] = correct ? n + 1 : Math.max(0, n - 1); st.hit = h;
+    orig(st, correct, correct && h[i] >= PR_HITS ? plan : Object.assign({}, plan, {kind:"teach"}));
+    if(!st.syllabus || !st.done.some(Boolean) && h.every(x => x >= PR_HITS || x === null)) st.hit = null;   // a new level, or this one from the start
+    return;
+  }
   if(isCefr(st) && plan && st.syllabus) st.mixGap = plan.kind === "mix" ? 0 : (st.mixGap == null ? 0 : st.mixGap) + 1;
   if(!isCefr(st) || !plan || !st.syllabus) return orig(st, correct, plan);
   if(plan.kind === "mix") return orig(st, correct, {kind:"mix"});

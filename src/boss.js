@@ -22,7 +22,7 @@ const bossName = st => { const L = GMT[LANG_CODE[st.native]] || GMT.en; return L
 function bossPool(st){
   const out = new Set((st.srs || []).map(x => x.k));
   if(st.mode === 5) for(const w of (st.seenW || []).slice(-60)) out.add(w);
-  else if(st.syllabus && st.done) st.syllabus.forEach((k, i) => { if(st.done[i]) out.add(k); });
+  else if(st.syllabus && st.done) st.syllabus.forEach((k, i) => { if(st.done[i] || (st.hit && st.hit[i] > 0)) out.add(k); });
   return [...out];
 }
 
@@ -32,9 +32,11 @@ makePlan = wrap("makePlan", "boss", makePlan, orig => function(st, rolls, exclud
   if(!p) return p;
   if(!BOSS_MODES.includes(st.mode)){ p.boss = false; return p; }
   // a fight every ~15 answers (first one after 8); a lost fight comes back after 4
-  const due = st.stats.answered >= (st.bossNext || 8), rematch = !!st.bossRematch && due;
+  // where a mode is played in rounds (world.js), the boss is the end of a round
+  const rounds = wdLive(st) && wdLen(st) && st.clock !== "attack", due = rounds ? wdBossDue(st) : st.stats.answered >= (st.bossNext || 8), rematch = !!st.bossRematch && due;
   if(!st.bossFight && due && (st.mode === 4 || bossPool(st).length)){
-    const max = bossMax(st);
+    const max = rounds ? Math.min(bossMax(st), wdLen(st) - wdRd(st).r) : bossMax(st);
+    if(rounds) st.bossRd = wdRd(st).no;
     st.bossFight = {n:Math.floor(rolls.c * 97), hp:max, max, shield:BOSS_SHIELD, hits:0, rematch:!!rematch};
     st.bossRematch = 0;
   }

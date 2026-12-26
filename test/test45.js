@@ -67,7 +67,8 @@ for(const c of ["ar","zh","pt","fr"]){
       const rows=Array.from(d.querySelectorAll("#stBody .gnl p"));
       const expected=lessons.filter(l=>l.b);
       assert.equal(rows.length,expected.length);
-      rows.forEach((p,i)=>assert.equal(p.textContent.replace(/\s+/g,""),notes[expected[i].b][c].replace(/[\s*]/g,"")));
+      // md() puts invisible marks (U+2060, U+200E) around the hyphen of an ending such as -imos
+      rows.forEach((p,i)=>assert.equal(p.textContent.replace(/[\s\u2060\u200e]+/g,""),notes[expected[i].b][c].replace(/[\s*]/g,"")));
     }
     w.__study.studyClose();
   }

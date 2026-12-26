@@ -16,9 +16,10 @@ PolyMaster enseña idiomas con juegos cortos. Todo viene incluido: sin cuenta, s
 
 <b>Modos de juego</b>
 <ul>
+<li>Cada modo tiene su propio lugar: riega un jardín, atiende un puesto del mercado, conduce un tren, enciende faroles en el bosque, sube una montaña. Juegas rondas cortas con estrellas, y puedes salir de un modo y seguir después.</li>
 <li>Práctica: sin lecciones, solo práctica en un orden distinto cada vez. Traduce, ordena, completa el hueco, encuentra el error y más de 20 minijuegos. Sube de nivel en nivel o quédate en el que elijas.</li>
 <li>Diálogos: conversaciones de la vida real (una cafetería, un hotel, el médico, una entrevista de trabajo…). Responde cada frase para seguir la charla.</li>
-<li>Supervivencia: corrección estricta, una sola vida. Batallas contra jefes cada pocas rondas.</li>
+<li>Supervivencia: tres corazones, sin pistas, corrección estricta y batallas contra jefes durante la subida. ¿Hasta dónde llegas?</li>
 <li>Gimnasio de gramática: un entrenamiento elegido para ti (primero tus puntos débiles, luego los siguientes y un repaso), con marcas de dominio.</li>
 <li>Duelo de cartas: arma frases con una mano de cartas de palabras para vencer a tres rivales.</li>
 <li>Números, Avalancha de vocabulario, Salto de islas, Estación de verbos (clasificadores en chino), Palabras trampa y Sandbox, donde tú pones todas las reglas.</li>

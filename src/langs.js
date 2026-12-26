@@ -93,12 +93,12 @@ renderMenu = wrap("renderMenu", "langs", renderMenu, orig => function(){
   document.querySelectorAll("#modes [data-mode]").forEach(b => {
     const off = x && !XL_MODES.includes(+b.dataset.mode);
     b.disabled = off; b.classList.toggle("xl-off", off);
-    b.title = off ? t("xl_soon", {lang:LN[LANG_CODE[setup.native] || "en"][setup.target]}) : "";
+    b.title = off ? t("xl_soon", {lang:langLabel(setup.target)}) : "";
   });
   let note = $("xlNote");
   if(!note){ note = document.createElement("p"); note.id = "xlNote"; note.className = "note"; $("modes").after(note); }
   note.hidden = !x;
-  if(x) note.textContent = "🌍 " + t("xl_modesNote", {lang:LN[LANG_CODE[setup.native] || "en"][setup.target]});
+  if(x) note.textContent = "🌍 " + t("xl_modesNote", {lang:langLabel(setup.target)});
   const sb = $("storiesBtn"); if(sb){ const none = x && !storiesFor(LANG_CODE[setup.target]).length; sb.disabled = none; sb.title = none ? t("xl_storiesNA") : ""; }
   return r;
 });
@@ -148,7 +148,7 @@ renderExtras = wrap("renderExtras", "langs", renderExtras, orig => function(fres
 function xlDecorate(){
   const c = S && S.current, code = S && xlCode(S.target);
   const tiles = $("tiles");
-  tiles.dir = code === "ar" ? "rtl" : "ltr";
+  tiles.dir = code === "ar" && /[\u0600-\u06FF]/.test(tiles.textContent) ? "rtl" : "ltr";      // the choices can also be English
   if(!c || !code) return;
   const ch = c.challenge, ti = tileItems(ch);
   if(ti && ti.keepScreen) $("chTarget").parentElement.hidden = false;

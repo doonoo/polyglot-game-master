@@ -46,8 +46,33 @@ setTimeout(() => {
     }
     assert.ok(here >= 3, t + " gap rounds: " + here);
   }
+  // 3.9: the verb rounds with a sentence (Time Machine, Slip Fixer) show the whole sentence too, with the verb form marked
+  const verb = (yours, full = "Anoche yo compré.") => ev(`fbFill(${JSON.stringify({question:"Anoche yo ___ (comprar).", full, yours, answer:"compré"})})`);
+  assert.equal(verb("compro"), "Anoche yo compro.");
+  assert.equal(verb("yo compro"), "Anoche yo compro.", "the pronoun is not said twice");
+  assert.equal(verb("Anoche yo compro."), "Anoche yo compro.", "a typed sentence stays");
+  assert.equal(ev(`fbRight({full:"Ella es alta.", answer:"es"})`), "Ella es alta.");
+  assert.equal(ev(`fbRight({full:"Ella es alta.", answer:"el"})`), "el", "only whole words are a part of the sentence");
+  let verbs = 0;
+  for(const [t, nat] of [["Spanish", "English"], ["English", "Spanish"], ["French", "English"], ["Portuguese", "English"], ["Arabic", "English"], ["English", "Arabic"]]){
+    const seen = {}; P.setup.target = t; P.setup.native = nat; P.setup.mode = 7; P.setup.level = "A2"; P.startNew();
+    for(let i = 0; i < 400 && Object.keys(seen).length < 2; i++){
+      if(P.S.status !== "playing"){ P.startNew(); continue; }
+      const ch = P.S.current.challenge, mine = ch.game === "Time Machine" || ch.game === "Slip Fixer";
+      if(ch.k === "p"){ d.getElementById("giveUpBtn").click(); continue; }
+      if(mine) assert.ok(ch.full && P.gradeLocal(P.S, ch, ch.full, false).correct, `${t}: the whole sentence is a right answer: ${ch.full}`);
+      const wrong = Array.isArray(ch.opts) ? ch.opts.find(x => !P.gradeLocal(P.S, ch, x, false).correct) : "zzz";
+      d.getElementById("answer").value = mine ? wrong : Array.isArray(ch.opts) ? ch.opts.find(x => P.gradeLocal(P.S, ch, x, false).correct) : P.variantsOf(ch)[0]; d.getElementById("submitBtn").click();
+      if(!mine || P.S.status !== "playing") continue;
+      const card = d.querySelector("#judgeCard .ans"), plain = s => ev(`fbNorm(${JSON.stringify(s)})`);
+      assert.ok(plain(card.textContent).includes(plain(ch.full)), `${t} ${ch.game}: ${ch.full} is not on the card: ${card.textContent}`);
+      assert.ok(card.querySelector(".dx-del") && card.querySelector(".dx-add"), `${t} ${ch.game}: nothing marked`);
+      seen[ch.game] = 1; verbs++;
+    }
+    assert.equal(Object.keys(seen).length, 2, t + " verb rounds: " + Object.keys(seen));
+  }
   assert.deepEqual(errs, []);
-  console.log("test48: gap round answer cards OK (" + n + " played)");
+  console.log("test48: gap and verb round answer cards OK (" + n + " gaps, " + verbs + " verbs played)");
   process.exit(0);
 }, 400);
 process.on("uncaughtException", e => { console.log("test48 FAIL", e.message); process.exit(1); });

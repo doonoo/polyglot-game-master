@@ -139,8 +139,8 @@ const comb = (...parts) => parts.reduce((acc, p) => acc.flatMap(a => (Array.isAr
 const EN_TENSE = {
   bePres:(V, p) => [EN_BE[p]], beNeg:(V, p) => [EN_BE[p] + " not"], bePast:(V, p) => [EN_WAS[p]],
   pres:(V, p) => alts(p === 2 ? V.s : V.b), presNeg:(V, p) => comb(EN_DO[p], "not", alts(V.b)),
-  presQ:(V, p, pron) => comb(EN_DO[p], pron.toLowerCase(), alts(V.b)),
-  past:(V, p) => alts(V.p), pastNeg:(V, p) => comb("did", "not", alts(V.b)), pastQ:(V, p, pron) => comb("did", pron.toLowerCase(), alts(V.b)),
+  presQ:(V, p, pron) => comb(EN_DO[p], pron === "I" ? pron : pron.toLowerCase(), alts(V.b)),
+  past:(V, p) => alts(V.p), pastNeg:(V, p) => comb("did", "not", alts(V.b)), pastQ:(V, p, pron) => comb("did", pron === "I" ? pron : pron.toLowerCase(), alts(V.b)),
   prog:(V, p) => comb(EN_BE[p], alts(V.ing)), goingTo:(V, p) => comb(EN_BE[p], "going to", alts(V.b)), will:(V, p) => comb("will", alts(V.b)),
   presPerf:(V, p) => comb(EN_HAVE[p], alts(V.pp)), presPerfNeg:(V, p) => comb(EN_HAVE[p], "not", alts(V.pp)),
   pastProg:(V, p) => comb(EN_WAS[p], alts(V.ing)), would:(V, p) => comb("would", alts(V.b)), usedTo:(V, p) => comb("used to", alts(V.b)),
@@ -380,11 +380,10 @@ function genConj(st, plan, c, review, res){
     ch.target = `${tgt === "es" ? ES_PLABEL[q.p] : q.pron} · ${q.inf} · ${tName}`;
   } else {
     const blankS = conjFrame(tgt, q.ten, q.pron, "___ " + verbHint);
-    const full = conjFrame(tgt, q.ten, q.pron, form);
     ch.acc = acc.concat(q.forms.map(f => blankS.replace("___ " + verbHint, f)));
     if(game === "Time Machine"){ task = L.cTime(tName); ch.target = blankS; }
     else { task = L.cSlip(tName); ch.target = blankS.replace("___ " + verbHint, wrong); }
-    void full;
+    ch.full = blankS.replace("___ " + verbHint, form);      // the answer card shows the sentence, not one word out of it
   }
   const words = form.split(" ");
   ch.hint = plan.boss ? "" : words.length > 1 ? L.hStart(words[0], words.length) : L.hLetter(form.slice(0, 2), form.length);
@@ -396,7 +395,7 @@ function genConj(st, plan, c, review, res){
   const table = ps.map(p => {
     const pr = tgt === "es" ? ES_PRON[p][0] : EN_PRON[p][0];
     const f = (tgt === "es" ? esForm(sample, tableT, p) : enForm(sample, tableT, p, pr))[0];
-    return {w: /Q$/.test(tableT) ? f + "?" : pr + " " + f, m: sample + " · " + (tgt === "es" ? ESV[sample].en : ENV[sample].es)};
+    return {w: /Q$/.test(tableT) ? f.charAt(0).toUpperCase() + f.slice(1) + "?" : pr + " " + f, m: sample + " · " + (tgt === "es" ? ESV[sample].en : ENV[sample].es)};
   });
   res.lesson = review ? {title:c.t, body:L.cRev + " " + c.b, words:[]} : {title:c.t, body:c.b, words:table};
   res.spotlight = {tense:`${uiTense(CT_NAME[tgt][tableT])} · ${sample}`, endings:table.map(x => x.w).join(" · "), irregular:""};

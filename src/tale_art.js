@@ -208,6 +208,6 @@ const TA = (() => {
   const DRAW = {leo, nia, rosa, pico, olga, tomas, silence};
   const H = {leo:190, nia:186, rosa:168, pico:121, olga:148, tomas:154, silence:150, bruno:186, mimi:92, duck:162, greta:166, paco:160, frog:118, fay:168, mayor:200, owlet:94};
   const W = {leo:128, nia:100, rosa:104, pico:78, olga:108, tomas:134, silence:184, bruno:116, mimi:62, duck:100, greta:104, paco:96, frog:80, fay:112, mayor:118, owlet:62};
-  return {e, c, p, l, r, g, n, INK, bow, cast:Object.keys(H), H, W,
+  return {e, c, p, l, r, g, n, INK, bow, eyes, mouth, arm, shadow, cast:Object.keys(H), H, W,
     actor:(id, mood) => DRAW[id] ? DRAW[id](mood || "happy") : GUESTS[id] ? critter(mood || "happy", GUESTS[id]) : ""};
 })();

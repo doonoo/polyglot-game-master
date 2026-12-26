@@ -20,7 +20,7 @@ en:{
   tErrS:"One mistake is hiding in this sentence. Rewrite the whole sentence correctly.",
   hStart:(w, n) => `Starts with “${w}” · ${n} words`, hMeans:N => `It means: “${N}”`, hLetter:(l, n) => `Starts with “${l}” · ${n} letters`, hTopic:x => `Think about: ${x}`,
   vMine:T => `How do you say this in ${T}?`, vRev:N => `What does this mean in ${N}?`, vScr:m => `Unscramble the letters. It means: “${m}”`,
-  vOdd:"Three of these belong together. Type the odd one out:", hOdd:c => `Three of them are: ${c}`,
+  vOdd:"Three of these belong together. Which one doesn’t?", hOdd:c => `Three of them are: ${c}`,
   swarm:"Three new words join your party. Get each one right twice in review to lock it in.", vrev:"Review round. No peeking: this word has already been taught.",
   islTeach:"New phrase for your island. Study it, say it out loud, then hide it and answer from memory. It only counts as conquered once you recall it twice in later rounds.", islNav:"Navigation phrase: use it to steer any conversation back to your island.", islRev:"Island review. Answer without the phrasebook.",
   nDD:T => `Write this number in words in ${T}:`, nLM:T => `Solve it and write the answer in words in ${T}:`, nRW:T => `Write it out in words in ${T}:`,
@@ -45,7 +45,7 @@ es:{
   tErrS:"Hay un error escondido en esta frase. Escribe la frase completa correctamente.",
   hStart:(w, n) => `Empieza con “${w}” · ${n} palabras`, hMeans:N => `Significa: “${N}”`, hLetter:(l, n) => `Empieza con “${l}” · ${n} letras`, hTopic:x => `Piensa en: ${x}`,
   vMine:T => `¿Cómo se dice esto en ${T}?`, vRev:N => `¿Qué significa esto en ${N}?`, vScr:m => `Ordena las letras. Significa: “${m}”`,
-  vOdd:"Tres de estas van juntas. Escribe la que sobra:", hOdd:c => `Tres son de: ${c}`,
+  vOdd:"Tres de estas van juntas. ¿Cuál sobra?", hOdd:c => `Tres son de: ${c}`,
   swarm:"Tres palabras nuevas se unen a tu equipo. Acierta cada una dos veces en repaso para asegurarla.", vrev:"Ronda de repaso. Sin mirar: esta palabra ya se enseñó.",
   islTeach:"Frase nueva para tu isla. Estúdiala, dila en voz alta y luego escóndela y responde de memoria. Solo cuenta como conquistada cuando la recuerdes dos veces en rondas posteriores.", islNav:"Frase de navegación: úsala para llevar cualquier conversación de vuelta a tu isla.", islRev:"Repaso de la isla. Responde sin el libro de frases.",
   nDD:T => `Escribe este número con palabras en ${T}:`, nLM:T => `Resuelve y escribe la respuesta con palabras en ${T}:`, nRW:T => `Escríbelo con palabras en ${T}:`,
@@ -498,9 +498,24 @@ function blank(T, cz){
   }
   return null;
 }
-function scramble(T){
-  const words = T.split(" ").map(w => w.replace(/[.,!?¿¡;:"“”]/g, "")).filter(Boolean);
-  if(words[0] !== "I" && !/^I'/.test(words[0])) words[0] = words[0].charAt(0).toLocaleLowerCase() + words[0].slice(1);
+/* a sentence cut into words: the first one loses its capital, or it would give itself away, unless the capital belongs
+   to the word (I'm, Madrid, São Paulo): the course writes it so in the middle of a sentence too */
+const CAP_WORDS = new WeakMap();
+function lowFirst(words, lang){
+  const w = words[0], C = COURSE[lang]; if(!w || /^I(?:['’]|$)/.test(w) || /^\p{Lu}{2,}$/u.test(w)) return words;
+  if(C && !CAP_WORDS.has(C)){
+    const own = new Set(), low = new Set(), up = x => x !== x.toLowerCase();
+    for(const lv in C) for(const L of C[lv]) for(const it of L.it || []) for(const s of canon(it[1]).split(/[.!?…:]\s+/)){
+      const ws = s.split(" ").map(x => x.replace(/[^\p{L}\p{N}'’-]/gu, ""));
+      for(let i = 1; i < ws.length; i++) if(up(ws[i])){ own.add(ws[i]); if(i > 1 && up(ws[i - 1])) own.add(ws[i - 1] + " " + ws[i]); } else low.add(ws[i]);
+    }
+    CAP_WORDS.set(C, {own, low});
+  }
+  const c = CAP_WORDS.get(C), small = w.charAt(0).toLocaleLowerCase() + w.slice(1);
+  return c && ((c.own.has(w) || c.own.has(w.replace(/['’]s$/, ""))) && !c.low.has(small) || c.own.has(w + " " + words[1])) ? words : [small].concat(words.slice(1));
+}
+function scramble(T, lang){
+  const words = lowFirst(T.split(" ").map(w => w.replace(/[.,!?¿¡;:"“”]/g, "")).filter(Boolean), lang);
   let out = words;
   for(let i = 0; i < 12; i++){ out = shuffle(words); if(out.join(" ") !== words.join(" ")) break; }
   return out.join(" / ");
@@ -593,7 +608,7 @@ function genSentence(st, plan, c, review, res){
   let task;
   if(sel.g === "Classic Mine"){ task = L.tMine(LN[nat][st.target]); ch.target = N; ch.hint = L.hStart(T.split(" ")[0].replace(/^[¿¡]/, ""), T.split(" ").length); }
   else if(sel.g === "Reverse Mine"){ task = L.tRev(LN[nat][st.native]); ch.target = T; ch.acc = [it[0]]; ch.al = nat; ch.answerKey = N; ch.cw = []; }
-  else if(sel.g === "Syntax Scramble"){ task = L.tScr; ch.target = scramble(T); ch.hint = L.hMeans(N); }
+  else if(sel.g === "Syntax Scramble"){ task = L.tScr; ch.target = scramble(T, tgt); ch.hint = L.hMeans(N); }
   else if(sel.g === "Cloze Combat"){ task = L.tCloze(N); ch.target = blank(T, it[2]); ch.acc = [it[2], it[1]]; ch.hint = L.hLetter(it[2].charAt(0), it[2].length); }
   else if(sel.g === "Word Duel"){
     task = L.tDuel; ch.target = blank(T, it[2]); ch.acc = [it[2], it[1]];
@@ -693,6 +708,7 @@ function genVocab(st, plan){
   } else {
     const oc = pick(oddCats), others = shuffle(byCat[oc]).slice(0, 3).map(key);
     task = L.vOdd; ch.target = shuffle(others.concat(k)).join("  ·  "); ch.hint = L.hOdd(CATS[oc][nat]);
+    ch.why = `${ch.hint} (${others.map(x => tgt === "zh" ? xlSpace(x) : x).join(", ")})`;      // what the other three have in common
   }
   if(plan.boss) ch.hint = "";
   Object.assign(ch, bossWrap(L, plan, task));
@@ -718,7 +734,7 @@ function runTurn(answer, force){
     applyResult(st2, j.correct, prevPlan);
     const L = GMT[LANG_CODE[S.native]] || GMT.en;
     if(st2.status === "gameover") j.headline = L.over;
-    else if(st2.status === "conquered") j.headline = L.won;
+    else if(st2.status === "conquered" && st2.mode === 6) j.headline = L.won;
   }
   const res = {judgement:j};
   if(st2.status === "playing") Object.assign(res, generate(st2, makePlan(st2, rolls, prevPlan)));

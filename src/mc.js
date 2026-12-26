@@ -157,15 +157,17 @@ function mcBuild(st, ch){
   // closer lengths first, so the right answer doesn't stand out
   const n0 = right.split(" ").length;
   const sib = s.slice().sort((a, b) => Math.abs(String(a).split(" ").length - n0) - Math.abs(String(b).split(" ").length - n0));
-  take(w, 2);
-  take(mcPerturb(right, ch, s), 1);
+  // one word or one verb form: other real ones, a made-up one ("lere" for "leer") only when there are too few (3.9)
+  const real = ch.k === "w" || ch.k === "c";
+  take(w, real ? 3 : 2);
+  if(!real) take(mcPerturb(right, ch, s), 1);
   take(sib, 3);
   take(mcPerturb(right, ch, s), 3);
   if(out.length < 2) return;                 // not enough honest options: keep it a typing round
   // one-word answers: every option starts with the same kind of letter as the right one
   if(!/\s/.test(right)){
     const up = right[0] !== right[0].toLowerCase();
-    for(let i = 0; i < out.length; i++) if(!/\s/.test(out[i]) && out[i] !== "I") out[i] = up ? cap(out[i]) : out[i][0].toLowerCase() + out[i].slice(1);
+    for(let i = 0; i < out.length; i++) if(!/\s/.test(out[i]) && !/^I(?:'|$)/.test(out[i])) out[i] = up ? cap(out[i]) : out[i][0].toLowerCase() + out[i].slice(1);
     if(new Set(out.map(key).concat(key(right))).size !== out.length + 1 || out.some(x => ok(x))) return;
   }
   ch.opts = shuffle([right].concat(out));
@@ -179,11 +181,24 @@ generate = wrap("generate", "mc", generate, orig => function(st){
 });
 
 /* ---------- playing: options instead of the text box ---------- */
-const mcLive = () => { const ch = S && S.current && S.current.challenge; return !!(ch && Array.isArray(ch.opts) && ch.game !== "Word Duel" && (S.mc || ch.mcon || MCG.has(ch.game) || ch.dvar === "gap")); };
+const mcOpts = () => { const ch = S && S.current && S.current.challenge; return !!(ch && Array.isArray(ch.opts) && ch.game !== "Word Duel" && (S.mc || ch.mcon || MCG.has(ch.game) || ch.dvar === "gap")); };
+/* 3.9: wherever there is one thing to pick (Word Duel, Odd One Out, a gap with word tiles), the tap is the answer */
+const mcLive = () => mcOpts() || !!(S && S.current && wdLive(S) && !$("tiles").hidden && $("tiles").dataset.mode === "pick");
 tileItems = wrap("tileItems", "mc", tileItems, orig => function(ch){
-  if(ch && S && S.current && ch === S.current.challenge && mcLive()) return {mode:"pick", items:ch.opts, keepScreen:true, mc:true};
+  if(ch && S && S.current && ch === S.current.challenge && mcOpts()) return {mode:"pick", items:ch.opts, keepScreen:true, mc:true};
   return orig.apply(this, arguments);
 });
+/* the readings under the choices: of the whole sentence, or word by word, but always of all of them.
+   A reading under some only gives the answer away, because planted mistakes and mixed-up words have none of their own. */
+function mcReads(list, code){
+  if(code !== "zh" && code !== "ar") return [];
+  const word = w => XL_TOKROM[code][w] || XL_ROM[xlKey(w)] || XL_TOKROM[code][w.replace(/[.,!?;:،؟。，！？]/g, "")] || "";
+  const whole = list.map(x => XL_ROM[xlKey(x)] || ""), words = list.map(x => { const r = String(x).trim().split(/\s+/).map(word); return r.every(Boolean) ? r.join(" ") : ""; });
+  if(whole.every(Boolean)) return whole;
+  if(words.every(Boolean)) return words;
+  const some = list.map((x, i) => whole[i] || words[i]);
+  return some.every(Boolean) ? some : [];
+}
 let mcBusy = false;
 renderExtras = wrap("renderExtras", "mc", renderExtras, orig => function(fresh){
   const r = orig.apply(this, arguments);
@@ -191,19 +206,18 @@ renderExtras = wrap("renderExtras", "mc", renderExtras, orig => function(fresh){
   tiles.classList.toggle("mc", live);
   if(live){
     mcBusy = false;
-    $("chTarget").parentElement.hidden = false;
+    if(mcOpts()) $("chTarget").parentElement.hidden = false;
     $("answer").hidden = true; $("accentKeys").hidden = true; $("submitBtn").hidden = true;
     const lab = document.querySelector('label[for="answer"]'); if(lab) lab.hidden = true;
     const mic = $("micBtn"); if(mic) mic.hidden = true;
     const code = typeof xlCode === "function" ? xlCode(S.target) : null;
-    tiles.querySelectorAll(".tile[data-i]").forEach((b, i) => {
+    const opts = [...tiles.querySelectorAll(".tile[data-i]")], reads = mcReads(opts.map(b => b.textContent), code);
+    tiles.classList.toggle("mc-under", reads.some(r => r.length > 14));      // long readings all go under their sentence
+    opts.forEach((b, i) => {
       b.disabled = false;
       b.dataset.n = i + 1;
-      if(code === "zh"){
-        const raw = b.textContent, r = typeof XL_ROM !== "undefined" && XL_ROM[xlKey(raw)];
-        b.textContent = xlSpace(raw);
-        if(r) b.dataset.r = r; else delete b.dataset.r;
-      } else if(code === "ar"){ const r = typeof XL_ROM !== "undefined" && XL_ROM[xlKey(b.textContent)]; if(r) b.dataset.r = r; }
+      if(reads[i]) b.dataset.r = reads[i]; else delete b.dataset.r;
+      if(code === "zh") b.textContent = xlSpace(b.textContent);
     });
   }
   return r;
@@ -228,6 +242,8 @@ $("tiles").addEventListener("click", e => {
 #tiles.mc .tile{display:flex;align-items:center;gap:12px;width:100%;text-align:start;padding:13px 14px;font-size:1.05rem;line-height:1.3;white-space:normal;min-height:52px}
 #tiles.mc .tile::before{content:attr(data-n);flex:none;width:1.7em;height:1.7em;border-radius:50%;display:grid;place-items:center;background:var(--field);font-size:.85rem;font-weight:800}
 #tiles.mc .tile[data-r]{flex-wrap:wrap}
+#tiles.mc.mc-under .tile[data-r]{display:grid;grid-template-columns:auto minmax(0,1fr);gap:1px 12px}
+#tiles.mc.mc-under .tile[data-r]::after{grid-column:2;margin:0}
 #tiles.mc .tile.mcgo{background:var(--violet);color:#fff;border-color:var(--violet-deep)}
 #tiles.mc .tile:disabled:not(.mcgo){opacity:.5}
 @media (min-width:700px){#tiles.mc{grid-template-columns:1fr 1fr}}
@@ -248,4 +264,4 @@ document.addEventListener("click", e => {
   const b = e.target.closest("[data-mcs]");
   if(b){ MCS = b.dataset.mcs === "1"; mcSave(); Sound.tap(); renderMenu(); }
 });
-if(window.__PGM_TEST) window.__mc = {mcBuild, mcPerturb, setMC:v => { MCS = !!v; mcSave(); }, get on(){ return MCS; }};
+if(window.__PGM_TEST) window.__mc = {mcReads, mcBuild, mcPerturb, setMC:v => { MCS = !!v; mcSave(); }, get on(){ return MCS; }};

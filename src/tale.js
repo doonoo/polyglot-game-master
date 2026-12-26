@@ -504,14 +504,16 @@ function tlMenu(){
   }
   box.hidden = false;
   const code = LANG_CODE[setup.target], lv = setup.level, all = syStages(code, lv), cur = all.find(s => s.cur);
-  if(!all.length || !TALE[lv]){ box.innerHTML = ""; return; }
-  box.innerHTML = `<h3 class="tl-season">${esc(tlIn(TALE_SEASON[lv], UI.code))}</h3><ol class="tl-chs">` + TALE[lv].map((ch, c) => {
+  if(!all.length || !TALE[lv]) return tlDraw1(box, "");
+  tlDraw1(box, `<h3 class="tl-season">${esc(tlIn(TALE_SEASON[lv], UI.code))}</h3><ol class="tl-chs">` + TALE[lv].map((ch, c) => {
     const st = all.filter(s => s.ch === c), n = st.filter(s => s.done).length, done = n === st.length, now = cur && cur.ch === c, seen = tlRead(code, lv, c), read = done ? 14 : seen, again = t(seen < read ? "tl_read1" : "tl_read");
     const body = `<span class="tl-thumb${done ? "" : now ? " part" : " gray"}" dir="ltr" style="--p:${st.length ? n / st.length : 0}">${tlScene(ch, code, done, "20 60 360 300", "xMidYMid slice")}</span>
       <span class="tl-cht"><b>${esc(tlIn(ch.t, UI.code))}</b><small>${esc(done ? "★ " + st.reduce((a, s) => a + (s.stars || 1), 0) + " / " + st.length * 3 : t("tl_chOf", {n, d:st.length}))}${now ? ` · ${esc(t("tl_now"))}` : ""}</small></span>`;
     return `<li class="${done ? "done" : now ? "now" : ""}">${read > 1 ? `<button type="button" data-tlread="${c}" aria-label="${esc(tlIn(ch.t, UI.code) + ": " + again)}">${body}<span class="tl-again">${esc(again)}</span></button>` : `<div>${body}</div>`}</li>`;
-  }).join("") + `</ol>`;
+  }).join("") + `</ol>`);
 }
+/* the menu is drawn again with every tap: its pictures only when they have changed */
+function tlDraw1(el, html){ if(el.tlHtml === html) return; el.tlHtml = html; el.innerHTML = html; }
 /* read the scenes of a chapter again, as far as they have been seen; a finished chapter to the end, also when it was
    finished before it had a story. The first time through moves the bookmark, chapter after chapter. */
 function tlReadAgain(c){
@@ -534,7 +536,7 @@ goRender = wrap("goRender", "tale", goRender, orig => function(){
   if(!ch){ if(pic) pic.remove(); return r; }
   if(!pic){ pic = document.createElement("span"); pic.id = "goScene"; pic.dir = "ltr"; go.prepend(pic); }
   const mine = all.filter(x => x.ch === sg.ch), n = mine.filter(x => x.done).length;
-  pic.innerHTML = tlScene(ch, code, n === mine.length, TL_BAND) + `<span class="tl-leo">${tlActor("leo", "happy")}</span>`;
+  tlDraw1(pic, tlScene(ch, code, n === mine.length, TL_BAND) + `<span class="tl-leo">${tlActor("leo", "happy")}</span>`);
   pic.style.setProperty("--p", Math.min(1, (n + (sty ? tlP(sty) : 0)) / Math.max(1, mine.length)));
   $("goInfo").textContent = `${langLabel(target)} · ${sg.lv} · ${t("sy_chapter", {n:sg.ch + 1})}: ${tlIn(ch.t, UI.code)}`;
   $("goNote").textContent = t("tl_stage", {n:sg.n, t:uiLabel(sg.t)});
@@ -590,7 +592,7 @@ document.addEventListener("keydown", e => {
   }
   const act = document.activeElement, own = act && tlEl.contains(act) && act.tagName !== "DIV" && !act.classList.contains("tl-next") && (act.tagName === "BUTTON" || act.tagName === "SUMMARY");
   const stop = () => { e.preventDefault(); e.stopImmediatePropagation(); if(TLP) TLP.kb = true; };
-  if(e.key === "Escape"){ stop(); tlEl.querySelector(".tl-x").click(); }
+  if(e.key === "Escape"){ stop(); const x = tlEl.querySelector(".tl-x"); if(!x.hidden) x.click(); }
   else if(e.key === "ArrowRight" || ((e.key === "Enter" || e.key === " ") && !own)){ stop(); if(!e.repeat){ if(TLP && TLP.kind === "scene") tlNext(); else if(e.key !== "ArrowRight") tlFinish(); } }
   else if(e.key === "ArrowLeft"){ stop(); tlPrev(); }
   else if(/^[1-3]$/.test(e.key)){ stop(); tlTile(+e.key - 1); }

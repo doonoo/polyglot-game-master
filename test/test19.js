@@ -56,5 +56,22 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     }
     if(!gates) fail("no island study gate seen");
   }
+  // 3.9: the row of letters an English keyboard hides follows the language of the answer (accents count in Survivor)
+  for(const [target, native, code, letters] of [["Spanish", "English", "es", "áéíóúñ¿¡"], ["French", "English", "fr", "éèàêçôùâîûœïë"], ["Portuguese", "English", "pt", "ãáéçêâíóõúôà"], ["English", "French", "en", ""], ["Arabic", "English", "ar", ""]]){
+    w.__pickMode(3); P.setup.mode = 3; P.setup.target = target; P.setup.native = native; P.setup.level = "A1"; P.startNew(); let seen = 0;
+    for(let k = 0; k < 300 && !seen; k++){
+      if(P.S.status !== "playing"){ P.startNew(); continue; }
+      const ch = P.S.current.challenge, row = $("accentKeys"), typed = ch.k !== "p" && !Array.isArray(ch.opts);
+      if(typed && ch.al !== code && !row.hidden) fail(target, "letters for an answer in", ch.al);
+      if(typed && ch.al === code){
+        seen++;
+        if(row.hidden !== !letters) fail(target, "row of letters", row.hidden ? "missing" : "not wanted");
+        else if(letters){ if(row.textContent !== letters) fail(target, "letters", row.textContent); $("answer").value = ""; row.children[1].click(); if($("answer").value !== [...letters][1]) fail(target, "a letter key should write its letter", $("answer").value); }
+      }
+      if(ch.k === "p") $("giveUpBtn").click(); else { $("answer").value = Array.isArray(ch.opts) ? ch.opts.filter(o => P.gradeLocal(P.S, ch, o, false).correct)[0] : P.variantsOf(ch)[0]; $("submitBtn").click(); }
+      const nx = $("nextBtn"); if(nx && !nx.hidden) nx.click();
+    }
+    if(!seen) fail(target, "no typed round seen");
+  }
   console.log(bad ? bad + " failures" : `phone layout ok: ${minis} folded answer cards, ${lessonsFolded} folded lessons`); process.exit(bad ? 1 : 0);
 })();

@@ -62,7 +62,7 @@ function luP(){
    and cut into small chapters, so a clear comes every few concepts instead of once per level. */
 const luChSize = d => d <= 4 ? 1 : d <= 12 ? 3 : d <= 40 ? 4 : 5;
 function luProg(st){
-  if(st !== S) return null;
+  if(st !== S || wdLive(st)) return null;   // a mode with a place of its own is played in rounds (world.js)
   let p; try{ p = progress(); }catch(e){ return null; }
   if(!p || !(p.d > 0) || st.mode === 16 || (st.mode === 9 && !(st.custom && st.custom.rounds))) return null;   // a Custom game with no set length has no chapters; Story Mode has its own (story.js)
   const cs = luChSize(p.d), chs = Math.ceil(p.d / cs);
@@ -303,8 +303,8 @@ showMenu = wrap("showMenu", "levelup", showMenu, orig => function(){ const r = o
 .luban .lb-stk{font-size:1.6rem;background:rgba(255,255,255,.2);border-radius:10px;padding:0 6px}
 @keyframes luSlide{0%{opacity:0;transform:translate(-50%,-30px) scale(.9)}12%{opacity:1;transform:translate(-50%,0) scale(1.04)}20%{transform:translate(-50%,0)}82%{opacity:1}100%{opacity:0;transform:translate(-50%,-16px)}}
 body.lugame #game{background:radial-gradient(120% 60% at 50% 0%,color-mix(in srgb,var(--gmc) 45%,transparent),transparent 70%)}
-body.lugame #challengeCard:not(.boss) .ch-head{background:linear-gradient(90deg,var(--ink),color-mix(in srgb,var(--gmc) 60%,var(--ink)))}
-body.lugame #challengeCard{border-color:color-mix(in srgb,var(--gmc) 50%,var(--ink))}
+body.lugame #challengeCard:not(.boss) .ch-head{background:linear-gradient(90deg,#1C1A33,color-mix(in srgb,var(--gmc) 60%,#1C1A33));color:#fff}
+body.lugame #challengeCard{border-color:color-mix(in srgb,var(--gmc) 50%,#1C1A33)}
 @media (max-width:760px){.ch-head .game{font-size:.95rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}.ch-head .listen span{display:none}.ch-head{padding:8px 12px}}
 @media (prefers-reduced-motion: reduce){.luban.go,.luseg i,.luseg b,.luseg .dmg,.lubook .lb-s{animation:none}}
 .toasts .toast:nth-last-child(n+3){display:none}

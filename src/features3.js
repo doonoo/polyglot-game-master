@@ -123,7 +123,7 @@ function renderQ(){
     const meaning = ch.optm && ch.optm[i];
     return `<button class="tile" dir="auto" data-qo="${esc(o)}"${meaning ? ` data-r="${esc(meaning)}"` : ""}>${esc(o)}</button>`;
   }).join("") : "";
-  $("quizKeys").hidden = !(ch.al === "es" && it.native !== "Spanish");
+  letterKeys($("quizKeys"), ch.al, it.native);
   $("quizHint").textContent = ch.hint ? "💡 " + ch.hint : ""; $("quizHint").hidden = !ch.hint;
   renderQTiles(ch);
   $("quizAnswer").value = "";
@@ -230,7 +230,6 @@ $("quizOpts").addEventListener("click", e => {
   $("quizOpts").querySelectorAll(".tile").forEach(x => x.classList.toggle("sel", x === b));
   $("quizAnswer").value = b.dataset.qo;
 });
-$("quizKeys").innerHTML = "áéíóúñ¿¡".split("").map(c => `<button class="key" type="button" data-k="${c}">${c}</button>`).join("");
 $("quizKeys").addEventListener("click", e => {
   const b = e.target.closest(".key"); if(!b) return;
   const a = $("quizAnswer"), s = a.selectionStart == null ? a.value.length : a.selectionStart, en = a.selectionEnd == null ? s : a.selectionEnd;

@@ -2,8 +2,8 @@
 #reviewBtn{display:block;width:100%;margin:12px 0;background:var(--violet-soft)}
 #bookList .bw{overflow-wrap:anywhere;min-width:0}
 #practiceRoom{line-height:1.4;overflow-wrap:anywhere;min-height:100vh;min-height:100dvh;background:radial-gradient(120% 420px at 50% 0%,color-mix(in srgb,var(--gmc) 45%,transparent),transparent 70%)}
-#practiceRoom .challenge{border-color:color-mix(in srgb,var(--gmc) 50%,var(--ink))}
-#practiceRoom .ch-head{background:linear-gradient(90deg,var(--ink),color-mix(in srgb,var(--gmc) 60%,var(--ink)))}
+#practiceRoom .challenge{border-color:color-mix(in srgb,var(--gmc) 50%,#1C1A33)}
+#practiceRoom .ch-head{background:linear-gradient(90deg,#1C1A33,color-mix(in srgb,var(--gmc) 60%,#1C1A33));color:#fff}
 #practiceRoom .ch-head h2{margin:0;line-height:1.2;outline:0;white-space:normal}
 /* the card slides in when the page opens, not again on every sentence */
 #practiceRoom:not(.fresh) .card{animation:none}

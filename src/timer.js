@@ -88,7 +88,7 @@ function ckPaused(){
 }
 function ckEnd(){
   S.status = "gameover"; S.timeUp = true; S.current = null; S.savedAt = Date.now();
-  Sound.wrong(); toast(t("timeUp"));
+  Sound.wrong(); if(!wdLive(S) || luTP()) toast(t("timeUp"));      // the results page of world.js has it as its title
   save(); showOver();
 }
 function ckTick(){
@@ -159,6 +159,7 @@ grantRewards = wrap("grantRewards", "timer", grantRewards, orig => function(plan
 });
 
 /* ---------- Results ---------- */
+const atkBestText = () => S.atk && S.atk.top ? t("atkNew") : t("atkBest", {b:profile.attackBest[S.mode] || 0});
 showOver = wrap("showOver", "timer", showOver, orig => function(){
   orig();
   if(!S) return;
@@ -166,9 +167,9 @@ showOver = wrap("showOver", "timer", showOver, orig => function(){
     $("overStats").insertAdjacentHTML("beforeend", `<div class="wide"><b>⚡ ${S.stats.fast}</b><small>${esc(t("stFast"))} · ${esc(t("ck_" + S.clock))}</small></div>`);
   if(!S.timeUp) return;
   const best = profile.attackBest[S.mode] || 0, isNew = S.stats.correct > best;
-  if(isNew){ profile.attackBest[S.mode] = S.stats.correct; saveProfile(); setTimeout(() => { Sound.levelUp(); confetti(120); }, 400); }
+  if(isNew){ S.atk.top = 1; profile.attackBest[S.mode] = S.stats.correct; saveProfile(); setTimeout(() => { Sound.levelUp(); confetti(120); }, 400); }
   $("overTitle").textContent = t("atkOverT");
   $("overEmoji").textContent = "⏱️";
-  $("overText").innerHTML = `${esc(t("atkOverB", {c:S.stats.correct, n:S.stats.answered}))}<br><b>${esc(isNew ? t("atkNew") : t("atkBest", {b:best}))}</b>`;
+  $("overText").innerHTML = `${esc(t("atkOverB", {c:S.stats.correct, n:S.stats.answered}))}<br><b>${esc(atkBestText())}</b>`;
   $("overIsland").hidden = true; $("overRestart").hidden = false;
 });

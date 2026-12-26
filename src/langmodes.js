@@ -562,6 +562,7 @@ function xlGenConj(st, plan, c, review, res){
     ch.acc = uniq(acc.concat(q.forms.map(f => xlFill(frame, xlWithPron(code, q.p, f)))));
     if(game === "Time Machine"){ task = L.cTime(tName); ch.target = xlFill(frame, blank); }
     else { task = L.cSlip(tName); ch.target = xlFill(frame, xlWithPron(code, q.p, wrong)); }
+    ch.full = xlFill(frame, xlWithPron(code, q.p, form));
   }
   const words = form.split(" ");
   ch.hint = plan.boss || code === "ar" ? "" : words.length > 1 ? L.hStart(words[0], words.length) : L.hLetter(form.slice(0, 2), form.length);
@@ -569,7 +570,7 @@ function xlGenConj(st, plan, c, review, res){
   // Arabic: tap the right form (typing the transliteration works too)
   if(code === "ar"){ const ws = shuffle(conjWrongs(code, q)).slice(0, 3); if(ws.length >= 2) ch.opts = shuffle([form].concat(ws)); }
   const sample = c.vb[0], tableT = c.ten[0], ps = c.ps || [...Array(xlPronList(code).length).keys()];
-  const table = ps.map(p => ({w:xlWithPron(code, p, xlForm(code, sample, tableT, p)[0]), m:`${sample} · ${xlVerbEn(code, sample)}`}));
+  const table = ps.map(p => { const f = xlForm(code, sample, tableT, p); return {w:xlWithPron(code, p, f[0]), m:`${sample} · ${xlVerbEn(code, sample)}`, r:f[1] || ""}; });
   res.lesson = review ? {title:c.t, body:L.cRev + " " + c.b, words:[]} : {title:c.t, body:c.b, words:table};
   res.spotlight = {tense:`${XCT[code][tableT]} · ${sample}`, endings:table.map(x => x.w).join(" · "), irregular:""};
   res.challenge = ch;

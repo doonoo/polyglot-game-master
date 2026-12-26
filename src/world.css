@@ -1,0 +1,383 @@
+/* ===== A place for every mode (world.js): the strip, one-line answers, the page for what is new, the results ===== */
+#game.wd-on :is(#luSeg,.hud-mid .bar,#lessonCard,#eventCard,#feed > details.panel,#thinkCard){display:none!important}
+#game.wd-on .hud-in{padding-top:8px;padding-bottom:8px}
+#game.wd-on #hudMode{font-family:"Bricolage Grotesque",sans-serif;font-weight:700;font-size:1.02rem;color:var(--ink)}
+#game.wd-on #hudProg{flex:none;align-self:center;font-weight:700;font-size:.95rem;color:var(--muted);font-variant-numeric:tabular-nums}
+#game.wd-on .hud-mid .lbl{align-items:baseline}
+@media (max-width:420px){#game.wd-on .hud-in{grid-template-columns:auto 1fr auto}#game.wd-on .hud-mid{grid-column:auto;grid-row:auto}#game.wd-on .hud-mid .lbl{display:block;line-height:1.2}#game.wd-on .hud-mid .lbl span{display:block}}
+#game.wd-on .hud-in:is(.b1,.b2,.b3) #hudStreak,#game.wd-on .hud-in:is(.b2,.b3) #hudBadge{display:none}      /* wdHead in world.js */
+#game.wd-on .hud-in.b3 #hudProg{font-size:.72rem}
+
+/* the page fades in without moving: while it moved, the bar at the bottom of the screen hung in the middle of it and then jumped */
+#game{animation-name:aFade}
+@keyframes aFade{from{opacity:0}to{opacity:1}}
+
+/* the picture in the top bar */
+#wdStrip{--h:112px;position:relative;height:var(--h);max-width:640px;margin:0 auto;overflow:hidden;isolation:isolate;background:#D9DDE8}
+#wdStrip.tall{--h:134px}
+#wdStrip.low{--h:76px}
+#wdStrip.none{display:none}
+@media (min-width:640px){#wdStrip{--h:132px;border-radius:0 0 18px 18px}#wdStrip.tall{--h:150px}}
+#wdStrip > svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.wd-mv{transition:transform .8s cubic-bezier(.35,.7,.3,1)}
+.wd-mv .in,.wd-slots .in{transform-box:fill-box;transform-origin:50% 100%}
+.wd-mv.walk .in{animation:wdWalk .27s ease-in-out 3}
+.wd-mv.enter .in{animation:wdEnter .6s cubic-bezier(.3,.8,.3,1) backwards}
+@keyframes wdWalk{0%,100%{transform:none}30%{transform:rotate(-4deg) translateY(-3px)}70%{transform:rotate(4deg) translateY(-3px)}}
+@keyframes wdEnter{from{transform:translateX(130px)}to{transform:none}}
+.wd-slots .in.pop{animation:wdPop .6s cubic-bezier(.2,1.7,.4,1) .12s backwards}
+.wd-slots.hang .in{transform-origin:50% 0}
+@keyframes wdPop{from{transform:scale(.15)}60%{transform:scale(1.14)}to{transform:none}}
+
+/* a right answer in one line */
+.wd-ok{display:flex;align-items:center;gap:12px;box-sizing:border-box;width:100%;margin:12px 0 0;padding:8px 14px;border:0;border-radius:16px;background:var(--green-soft);color:var(--ink);font:inherit;text-align:start}
+#wdOk{animation:wdOk .3s cubic-bezier(.2,.9,.3,1.2)}
+@keyframes wdOk{from{opacity:.2;transform:translateY(-8px)}to{opacity:1;transform:none}}
+.wd-ok > i{flex:none;display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--green);color:#fff;font-style:normal;font-weight:800}
+.wd-ok > span{flex:1;min-width:0;line-height:1.25}
+.wd-ok b{display:block;font-family:"Bricolage Grotesque",sans-serif;font-size:1.05rem;overflow-wrap:anywhere}
+.wd-ok small{display:block;color:var(--muted);font-size:.92rem;overflow-wrap:anywhere}
+.wd-ok small.note{color:var(--ink)}
+.wd-ok em{flex:none;color:var(--muted);font-style:normal}
+#wdOk:focus-visible{outline:3px solid var(--violet);outline-offset:2px}
+#game.wd-on #judgeCard.wd-off{display:none}
+#game.wd-on .mobmiss{border-radius:0}
+
+/* a wrong answer waits for Continue */
+:is(#wdStop,#wdHand){position:sticky;bottom:0;z-index:6;max-width:640px;margin:0 auto;padding:10px 16px calc(14px + env(safe-area-inset-bottom,0px));background:linear-gradient(transparent,var(--bg) 14px)}
+@media (max-width:760px){:is(#wdStop,#wdHand){position:fixed;left:0;right:0;max-width:none;background:var(--card);box-shadow:0 -8px 18px -10px rgba(28,26,51,.45)}#wdStop > button{display:block;max-width:640px;margin:0 auto}#game.wd-on:has(#wdStop,#wdHand) #feed{padding-bottom:120px}}
+
+/* two players: the score in one line, whoever's turn it is in their colour; the button that hands over is where Continue is */
+#game.wd-on #tpBar{position:static;display:grid;grid-template-columns:1fr 1fr;gap:0;max-width:640px;margin:0 auto}
+#game.wd-on .tppill{display:flex;align-items:center;gap:8px;min-width:0;min-height:42px;box-sizing:border-box;padding:3px 14px 8px;position:relative;border:0;border-radius:0;box-shadow:none;background:color-mix(in srgb,var(--pc) 13%,var(--card));color:var(--ink);transform:none;transition:background-color .25s,color .25s}
+#game.wd-on .tppill:last-child{flex-direction:row-reverse}
+#game.wd-on .tppill.on{background:var(--pc);color:#fff;transform:none}
+#game.wd-on .tppill .nm{flex:1;min-width:0;color:inherit;text-align:start;font-size:1.02rem}
+#game.wd-on .tppill:last-child .nm{text-align:end}
+#game.wd-on .tppill .sc{position:relative;font-size:1.35rem;font-variant-numeric:tabular-nums}
+#game.wd-on .tppill .sc em{position:absolute;top:-2px;inset-inline-end:calc(100% + 6px);font-style:normal;font-size:1rem;animation:wdPlus 1.5s ease-out both}
+#game.wd-on .tppill:last-child .sc em{inset-inline-end:auto;inset-inline-start:calc(100% + 6px)}
+#game.wd-on .tppill .hp{flex:none;font-size:.78rem;letter-spacing:-1px}
+#game.wd-on .tppill .dots{position:absolute;inset-inline:14px;bottom:3px;margin:0;min-height:0;justify-content:flex-start}
+#game.wd-on .tppill:last-child .dots{flex-direction:row-reverse}
+#game.wd-on .tppill .dots i{width:14px;height:3px;border-radius:2px}
+#game.wd-on .tppill.on .dots i{background:rgba(255,255,255,.95)}#game.wd-on .tppill.on .dots i.n{background:rgba(28,26,51,.38)}
+@keyframes wdPlus{0%{opacity:0;transform:translateY(8px)}25%,75%{opacity:1;transform:none}to{opacity:0;transform:translateY(-6px)}}
+body.noanim #game.wd-on .tppill .sc em{animation:none;opacity:0}
+body.tp-on #game.wd-on :is(.hud,#challengeCard){border-top-width:2px;box-shadow:none}
+body.tp-on #game.wd-on #challengeCard{border-color:var(--tpc)}
+body.tp-on[data-tp="0"]{--tpc:#2B7FFF}body.tp-on[data-tp="1"]{--tpc:#FF4D6D}
+.wd-tpn{flex:none;max-width:60%;padding:5px 14px;border-radius:999px;background:var(--tpc);color:#fff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#wdHand #tpNext{display:block;width:100%;max-width:640px;margin:0 auto}
+
+/* the question */
+#wdRule{margin-inline-start:auto;flex:none;min-height:40px;padding:4px 13px;border:1px solid rgba(255,255,255,.4);border-radius:999px;background:transparent;color:inherit;font-weight:700;font-size:.92rem}
+#wdRule:hover{background:rgba(255,255,255,.14)}
+#game.wd-on .ch-head .listen{display:none}
+#wdAsk{margin:0 0 12px}
+#game.wd-on #ansDock{border-top:0}
+#game.wd-on #challengeCard{margin-top:12px}
+#game.wd-on .wrap{padding-top:8px}
+/* "One sentence has a mistake. Which one?" says it all */
+#game.wd-on #challengeCard[data-game="Spot the Mistake"] .screen{display:none}
+
+/* the page for something new is a page of Olga's book in the colour of the mode */
+.wd-book .tl-book{box-shadow:inset 10px 0 0 var(--gmc,var(--violet)),inset 13px 0 0 color-mix(in srgb,var(--gmc,var(--violet)) 30%,transparent),0 10px 26px -16px rgba(28,26,51,.6)}
+html[dir=rtl] .wd-book .tl-book{box-shadow:inset -10px 0 0 var(--gmc,var(--violet)),inset -13px 0 0 color-mix(in srgb,var(--gmc,var(--violet)) 30%,transparent),0 10px 26px -16px rgba(28,26,51,.6)}
+
+/* the results */
+#over.wd > :is(#overEmoji,#overTitle,#overText,#overStats,#overIsland){display:none!important}
+#over.wd-round > :not(#wdOver){display:none!important}
+#wdOver{text-align:center;margin-bottom:18px}
+#wdOver .tl-pic{height:min(38vh,340px);margin:-30px -16px 12px;border-radius:0 0 26px 26px}
+@media (min-width:700px){#wdOver .tl-pic{margin:0 0 16px;border-radius:26px}}
+#wdOver h2{margin:0;font-size:clamp(1.7rem,8vw,2.3rem);line-height:1.12;outline:0;text-wrap:balance}
+#wdOver h3{margin:20px 0 8px;font-size:1.05rem;text-align:start}
+#wdOver :is(.tl-lines,.tl-tip){text-align:start}
+.wd-sub{margin:6px auto 2px;max-width:34ch;font-size:1.05rem;line-height:1.38;text-wrap:balance}
+.wd-all{margin:12px 0 0}
+.wd-all .bar{height:14px}
+.wd-all small{display:block;margin-top:5px;color:var(--muted);font-size:.95rem}
+#over.wd #restartBtn.ghost{width:100%}
+#wdOver .wd-all.in-pic{margin:0}
+body:has(#over.wd:not([hidden])) .toasts{top:auto;bottom:0;padding:0 16px calc(16px + env(safe-area-inset-bottom,0px))}
+body:has(#over.wd:not([hidden])) #luBan{top:calc(10px + env(safe-area-inset-top,0px))!important}
+body:has(#over.wd:not([hidden])) .jx-np{visibility:hidden}
+/* news comes in over the picture, never over the question */
+body:has(#game.wd-on:not([hidden]) #wdStrip:not(.none)) .toasts{padding-top:calc(var(--wd-hud,60px) + env(safe-area-inset-top,0px) + 6px)}
+body:has(#game.wd-on:not([hidden]) #wdStrip:not(.none)) .jx-banner{top:calc(var(--wd-hud,60px) + env(safe-area-inset-top,0px) + 34px)}
+@media (max-width:760px){body:has(#game.wd-on:not([hidden]) #wdStrip:not(.none)) .jx-np{z-index:41;bottom:auto;top:calc(var(--mob-hud,160px) - 8px);right:12px;width:max-content;margin-inline:auto;translate:0 -100%}}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) #wdStrip > svg{filter:brightness(.92)}}
+:root[data-theme="dark"] #wdStrip > svg{filter:brightness(.92)}
+body.noanim :is(.wd-mv,.wd-mv .in,.wd-slots .in,#wdOk){transition:none;animation:none!important}
+@media (prefers-reduced-motion:reduce){:is(.wd-mv,.wd-mv .in,.wd-slots .in,#wdOk){transition:none;animation:none!important}}
+@media (orientation:landscape) and (max-height:520px){#wdOver .tl-pic{max-width:calc(38vh*2.9);margin:0 auto 12px;border-radius:22px}}
+/* what the round brought: loot, trophies, a new level */
+#wdNews{list-style:none;margin:16px 0 0;padding:0;display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
+#wdNews[hidden]{display:none}
+#wdNews li{display:flex;align-items:center;gap:8px;max-width:100%;box-sizing:border-box;padding:6px 14px 6px 10px;border-radius:999px;background:var(--gold-soft);text-align:start;line-height:1.25}
+#wdNews li.new{animation:wdNews .45s cubic-bezier(.2,1.4,.4,1) backwards;animation-delay:calc(.5s + var(--i)*.14s)}
+#wdNews i{flex:none;font-style:normal;font-size:1.2rem}
+#wdNews span{min-width:0;font-weight:700;font-size:.95rem;overflow-wrap:anywhere}
+@keyframes wdNews{from{opacity:0;transform:scale(.7)}to{opacity:1;transform:none}}
+body.noanim #wdNews li{animation:none!important}
+/* the page keeps the line about the answer before it, next to whoever holds the book */
+.wd-book.said{padding-top:6px}
+.wd-book .tl-perch{width:80px}      /* bears and rabbits are taller than Olga: their ears stay on the page */
+.wd-said{display:flex;align-items:center;box-sizing:border-box;max-width:640px;min-height:104px;margin:0 auto;padding-inline-end:112px}
+.wd-said .wd-ok{margin:0;max-height:92px;overflow:hidden}
+/* hearts: the picture has them */
+#game.wd-on:has(#wdStrip.wd-m3:not(.none)) #hudHearts{display:none}
+body:has(#over.wd:not([hidden])) .jx-banner{display:none}
+
+/* ---------- the question cards ---------- */
+.wd-own .screen{display:none!important}
+#wdAsk .wd-draw{display:block;width:100%;height:auto;max-height:min(168px,24vh);margin:2px auto 4px}
+#wdAsk .wd-draw text{font-family:"Bricolage Grotesque",sans-serif}
+/* two buttons, one size */
+#game.wd-on #chTarget .lisbox{display:grid;grid-template-columns:3fr 2fr}
+#game.wd-on #chTarget .lisbox button{font-size:1.05rem;border-radius:16px;min-height:60px}
+
+/* Number Cruncher: a price list to touch */
+.wd-tags{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(7.2rem,46%),1fr));gap:9px;margin-top:12px}
+.wd-tags button{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;min-height:74px;padding:8px 7px 8px 23px;border:0;border-radius:4px 14px 14px 4px;background:#FFD04D;color:#1C1A33;font:inherit;line-height:1.15;clip-path:polygon(15px 0,100% 0,100% 100%,15px 100%,0 50%)}
+.wd-tags button:nth-child(3n+2){background:#FF9E8A}
+.wd-tags button:nth-child(3n){background:#8FD8F2}
+.wd-tags button::before{content:"";position:absolute;left:11px;top:50%;width:8px;height:8px;margin-top:-4px;border-radius:50%;background:var(--card)}
+.wd-tags b{font-family:"Bricolage Grotesque",sans-serif;font-size:1.55rem;font-variant-numeric:tabular-nums}
+.wd-tags span{font-weight:700;font-size:.98rem;overflow-wrap:anywhere}
+.wd-tags small{display:block;font-weight:400;font-size:.82rem}
+.wd-tags button:active{filter:brightness(1.08)}
+.wd-tags.many{grid-template-columns:repeat(auto-fill,minmax(min(5.7rem,46%),1fr));gap:8px}
+.wd-tags.many button{min-height:62px;padding:6px 5px 7px 20px}
+.wd-tags.many span{font-size:.92rem}
+/* a meaning or a reading under an Arabic choice reads from left to right */
+.tile[data-r]::after{unicode-bidi:plaintext}
+#tiles[dir="rtl"] .tile::after{text-align:right}
+/* Arabic inside an English rule keeps its place in the sentence */
+strong{unicode-bidi:plaintext}
+
+/* Lexicon Onslaught: three prints from the camera */
+.wd-shots{display:grid;gap:12px;margin-top:10px}
+.wd-shots button{position:relative;display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:14px;width:100%;padding:9px 12px 9px 9px;border:0;border-radius:6px;background:#fff;color:#1C1A33;font:inherit;text-align:start;box-shadow:0 1px 0 #D9D4EE,0 8px 18px -10px rgba(28,26,51,.5);animation:wdShot .5s cubic-bezier(.2,.9,.3,1.15) backwards;animation-delay:calc(var(--i)*.14s)}
+.wd-shots i{display:grid;place-items:center;width:4.6rem;height:4.6rem;border-radius:3px;background:linear-gradient(#CBEBFA 62%,#BFE3B4 62%);font-style:normal;font-size:2.6rem;line-height:1}
+.wd-shots button:nth-child(2) i{background:linear-gradient(#FFE3C2 62%,#F0C493 62%)}
+.wd-shots button:nth-child(3) i{background:linear-gradient(#E2D9FB 62%,#C6B8EF 62%)}
+.wd-shots b{display:block;font-family:"Bricolage Grotesque",sans-serif;font-size:1.45rem;line-height:1.15;overflow-wrap:anywhere}
+.wd-shots small{display:block;font-size:.95rem;color:#5F5A80}
+.wd-shots em{display:block;font-style:normal;font-size:1.02rem;color:#5F5A80;overflow-wrap:anywhere}
+.wd-shots u{text-decoration:none;opacity:.75}
+@keyframes wdShot{from{opacity:0;transform:translateY(-26px) rotate(-3deg)}to{opacity:1;transform:none}}
+@media (min-width:640px){.wd-shots{grid-template-columns:repeat(3,1fr)}.wd-shots button{grid-template-columns:1fr;justify-items:center;text-align:center;padding:10px 10px 16px}.wd-shots i{width:100%;height:8.5rem;font-size:4rem}.wd-shots u{position:absolute;right:10px;bottom:8px}}
+
+/* Island Hopper: one phrase, as big as it goes */
+.wd-phrase{padding:18px 0 10px;text-align:center}
+.wd-phrase p{margin:0;font-family:"Bricolage Grotesque",sans-serif;font-weight:700;font-size:clamp(1.7rem,8.4vw,2.5rem);line-height:1.18;overflow-wrap:anywhere;text-wrap:balance}
+.wd-phrase p[lang="ar"]{line-height:1.5}
+.wd-phrase small{display:block;margin-top:5px;font-size:1.05rem;opacity:.85}
+.wd-phrase em{display:block;margin-top:10px;font-style:normal;font-size:1.15rem;color:var(--muted);overflow-wrap:anywhere}
+.wd-phrase button{margin-top:16px;min-height:48px;padding:8px 20px}
+.wd-hint{margin:6px 0 0;text-align:center;color:var(--muted);line-height:1.4;text-wrap:balance}
+.wd-thing.ghost{opacity:.4;filter:grayscale(1) brightness(1.35)}
+
+/* Conjugation Station: the departure board */
+.wd-board{display:flex;flex-wrap:wrap;gap:6px;padding:10px;border-radius:14px;background:#22203A;perspective:600px}
+.wd-board span{position:relative;flex:1 1 auto;padding:9px 12px 10px;border-radius:7px;background:linear-gradient(#3B3860 49.2%,#17152B 49.2% 50.8%,#322F54 50.8%);color:#FFF6DC;font-family:"Bricolage Grotesque",sans-serif;font-weight:700;font-size:clamp(1.15rem,5.4vw,1.5rem);line-height:1.2;text-align:center;overflow-wrap:anywhere;transform-origin:50% 50%}
+.wd-board .f1{color:#FFD45C}
+#wdAsk.new .wd-board span{animation:wdFlap .42s ease-out backwards}
+#wdAsk.new .wd-board .f1{animation-delay:.1s}
+#wdAsk.new .wd-board .f2{animation-delay:.2s}
+@keyframes wdFlap{0%{transform:rotateX(88deg)}60%{transform:rotateX(-16deg)}100%{transform:none}}
+#game.wd-on #challengeCard[data-wd="7"]:not(.wd-own) .screen{background:#22203A;border:0;border-radius:14px;color:#FFF6DC}
+.wd-table{margin-top:12px;border-top:1px solid var(--line)}
+.wd-table h3{margin:10px 0 6px;font-size:1.05rem;color:var(--muted);font-weight:500}
+.wd-table button{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr) auto;align-items:center;gap:4px 12px;width:100%;min-height:50px;padding:6px 4px;border:0;border-bottom:1px solid var(--line);border-radius:0;background:none;color:inherit;font:inherit;text-align:start}
+.wd-table button:hover{background:var(--violet-soft)}
+.wd-table span{color:var(--muted);overflow-wrap:anywhere}
+.wd-table b em{display:block;font:400 .86rem/1.3 "Atkinson Hyperlegible",sans-serif;color:var(--violet)}
+.wd-table b{font-family:"Bricolage Grotesque",sans-serif;font-size:1.3rem;line-height:1.2;overflow-wrap:anywhere}
+.wd-table mark{color:inherit;background:linear-gradient(transparent 60%,color-mix(in srgb,var(--gold) 75%,transparent) 60%);padding:0 .05em}
+.wd-table small{grid-column:1/3;color:var(--muted);font-size:.92rem;margin-top:-3px}
+.wd-table u{text-decoration:none;opacity:.7;grid-column:3;grid-row:1}
+
+/* Tricky Pairs: two boards of the signpost */
+.wd-sign{display:block;float:inline-end;width:118px;margin:-4px -4px 6px 12px}
+.wd-book .tl-book:has(.wd-sign){display:flow-root}
+#game.wd-on #challengeCard[data-wd="8"][data-game="Word Duel"] #tiles{display:grid;grid-template-columns:1fr 1fr;gap:14px 10px;padding:6px 0 2px}
+#game.wd-on #challengeCard[data-wd="8"][data-game="Word Duel"] #tiles .tile{min-height:74px;padding:10px 24px 10px 14px;border:0;border-radius:6px 0 0 6px;background:#F2DDB8;color:#1C1A33;box-shadow:none;font-family:"Bricolage Grotesque",sans-serif;font-size:clamp(1.15rem,5.6vw,1.5rem);clip-path:polygon(0 0,calc(100% - 18px) 0,100% 50%,calc(100% - 18px) 100%,0 100%)}
+#game.wd-on #challengeCard[data-wd="8"][data-game="Word Duel"] #tiles .tile:nth-child(odd){padding:10px 14px 10px 24px;border-radius:0 6px 6px 0;clip-path:polygon(18px 0,100% 0,100% 100%,18px 100%,0 50%)}
+body.noanim :is(.wd-shots button,.wd-board span){animation:none!important}
+@media (prefers-reduced-motion:reduce){:is(.wd-shots button,#wdAsk.new .wd-board span){animation:none}}
+.wd-book .tl-ruletext + :is(.tl-lines,.wd-tags,.wd-table){margin-top:14px}
+/* asked for a word: its photo */
+.wd-print{width:min(11.5rem,62%);margin:4px auto 6px;padding:9px 9px 8px;border-radius:5px;background:#fff;color:#1C1A33;text-align:center;box-shadow:0 0 0 1px #E6E2F5,0 12px 22px -14px rgba(28,26,51,.6);rotate:-1.6deg}
+.wd-print i{display:grid;place-items:center;height:min(7.6rem,19vh);border-radius:3px;background:linear-gradient(#CBEBFA 66%,#BFE3B4 66%);font-style:normal;font-size:min(4.7rem,12vh);line-height:1}
+.wd-print b{display:block;margin-top:7px;font-family:"Bricolage Grotesque",sans-serif;font-size:1.35rem;line-height:1.15;overflow-wrap:anywhere}
+#wdAsk.new .wd-print{animation:wdShot .4s cubic-bezier(.2,.9,.3,1.15) backwards}
+
+/* ---------- the answer card ---------- */
+.wd-card p{margin:0}
+.wd-right{font-family:"Bricolage Grotesque",sans-serif;font-weight:700;font-size:1.42rem;line-height:1.24;overflow-wrap:anywhere}
+.wd-right[dir] .dx{padding:0 .12em}
+.wd-rom{margin-top:3px!important;font-size:.95rem;color:var(--violet)}
+.wd-mean{margin-top:5px!important;font-size:1.05rem;line-height:1.35;overflow-wrap:anywhere}
+.wd-mean i{font-style:normal}
+.wd-yours{margin-top:9px!important;padding-top:9px;border-top:1px solid var(--line);line-height:1.4;overflow-wrap:anywhere}
+.wd-why{margin-top:9px;padding-top:9px;border-top:1px solid var(--line);line-height:1.45;overflow-wrap:anywhere}
+.wd-why p{margin:0}
+.wd-btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.judge .ans .wd-btns .listen{margin:0}
+.wd-pairs{list-style:none;margin:0;padding:0;display:grid;gap:4px}
+.wd-pairs li{display:grid;grid-template-columns:1fr 1fr;gap:12px;line-height:1.35}
+#game.wd-on .judge .verdict{align-self:center}
+#game.wd-on .ans.wd-card{margin-top:12px}
+
+/* one thing to pick: a tap is the answer, so the bar under it needs little room */
+@media (max-width:760px){#game.wd-on:has(:is(#tiles.mc,#pairs):not([hidden])) #ansDock{padding:2px 14px calc(4px + env(safe-area-inset-bottom,0px))}#game.wd-on:has(:is(#tiles.mc,#pairs):not([hidden])) #ansDock .actions{margin:0;justify-content:center}#game.wd-on:has(:is(#tiles.mc,#pairs):not([hidden])) #giveUpBtn{flex:none;min-height:44px;padding:6px 18px;border-color:transparent;background:none;box-shadow:none;color:var(--muted)}}
+#game.wd-on #tiles.mc .tile small,#game.wd-on #tiles.mc .tile .optm{flex-basis:100%}
+#game.wd-on #challengeCard[data-game="Odd One Out"] #tiles.mc{grid-template-columns:1fr 1fr}
+#game.wd-on #challengeCard:is([data-game="Odd One Out"],[data-wd="8"][data-game="Word Duel"]) #tiles.mc .tile{justify-content:center;text-align:center}
+#game.wd-on #challengeCard:is([data-game="Odd One Out"],[data-wd="8"][data-game="Word Duel"]) #tiles.mc .tile::before{display:none}
+#game.wd-on #challengeCard[data-game="Odd One Out"] #tiles.mc .tile{min-height:72px;font-size:1.15rem}
+#game.wd-on #challengeCard[data-wd="8"][data-game="Word Duel"] #tiles.mc .tile.mcgo{background:#FFD45C;color:#1C1A33}
+#game.wd-on #tiles.mc .tile.mcm{display:grid;grid-template-columns:auto minmax(0,1fr);gap:0 12px}
+#game.wd-on #tiles.mc .tile.mcm::after{grid-column:2;margin:0;font-style:normal;font-size:.92rem}
+/* the loudspeaker stands at the end of the question, never alone on a line of its own */
+#game.wd-on #chTarget{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:0 10px}
+#game.wd-on #chTarget > :is(.lisbox,.xlrom){grid-column:1/-1}
+
+/* ---------- tiles that build a sentence: one row of places, a tap takes a tile back ---------- */
+#game.wd-on:has(.wd-build) #ansDock :is(label,.answer-wrap,#answer,#micBtn,#accentKeys){display:none!important}
+#game.wd-on .wd-build #tiles .undo{display:none}
+#wdPlay{display:flex;flex-wrap:wrap;gap:8px;align-items:stretch;margin:14px 0 4px;padding:10px 0 12px;border-block:1px solid var(--line);min-height:52px}
+#wdPlay .tile{min-height:48px;background:var(--violet-soft);border-color:var(--violet);color:var(--ink);animation:wdPut .22s cubic-bezier(.2,1.5,.4,1) backwards}
+#wdPlay i{flex:0 0 auto;width:3.4rem;min-height:48px;box-sizing:border-box;border:2px dashed color-mix(in srgb,var(--muted) 45%,transparent);border-radius:12px}
+#wdPlay.letters{gap:5px}
+#wdPlay.letters :is(.tile,i){width:2.35rem;padding:6px 0;text-align:center}
+@keyframes wdPut{from{transform:translateY(16px) scale(.9)}to{transform:none}}
+#game.wd-on .wd-build #tiles .tile.used{visibility:hidden}
+#game.wd-on #submitBtn.wd-ready{animation:wdReady .5s cubic-bezier(.2,1.5,.4,1)}
+@keyframes wdReady{40%{transform:scale(1.035)}}
+
+#wdType{display:block;margin:8px auto 0;padding:9px 16px;border:0;background:none;box-shadow:none;color:var(--violet);font:700 .95rem/1.2 "Atkinson Hyperlegible",sans-serif;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+/* the clock starts after the page is drawn: its bar lies on the edge of the card, so nothing moves down when it comes */
+#game.wd-on .ch-body{position:relative}
+#game.wd-on #clockBar{position:absolute;inset:0 0 auto;height:6px;margin:0;border-radius:0}
+#game.wd-on #clockBar i{border-radius:0 3px 3px 0}
+/* a long question on a small screen: less air before anything has to be scrolled */
+#game.wd-on .wd-tight .ch-body{padding:9px 12px 10px}
+#game.wd-on .wd-tight .ch-head{padding-block:6px}
+#game.wd-on .wd-tight #wdRule{min-height:34px;padding-block:2px}
+#game.wd-on .wd-tight .screen{padding-block:8px;font-size:clamp(1.05rem,5vw,1.3rem)}
+#game.wd-on .wd-tight #chTask{margin-block:4px 6px;font-size:.98rem;line-height:1.3}
+#game.wd-on .wd-tight #tiles{gap:6px;margin-top:8px}
+#game.wd-on .wd-tight #tiles.mc .tile{min-height:44px;padding-block:5px}
+#game.wd-on .wd-tight #tiles:not(.mc) .tile[data-r]{padding-block:4px}
+#game.wd-on .wd-tight #wdPlay{margin:8px 0 2px;padding:7px 0 8px}
+#game.wd-on .wd-tight #wdAsk{margin-bottom:7px}
+#game.wd-on .wd-tight .wd-print i{height:min(5.4rem,14vh);font-size:min(3.4rem,9vh)}
+#game.wd-on .wd-tight #wdAsk .wd-draw{max-height:min(120px,17vh)}
+#game.wd-on .wd-tight .wd-bub{padding-block:7px 8px}
+#game.wd-on .wd-tight .wd-face{width:48px;height:48px}
+@media (max-width:760px){#game.wd-short #ansDock #answer{field-sizing:content;min-height:0}#game.wd-short #ansDock .actions button{padding-block:7px;line-height:1.2}#game.wd-short #ansDock .actions .ghost{font-size:.88rem}}
+#game.wd-on #judgeCard .mobtog{display:none}
+
+/* ---------- Card Clash ---------- */
+#game.wd-on:has(#wdStrip:is(.wd-m9,.wd-m11,.wd-m12,.wd-m16):not(.none)) #hudHearts{display:none}
+#game.wd-on #cardBar,body:has(#wdStrip.wd-m11) .jx-banner{display:none}
+.wd-foe{position:absolute;top:7px;right:min(9%,38px);width:min(40%,230px);text-align:right;color:#fff;pointer-events:none}
+.wd-foe b{display:block;font-family:"Bricolage Grotesque",sans-serif;font-size:1.02rem;line-height:1.15;text-shadow:0 1px 3px rgba(28,26,51,.75),0 0 1px rgba(28,26,51,.9)}
+.wd-foe span{display:block;height:11px;margin-top:3px;padding:2px;border-radius:7px;background:rgba(28,26,51,.72)}
+.wd-foe i{display:block;height:100%;border-radius:5px;background:#EF4452;transition:width .6s cubic-bezier(.3,.8,.3,1)}
+.wd-hit{position:absolute;top:34%;font-family:"Bricolage Grotesque",sans-serif;font-size:1.7rem;font-weight:800;color:#FFF6DC;text-shadow:0 2px 0 #1C1A33,0 0 6px #1C1A33,0 0 2px #1C1A33;pointer-events:none;animation:wdHit 1.4s cubic-bezier(.2,.8,.3,1) forwards}
+.wd-hit.big{font-size:2.15rem;color:#FFD45C}
+.wd-hit.foe{right:26%}
+.wd-hit.leo{left:18%}
+@keyframes wdHit{0%{opacity:0;transform:translateY(16px) scale(.5)}18%{opacity:1;transform:translateY(-6px) scale(1.15)}65%{opacity:1;transform:translateY(-16px)}100%{opacity:0;transform:translateY(-34px)}}
+.wd-mv.dash .in{animation:wdDash .62s cubic-bezier(.3,.6,.3,1)}
+.wd-mv.lunge .in{animation:wdLunge .62s cubic-bezier(.3,.6,.3,1)}
+.wd-mv.hurt .in{animation:wdHurt .5s linear .14s}
+.wd-mv.fall .in{animation:wdFall 1.5s cubic-bezier(.5,0,.8,.6) .12s forwards}
+.wd-mv.talk .in{animation:wdTalk .42s ease-in-out}
+@keyframes wdDash{40%{transform:translateX(150px) rotate(7deg)}}
+@keyframes wdLunge{40%{transform:translateX(-140px) rotate(-7deg)}}
+@keyframes wdHurt{20%{transform:translateX(12px) rotate(4deg)}45%{transform:translateX(-7px)}70%{transform:translateX(6px)}}
+@keyframes wdFall{25%{transform:rotate(9deg)}55%,75%{transform:rotate(84deg);opacity:1}100%{transform:rotate(84deg);opacity:0}}
+@keyframes wdTalk{30%{transform:scale(1.03,1.05)}65%{transform:scale(.99,.98)}}
+/* the hand: every card says how hard it hits. A long sentence gets smaller cards, so all of them stay in sight. */
+#game.wd-on #challengeCard[data-wd="11"] .ch-head{display:none}
+#game.wd-on #challengeCard[data-wd="11"].wd-many.wd-build #tiles .tile:not(.undo){min-height:3.7rem;min-width:3.6rem;padding:15px 7px 7px;font-size:1.04rem}
+#game.wd-on #challengeCard[data-wd="11"].wd-build #wdPlay.many{gap:5px}
+#game.wd-on #challengeCard[data-wd="11"].wd-build #wdPlay.many .tile{min-width:0;min-height:3.1rem;padding:14px 6px 5px;font-size:1rem}
+#game.wd-on #challengeCard[data-wd="11"].wd-build #wdPlay.many i{width:2.1rem;min-height:3.1rem}
+#wdPlay.many i{width:min(2.3rem,calc((100% - (var(--n) - 1)*6px)/var(--n)))}      /* all the empty places in one row */
+#wdPlay.many{gap:6px}
+#game.wd-on #challengeCard[data-wd="11"].wd-build :is(#tiles,#wdPlay){gap:8px}
+#game.wd-on #challengeCard[data-wd="11"].wd-build #tiles{justify-content:center;padding-bottom:4px}
+#game.wd-on #challengeCard[data-wd="11"].wd-build .tile:not(.undo){position:relative;display:grid;place-items:center;min-width:4.2rem;min-height:4.9rem;padding:17px 9px 11px;border:0;border-radius:10px;background:#FFFDF6;color:#1C1A33;box-shadow:0 0 0 1px #CFC8E8,0 7px 12px -7px rgba(28,26,51,.7);font-size:1.14rem;overflow-wrap:anywhere}
+#game.wd-on #challengeCard[data-wd="11"].wd-build .tile::after{content:var(--pw);position:absolute;top:5px;left:8px;font:700 .82rem/1 "Atkinson Hyperlegible",sans-serif;color:#C9303D}
+#game.wd-on #challengeCard[data-wd="11"].wd-build #tiles .tile:nth-child(odd){rotate:-1.6deg}
+#game.wd-on #challengeCard[data-wd="11"].wd-build #tiles .tile:nth-child(3n){rotate:1.4deg}
+#game.wd-on #challengeCard[data-wd="11"].wd-build #wdPlay{justify-content:center;border:0;padding:8px;border-radius:14px;background:color-mix(in srgb,var(--gmc) 16%,transparent)}
+#game.wd-on #challengeCard[data-wd="11"].wd-build #wdPlay .tile{min-height:4.4rem;min-width:3.6rem;padding:17px 8px 9px;font-size:1.05rem}
+#game.wd-on #challengeCard[data-wd="11"].wd-build #wdPlay i{width:3.1rem;min-height:4.4rem;border-radius:10px}
+
+#game.wd-on #challengeCard[data-wd="11"].wd-build #tiles .tile:not(.undo){animation:wdDeal .34s cubic-bezier(.2,.9,.3,1.1) backwards}
+#game.wd-on #challengeCard[data-wd="11"].wd-build #tiles .tile:nth-child(2){animation-delay:.04s}
+#game.wd-on #challengeCard[data-wd="11"].wd-build #tiles .tile:nth-child(3){animation-delay:.08s}
+#game.wd-on #challengeCard[data-wd="11"].wd-build #tiles .tile:nth-child(4){animation-delay:.12s}
+#game.wd-on #challengeCard[data-wd="11"].wd-build #tiles .tile:nth-child(5){animation-delay:.16s}
+#game.wd-on #challengeCard[data-wd="11"].wd-build #tiles .tile:nth-child(n+6){animation-delay:.2s}
+@keyframes wdDeal{from{opacity:0;transform:translate(70px,-60px) rotate(16deg)}to{opacity:1;transform:none}}
+
+/* ---------- Sandbox: only the newest part of the castle moves ---------- */
+.wd-m9 .wd-slots .in.pop{animation:none}
+.wd-m9 .wd-slots .in.pop .wd-part.new{transform-box:fill-box;transform-origin:50% 100%;animation:wdPop .6s cubic-bezier(.2,1.7,.4,1) .12s backwards}
+/* ---------- Pattern drills and talks with two ways: the strip on their page ---------- */
+.wd-band{--h:112px;position:relative;height:var(--h);max-width:640px;margin:0 auto;overflow:hidden;isolation:isolate}
+.wd-band > svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+@media (min-width:640px){.wd-band{--h:132px;border-radius:0 0 18px 18px}}
+@media (max-height:560px){.wd-band{display:none}}
+.wd-bird,.wd-note{transform-box:fill-box}
+.wd-bird.new1{animation:wdLand .8s cubic-bezier(.25,.8,.35,1) backwards}
+.wd-bird.new2{transform-origin:50% 100%;animation:wdTalk .42s ease-in-out 2}
+.wd-bird.new2 .wd-note{animation:wdNote 1.1s ease-out}
+@keyframes wdLand{from{transform:translate(-90px,-80px) rotate(-16deg)}70%{transform:translate(0,3px)}to{transform:none}}
+@keyframes wdNote{from{opacity:0;transform:translateY(12px)}40%{opacity:1}to{opacity:1;transform:none}}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .wd-band > svg{filter:brightness(.92)}}
+:root[data-theme="dark"] .wd-band > svg{filter:brightness(.92)}
+body.noanim :is(.wd-bird,.wd-note,.wd-part){animation:none!important}
+@media (prefers-reduced-motion:reduce){:is(.wd-bird,.wd-note,.wd-part){animation:none!important}}
+
+/* ---------- Dialogues ---------- */
+#game.wd-on #dlgBox{display:none}
+.wd-scene{box-sizing:border-box;width:100%;max-width:640px;margin:0 auto;padding:16px 20px 6px;text-align:center}
+.wd-scene h2{margin:10px 0 6px;font-size:clamp(1.6rem,7.4vw,2.1rem);line-height:1.14;outline:0;text-wrap:balance}
+.wd-scene p:not(.wd-ok){margin:0 auto;max-width:36ch;font-size:1.1rem;line-height:1.42;color:var(--muted);text-wrap:balance}
+#game.wd-on #challengeCard[data-wd="12"] .ch-head{display:none}
+.wd-early{display:block;margin:-6px auto 6px;padding:7px 16px;min-height:0;border:0;border-radius:999px;background:none;box-shadow:none;color:var(--violet);font:700 .98rem/1.2 "Atkinson Hyperlegible",sans-serif;cursor:pointer}
+.wd-early:hover{background:var(--violet-soft)}
+.wd-line{display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;align-items:end}
+.wd-face{width:62px;height:62px;border-radius:50%;background:color-mix(in srgb,var(--gmc,var(--violet)) 26%,var(--card))}
+.wd-bub{position:relative;padding:11px 48px 12px 15px;border-radius:18px 18px 18px 4px;background:var(--violet-soft)}
+html[dir=rtl] .wd-bub{padding:11px 15px 12px 48px;border-radius:18px 18px 4px 18px}
+.wd-bub > b{display:block;margin-bottom:2px;font-size:.9rem;color:var(--muted)}
+.wd-bub .tl-t{font-size:min(1.5rem,max(1rem,5.2vw))}
+.wd-bub .tl-see{height:auto;min-height:0;margin:6px 0 0;padding:4px 0;line-height:1.2;text-align:start;white-space:normal}
+.wd-bub .tl-rom{color:var(--violet)}
+#wdAsk.new .wd-bub{animation:wdBub .32s cubic-bezier(.2,1.3,.4,1) backwards}
+@keyframes wdBub{from{opacity:0;transform:translateY(8px) scale(.96)}to{opacity:1;transform:none}}
+/* your side of the talk: a reply that is still to be said */
+#game.wd-on #challengeCard[data-wd="12"] .screen{margin-inline-start:34px;border:2px dashed color-mix(in srgb,var(--gmc,var(--violet)) 60%,var(--muted));border-radius:18px 18px 4px 18px;background:none}
+html[dir=rtl] #game.wd-on #challengeCard[data-wd="12"] .screen{border-radius:18px 18px 18px 4px}
+#game.wd-on #challengeCard[data-wd="12"] #chTask{margin-inline-start:34px}
+.wd-past{border-top:0}
+.wd-past > div{width:fit-content;max-width:88%;margin:0 0 8px;padding:0 12px;border-radius:16px 16px 16px 4px;background:var(--violet-soft)}
+.wd-past > .y{margin-inline-start:auto;border-radius:16px 16px 4px 16px;background:var(--green-soft)}
+.wd-past .tl-line{border:0}
+.wd-done{display:inline-block;margin:3px 4px;padding:4px 12px;border-radius:999px;border:1px solid var(--line);color:var(--muted);font-size:1rem}
+.wd-done.on{border-color:transparent;background:var(--green-soft);color:var(--ink);font-weight:700}
+body.noanim :is(.wd-hit,.wd-foe i,.wd-mv .in,#wdPlay .tile,#tiles .tile,#submitBtn,.wd-bub){animation:none!important;transition:none}
+body.noanim .wd-hit{opacity:1}
+@media (prefers-reduced-motion:reduce){:is(.wd-foe i,#game.wd-on #tiles .tile,#wdPlay .tile,#submitBtn.wd-ready,#wdAsk.new .wd-bub){animation:none!important;transition:none}.wd-mv:is(.dash,.lunge,.hurt,.fall,.talk) .in{animation:none!important}.wd-hit{animation-name:wdFade}}
+@keyframes wdFade{0%,70%{opacity:1}100%{opacity:0}}

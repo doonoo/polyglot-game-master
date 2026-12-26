@@ -72,7 +72,7 @@ body.tp-on[data-tp="1"] .hud{box-shadow:0 3px 0 ${TP_COLORS[1]}}
 body.tp-on[data-tp="0"] #challengeCard{border-top:5px solid ${TP_COLORS[0]}}
 body.tp-on[data-tp="1"] #challengeCard{border-top:5px solid ${TP_COLORS[1]}}
 #tpNext{display:block;width:100%;margin:12px 0 18px;font-size:1.1rem;background:var(--pc);box-shadow:0 5px 0 rgba(0,0,0,.25)}
-#tpNext kbd,.tpready kbd{font:inherit;font-size:.75em;font-weight:700;color:inherit;background:rgba(255,255,255,.18);margin-left:10px;border:1px solid currentColor;border-radius:6px;padding:1px 7px;box-shadow:none}
+#tpNext kbd,#tpRematch kbd,.tpready kbd{font:inherit;font-size:.75em;font-weight:700;color:inherit;background:rgba(255,255,255,.18);margin-left:10px;border:1px solid currentColor;border-radius:6px;padding:1px 7px;box-shadow:none}
 .tpwho{position:relative}
 .tpov{position:fixed;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;padding:20px;background:var(--pc);color:#fff;animation:aFade .2s ease-out}
 .tpov[hidden]{display:none}
@@ -93,6 +93,10 @@ body.tp-on[data-tp="1"] #challengeCard{border-top:5px solid ${TP_COLORS[1]}}
 .tpres .col .big{display:block;font:800 2.2rem/1.1 "Bricolage Grotesque",sans-serif}
 .tpres .col small{display:block;color:var(--muted);margin-top:2px}
 .tpres .btns{display:grid;gap:10px}
+.tplion{display:block;height:min(34vh,230px);margin:0 auto 14px}
+.tpres:has(.tl-pic){padding-top:0}
+.tpres:has(.tl-pic) .btns{margin-top:16px}
+.tpres .tl-pic{height:min(38vh,340px);margin:0 -16px 14px;border-radius:0 0 26px 26px}
 /* 2.26: the side scoreboards only when there is room beside the game column (tpFit measures it; a bigger display size
    or a narrow window used to put them on top of the question) */
 @media (min-width:900px){
@@ -213,7 +217,7 @@ function tpFit(){
   const r = c.getBoundingClientRect(), W = window.innerWidth || document.documentElement.clientWidth;
   const room = Math.min(r.left, W - r.right);
   b.style.setProperty("--tpL", Math.round(r.left) + "px"); b.style.setProperty("--tpR", Math.round(W - r.right) + "px");
-  b.classList.toggle("tp-side", W >= 900 && r.width > 0 && room >= 250);
+  b.classList.toggle("tp-side", W >= 900 && r.width > 0 && room >= 250 && !(S && wdLive(S)));      // in the places of world.js the score is one line under the top bar
 }
 window.addEventListener("resize", () => { try{ tpFit(); }catch(e){} });
 showMenu = wrap("showMenu", "twoplayer", showMenu, orig => function(){
@@ -247,7 +251,7 @@ function tpNextIdx(){
 function tpAfterAnswer(){
   TP.next = tpNextIdx();
   TP.phase = TP.next < 0 ? "done" : "wait";
-  if(TP.out[TP.cur]) setTimeout(() => { try{ juBanner(t("tp_out", {name:TP.names[TP.cur]}), "boss"); }catch(e){} }, 500);
+  if(TP.out[TP.cur] && S.status !== "conquered" && !wdLive(S)) setTimeout(() => { try{ juBanner(t("tp_out", {name:TP.names[TP.cur]}), "boss"); }catch(e){} }, 500);
   renderGame();
   const b = $("tpNext"); if(b) setTimeout(() => b.scrollIntoView({block:"nearest", behavior:"smooth"}), 120);
 }
@@ -258,7 +262,7 @@ function tpGo(){
   TP.states[me] = S;
   S = TP.states[nx]; TP.cur = nx;
   S.judgement = null; S.event = null;
-  TP.phase = "play";
+  TP.phase = "play"; TP.xp0 = S.xp || 0;
   tpShowTurn(nx, nx !== me);
 }
 function tpShowTurn(i, switched){
@@ -266,7 +270,7 @@ function tpShowTurn(i, switched){
   if(switched && TP.handoff){
     const ov = $("tpOv");
     ov.style.setProperty("--pc", TP_COLORS[i]);
-    ov.innerHTML = `<div class="in"><div>${esc(t(tpFinePointer ? "tp_passKb" : "tp_pass"))}</div><div class="big">${TP_ICON[i]} ${esc(TP.names[i])}</div>
+    ov.innerHTML = `<div class="in">${wdLive(S) ? `<svg class="tplion" viewBox="-80 -204 160 216" aria-hidden="true" focusable="false">${wdLeo("happy")}</svg>` : ""}<div>${esc(t(tpFinePointer ? "tp_passKb" : "tp_pass"))}</div><div class="big">${TP_ICON[i]} ${esc(TP.names[i])}</div>
       <div class="lang">${esc(langLabel(pl.target))} · ${esc(S.level || pl.level)}${TP.rounds !== Infinity ? " · " + esc(t("tp_turn", {n:TP.turns[i] + 1, m:TP.rounds})) : ""}</div>
       <button class="tpready" id="tpReady">${esc(t("tp_ready"))} ▶${tpFinePointer ? `<kbd>${esc(t("tp_keys"))}</kbd>` : ""}</button></div>`;
     ov.hidden = false;
@@ -277,7 +281,7 @@ function tpShowTurn(i, switched){
   }
   renderGame(true);
   try{ syncMood(); }catch(e){}
-  if(switched) setTimeout(() => { try{ juBanner(t("tp_turnOf", {name:TP.names[i]}), i ? "boss" : "lvl"); }catch(e){} }, 60);
+  if(switched && !wdLive(S)) setTimeout(() => { try{ juBanner(t("tp_turnOf", {name:TP.names[i]}), i ? "boss" : "lvl"); }catch(e){} }, 60);
   tpFocus();
 }
 function tpReady(){
@@ -289,10 +293,16 @@ function tpReady(){
 }
 function tpFocus(){ setTimeout(() => { const a = $("answer"); if(a && !a.closest("[hidden]") && a.offsetParent) a.focus(); window.scrollTo({top:0}); }, 40); }
 
+const tpTurnText = () => { const n = Math.max(1, TP.turns[TP.cur] + (TP.phase === "play" ? 1 : 0)); return TP.rounds === Infinity ? t("tp_turnInf", {n}) : t("tp_turn", {n:Math.min(n, TP.rounds), m:TP.rounds}); };
 function tpDecorate(){
   document.body.dataset.tp = TP.cur;
   let bar = $("tpBar");
   if(!bar){ bar = document.createElement("div"); bar.id = "tpBar"; $("feed").prepend(bar); }
+  // one line: the name, the last answers, the score and what the last answer added to it
+  const slim = i => {
+    const st = (TP.cur === i && S) || TP.states[i] || {}, plus = TP.cur === i && (TP.inTurn || TP.phase !== "play") ? (st.xp || 0) - (TP.xp0 || 0) : 0;
+    return `<div class="tppill ${TP.cur === i ? "on" : ""} ${TP.out[i] && st.status !== "conquered" ? "out" : ""}" style="--pc:${TP_COLORS[i]}"><span class="nm">${esc(TP.names[i])}</span>${st.mode === 3 ? `<span class="hp">${"❤️".repeat(Math.max(0, st.hp || 0))}</span>` : ""}<span class="sc">${st.xp || 0}${plus > 0 ? `<em>+${plus}</em>` : ""}</span><span class="dots">${TP.hist[i].slice(-10).map(v => `<i class="${v ? "y" : "n"}"></i>`).join("")}</span></div>`;
+  };
   const pill = i => {
     const st = TP.states[i] || {}, s = st.stats || {}, hp = st.mode === 3 ? " · " + "❤️".repeat(Math.max(0, st.hp || 0)) : "";
     const dots = TP.hist[i].slice(-10).map(v => `<i class="${v ? "y" : "n"}"></i>`).join("");
@@ -300,8 +310,7 @@ function tpDecorate(){
       <span class="nm">${TP_ICON[i]} ${esc(TP.names[i])}</span><span class="sc">${st.xp || 0}</span>
       <span class="sub">${esc(t("tp_xp"))} · ${s.correct || 0}/${s.answered || 0}${hp}</span><span class="sub">${esc(langLabel(TP.cfg[i].target))} · ${esc(st.level || "")}</span><span class="dots">${dots}</span></div>`;
   };
-  const n = Math.max(TP.turns[0], TP.turns[1]) + (TP.phase === "play" ? 1 : 0);
-  bar.innerHTML = pill(0) + `<div class="tpmid"><b>VS</b>${esc(TP.rounds === Infinity ? t("tp_turnInf", {n:Math.max(1, n)}) : t("tp_turn", {n:Math.min(Math.max(1, n), TP.rounds), m:TP.rounds}))}</div>` + pill(1);
+  bar.innerHTML = S && wdLive(S) ? slim(0) + slim(1) : pill(0) + `<div class="tpmid"><b>VS</b>${esc(tpTurnText())}</div>` + pill(1);
   // waiting for the hand-off: show only this player's feedback, keep the next question hidden
   let nb = $("tpNext");
   const wait = TP.phase === "wait" || TP.phase === "done";
@@ -329,10 +338,11 @@ function tpResults(){
     : (a, b) => b.xp - a.xp || b.right - a.right;
   const sorted = P.slice().sort(cmp), tie = cmp(P[0], P[1]) === 0, w = tie ? null : sorted[0];
   const rs = $("tpRes");
-  rs.innerHTML = `<div class="in"><div class="crown">${tie ? "🤝" : "👑"}</div><h2 class="display" style="${w ? `color:${TP_COLORS[w.i]}` : ""}">${esc(tie ? t("tp_tie") : t("tp_wins", {name:w.name}))}</h2>
+  let pic = ""; if(S && wdLive(S)) try{ pic = wdDuel(TP.states[w ? w.i : 0], w ? w.i : -1); }catch(e){}
+  rs.innerHTML = `<div class="in">${pic || `<div class="crown">${tie ? "🤝" : "👑"}</div>`}<h2 class="display" style="${w ? `color:${TP_COLORS[w.i]}` : ""}">${esc(tie ? t("tp_tie") : t("tp_wins", {name:w.name}))}</h2>
     <div class="cols">${P.map(p => `<div class="col ${w && w.i === p.i ? "win" : ""}" style="--pc:${TP_COLORS[p.i]}"><b>${TP_ICON[p.i]} ${esc(p.name)}</b><span class="big">${p.xp}</span><small>${esc(t("tp_xp"))}</small>
       <small>✅ ${p.right}/${p.n} ${esc(t("tp_right"))}${p.n ? ` · ${Math.round(100 * p.right / p.n)}%` : ""}</small><small>🔥 ${esc(t("tp_best"))} ${p.best}</small><small>${esc(langLabel(p.target))} · ${esc(p.level)}</small></div>`).join("")}</div>
-    <div class="btns"><button class="primary" id="tpRematch">🔁 ${esc(t("tp_rematch"))}${tpFinePointer ? `<kbd style="font:inherit;font-size:.75em;margin-left:8px;opacity:.8">${esc(t("tp_keys"))}</kbd>` : ""}</button><button class="ghost" id="tpMenuBtn">${esc(t("tp_menu"))}</button></div></div>`;
+    <div class="btns"><button class="primary" id="tpRematch">🔁 ${esc(t("tp_rematch"))}${tpFinePointer ? `<kbd>${esc(t("tp_keys"))}</kbd>` : ""}</button><button class="ghost" id="tpMenuBtn">${esc(t("tp_menu"))}</button></div></div>`;
   rs.hidden = false;
   try{ syncMood(); }catch(e){}
   if(tie) Sound.levelUp(); else { Sound.stageClear(); try{ confetti(180); }catch(e){} }

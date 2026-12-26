@@ -33,8 +33,8 @@ body.noanim .pdMic.on{animation:none}
 .pdTypeRow{display:flex}
 #pdTypeInput{flex:1 1 200px;min-width:0;min-height:44px;font:inherit;padding:8px 12px;border:2px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink)}
 .pdHow{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
-.pdKeys{flex-wrap:nowrap}
-.pdKeys .key{flex:0 1 44px;min-width:0}
+.pdKeys{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
+.pdKeys .key{flex:1 0 34px;max-width:44px;min-width:0}
 .pdStats{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,110px),1fr));gap:8px;margin:12px 0}
 .pdStat{background:var(--field);border:1px solid var(--line);border-radius:14px;padding:10px 8px;text-align:center}
 .pdStat b{display:block;font-size:1.35rem;font-family:"Bricolage Grotesque",sans-serif;font-variant-numeric:tabular-nums}

@@ -167,8 +167,8 @@ playOutcome = wrap("playOutcome", "juice", playOutcome, orig => function(prevPla
     if(!prevPlan || !S || !S.judgement || !juOn()) { if(S) juXp = S.xp || 0; return; }
     const p = juHere(), xp = S.xp || 0, gain = juXp === null ? 0 : xp - juXp; juXp = xp;
     if(S.judgement.correct){
-      juBurst(p.x, p.y, 16, ["#4FD195", "#FFD45C", "#F2B01E", "#FFFFFF"]);
-      juFloat(p.x, p.y - 10, gain > 0 ? `+${gain} XP` : "✓", "#4FD195");
+      // a mode with a place of its own (world.js) shows the answer there, not on top of the next question
+      if(!wdLive(S)){ juBurst(p.x, p.y, 16, ["#4FD195", "#FFD45C", "#F2B01E", "#FFFFFF"]); juFloat(p.x, p.y - 10, gain > 0 ? `+${gain} XP` : "✓", "#4FD195"); }
       const st = S.stats.streak;
       if(prevPlan.boss){ juFlash("#FFFFFF"); juBanner(t("ju_bossDown"), "ok"); juBurst(window.innerWidth / 2, window.innerHeight * 0.4, 40, null, 220); }
       else if(S.status === "conquered"){ juBanner(t("ju_win"), "ok"); }
@@ -199,7 +199,8 @@ renderHud = wrap("renderHud", "juice", renderHud, orig => function(){
   const st = S.stats.streak || 0, h = $("hudStreak");
   if(h){ h.classList.toggle("jx-hot", st >= 5 && st < 10); h.classList.toggle("jx-blaze", st >= 10); }
   const b = $("hudBadge"), txt = b ? b.textContent : "";
-  if(juBadge && txt && txt !== juBadge && !$("game").hidden){ juBanner(t("ju_level") + " " + txt, "lvl"); const c = juCenter(b); juBurst(c.x, c.y, 18, null, 90); }
+  // another island or the other player's turn is no new level
+  if(juBadge && txt && txt !== juBadge && !$("game").hidden && S.mode !== 6 && !luTP()){ juBanner(t("ju_level") + " " + txt, "lvl"); const c = juCenter(b); juBurst(c.x, c.y, 18, null, 90); }
   juBadge = txt;
 });
 

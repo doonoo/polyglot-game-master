@@ -47,6 +47,8 @@ const mobTimed = () => !!(S && ((S.clock && S.clock !== "off") || (S.current && 
 })();
 // the dock: label, answer box (with its mic), accent keys and the Submit row
 let mobHome = null;
+/* the page is as long as the bar is high, so its last line can be scrolled above the bar */
+function mobRoom(){ const dock = $("ansDock"); if(dock) document.documentElement.style.setProperty("--mob-dock", dock.hidden ? "0px" : Math.round(dock.getBoundingClientRect().height + 12) + "px"); }
 function mobDock(){
   const had = document.activeElement, back = () => { if(had && had !== document.activeElement && had.isConnected && (had.id === "answer" || had.closest && had.closest("#ansDock"))) try{ had.focus({preventScroll:true}); }catch(e){} };
   try{ return mobDockIn(); } finally { back(); }   // moving a focused box drops its focus
@@ -71,7 +73,7 @@ function mobDockIn(){
   dock.hidden = on ? $("challengeCard").hidden : false;
   if(was && !dock.hidden && typeof kbFocus === "function") try{ kbFocus(); }catch(e){}   // keyboard play skipped the box while the bar was hidden
   g.classList.toggle("mobdock", on && !dock.hidden);
-  if(on) requestAnimationFrame(() => { document.documentElement.style.setProperty("--mob-dock", dock.hidden ? "0px" : Math.round(dock.getBoundingClientRect().height + 12) + "px"); });
+  if(on){ mobRoom(); requestAnimationFrame(mobRoom); }      // at once too: whoever scrolls to the question does it in this very turn
 }
 function mobHud(){ const h = document.querySelector("#game .hud"); if(h) document.documentElement.style.setProperty("--mob-hud", Math.round(h.getBoundingClientRect().height) + "px"); }
 renderGame = wrap("renderGame", "mobile", renderGame, orig => function(fresh){
@@ -140,6 +142,7 @@ addEventListener("resize", () => { try{
   mobHud();
   if(opened && document.activeElement === $("answer")) requestAnimationFrame(() => {
     const card = $("challengeCard"), q = card.querySelector(".screen"), dock = $("ansDock"), hud = document.querySelector("#game .hud"); if(card.hidden || !q || !dock || !hud) return;
+    if(wdLive(S)) return wdTop();
     const room = innerHeight - hud.offsetHeight - dock.offsetHeight - 14;
     (q.getBoundingClientRect().bottom - card.getBoundingClientRect().top <= room ? card : q).scrollIntoView({block:"start"});
   });
