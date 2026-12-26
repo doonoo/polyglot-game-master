@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Privacy Policy — PolyMaster</title>
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="stylesheet" href="fonts/fonts.css">
+<style>
+:root{
+  --bg:#EEEBFA; --card:#FFFFFF; --ink:#1C1A33; --muted:#5F5A80; --line:#D9D4EE;
+  --violet:#5B4BD6; --violet-deep:#3B2DA8; --violet-soft:#ECE9FF; --gold:#FFD45C;
+  --shadow:0 2px 0 rgba(28,26,51,.08), 0 10px 24px -14px rgba(59,45,168,.35);
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){
+  :root{
+    --bg:#14122A; --card:#221F40; --ink:#EEECFB; --muted:#A9A4CC; --line:#38335F;
+    --violet:#9D91FF; --violet-deep:#6E5FF0; --violet-soft:#2E2A58;
+    --shadow:0 2px 0 rgba(0,0,0,.25), 0 12px 26px -14px rgba(0,0,0,.6);
+    color-scheme:dark;
+  }
+}
+*{box-sizing:border-box}
+body{
+  margin:0; min-height:100vh; color:var(--ink);
+  font:17px/1.6 "Atkinson Hyperlegible",system-ui,-apple-system,"Segoe UI",sans-serif;
+  background-color:var(--bg);
+  background-image:radial-gradient(var(--line) 1.2px, transparent 1.3px);
+  background-size:22px 22px;
+}
+.wrap{max-width:720px; margin:0 auto; padding:24px 16px 56px}
+.hero{
+  display:flex; align-items:center; gap:18px;
+  border-radius:22px; padding:22px 24px; margin-bottom:20px; color:#fff;
+  background:linear-gradient(140deg,#6A55F0 0%,#3B2DA8 55%,#24186F 100%);
+  box-shadow:0 18px 40px -20px rgba(59,45,168,.8);
+}
+.hero img{width:68px; height:68px; border-radius:16px; flex:none}
+.hero h1{
+  margin:0; font:800 1.9rem/1.08 "Bricolage Grotesque",system-ui,sans-serif;
+  letter-spacing:-0.01em; color:var(--gold);
+}
+.hero p{margin:6px 0 0; color:rgba(255,255,255,.88); font-size:.98rem}
+.card{
+  background:var(--card); border:1px solid var(--line); border-radius:20px;
+  padding:24px 24px 28px; box-shadow:var(--shadow);
+}
+.summary{
+  background:var(--violet-soft); border-radius:14px; padding:14px 16px;
+  margin:0 0 22px; font-weight:700;
+}
+h2{
+  margin:24px 0 8px; font:700 1.22rem/1.3 "Bricolage Grotesque",system-ui,sans-serif;
+  color:var(--violet-deep);
+}
+@media (prefers-color-scheme:dark){h2{color:var(--violet)}}
+p,ul{margin:0 0 12px}
+ul{padding-left:22px}
+li{margin-bottom:6px}
+a{color:var(--violet); font-weight:700; text-underline-offset:3px}
+.meta{margin-top:24px; padding-top:16px; border-top:1px solid var(--line); color:var(--muted); font-size:.94rem}
+.back{display:inline-block; margin-top:16px; text-decoration:none}
+.back:hover{text-decoration:underline}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <header class="hero">
+    <img src="icons/icon-192.png" alt="PolyMaster icon">
+    <div>
+      <h1>PolyMaster Privacy Policy</h1>
+      <p>Android app (<code>io.github.doonoo.polyglot</code>) &amp; Web app</p>
+    </div>
+  </header>
+
+  <article class="card">
+    <p class="summary">
+      Short version: PolyMaster does not collect, store on any server, sell, or share your personal data.
+      There are no accounts, no ads, no analytics, and no tracking.
+    </p>
+
+    <h2>1. Who develops PolyMaster</h2>
+    <p>
+      PolyMaster is a free, open-source language-learning game created by Emmanuel Davis
+      (<a href="https://github.com/doonoo/polyglot-game-master">github.com/doonoo/polyglot-game-master</a>).
+    </p>
+
+    <h2>2. Data stored on your device</h2>
+    <p>
+      All of your progress and preferences stay strictly on your own device (in local app/browser storage):
+    </p>
+    <ul>
+      <li>Course progress, lesson history, phrasebook items, mistakes to review, and high scores.</li>
+      <li>Streaks, daily goals, offline league standings, and in-game coins/cosmetics (play coins only — no real money).</li>
+      <li>Display, audio, language, and reminder preferences.</li>
+    </ul>
+    <p>
+      If you use the optional backup code feature, the code is generated locally on your device and is never uploaded anywhere unless you choose to copy and transfer it yourself.
+    </p>
+
+    <h2>3. Device permissions and optional features</h2>
+    <p>PolyMaster works offline and asks only for optional permissions when you choose to use a feature that needs them:</p>
+    <ul>
+      <li>
+        <strong>Microphone / Speech Recognition (optional):</strong>
+        Only requested if you tap the microphone button to dictate an answer instead of typing.
+        PolyMaster does not record, store, or receive your voice. Speech recognition is handled directly by your device's operating system or browser speech service (for example, Google Speech Services on Android), which may process audio over the internet under your OS provider's own privacy policy. You can turn dictation off in the app's Audio settings or deny microphone permission at any time.
+      </li>
+      <li>
+        <strong>Notifications (optional):</strong>
+        Only requested if you turn on practice reminders. Reminders are scheduled locally on your device — PolyMaster does not use remote push notification servers or device tokens.
+      </li>
+      <li>
+        <strong>Text-to-Speech:</strong>
+        Spoken sentences are played using your device's built-in text-to-speech voices.
+      </li>
+      <li>
+        <strong>Network access:</strong>
+        The Android app declares standard network permission for the WebView container and optional OS speech recognition, but PolyMaster sends no analytics, crash reports, or personal data to the developer.
+      </li>
+    </ul>
+
+    <h2>4. Third-party services, ads, and tracking</h2>
+    <p>
+      PolyMaster contains no advertising SDKs, no third-party analytics, no social logins, and no behavioral tracking.
+    </p>
+
+    <h2>5. Children's privacy</h2>
+    <p>
+      PolyMaster does not collect personal information from anyone, including children under 13 (or the applicable age of digital consent in your country).
+    </p>
+
+    <h2>6. Deleting your data</h2>
+    <p>
+      Because all data is stored locally on your device, you can permanently delete it at any time by clearing the app's storage in your device settings, clearing browser site data, or uninstalling PolyMaster.
+    </p>
+
+    <h2>7. Changes and contact</h2>
+    <p>
+      If this policy ever changes, the updated version will be posted on this page with a new effective date.
+      Questions or privacy requests can be opened at
+      <a href="https://github.com/doonoo/polyglot-game-master/issues">github.com/doonoo/polyglot-game-master/issues</a>.
+    </p>
+
+    <div class="meta">
+      Effective date: December 26, 2026 · MIT-licensed open source software
+    </div>
+    <a class="back" href="./">← Back to PolyMaster</a>
+  </article>
+</main>
+</body>
+</html>

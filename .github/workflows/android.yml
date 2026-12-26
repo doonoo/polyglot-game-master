@@ -1,4 +1,4 @@
-name: Android APK
+name: Android APK & AAB
 
 on:
   push:
@@ -34,11 +34,21 @@ jobs:
       - name: Sync the web app into the Android project
         run: |
           npx cap sync android
-          # every build gets a higher version number so installs update in place
+          # every build gets a higher versionCode so sideloaded and Play Store updates advance cleanly
+          BASE_VER=$(sed -n 's/.*versionName "\([^"]*\)".*/\1/p' android/app/build.gradle | head -n 1)
+          BASE_VER="${BASE_VER:-1.0.0}"
+          if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
+            VER_NAME="${GITHUB_REF_NAME#v}"
+          elif [ "${GITHUB_EVENT_NAME}" = "workflow_dispatch" ]; then
+            VER_NAME="${BASE_VER}"
+          else
+            VER_NAME="${BASE_VER}-ci.${GITHUB_RUN_NUMBER}"
+          fi
           sed -i "s/versionCode [0-9]*/versionCode ${GITHUB_RUN_NUMBER}/" android/app/build.gradle
-          sed -i "s/versionName \"[0-9.]*\"/versionName \"1.0.${GITHUB_RUN_NUMBER}-ci\"/" android/app/build.gradle
+          sed -i "s/versionName \"[^\"]*\"/versionName \"${VER_NAME}\"/" android/app/build.gradle
+          echo "Android version: ${VER_NAME} (${GITHUB_RUN_NUMBER})"
 
-      - name: Build the APK
+      - name: Build the APK and AAB
         env:
           KEYSTORE_B64: ${{ secrets.PGM_KEYSTORE_BASE64 }}
           PGM_KEYSTORE_PASSWORD: ${{ secrets.PGM_KEYSTORE_PASSWORD }}
@@ -48,14 +58,15 @@ jobs:
           if [ -n "$KEYSTORE_B64" ]; then
             # signed release build with the private key kept in the repo secrets
             # tolerate spaces or line breaks picked up while pasting the secret
+            trap 'rm -f "$RUNNER_TEMP/release.keystore"' EXIT
             printf '%s' "$KEYSTORE_B64" | tr -d ' \t\r\n' | base64 -d > "$RUNNER_TEMP/release.keystore" \
               || { echo "::error::PGM_KEYSTORE_BASE64 is not valid base64. Paste only the long line from the secrets file."; exit 1; }
             keytool -list -keystore "$RUNNER_TEMP/release.keystore" -storetype PKCS12 -storepass "$PGM_KEYSTORE_PASSWORD" -alias "$PGM_KEY_ALIAS" > /dev/null \
               || { echo "::error::The keystore did not open. Check PGM_KEYSTORE_PASSWORD and PGM_KEY_ALIAS."; exit 1; }
             export PGM_KEYSTORE="$RUNNER_TEMP/release.keystore"
-            cd android && ./gradlew assembleRelease --no-daemon
+            cd android && ./gradlew assembleRelease bundleRelease --no-daemon
             cp app/build/outputs/apk/release/app-release.apk ../PolyglotGameMaster.apk
-            rm -f "$PGM_KEYSTORE"
+            cp app/build/outputs/bundle/release/app-release.aab ../PolyglotGameMaster.aab
           else
             # no secrets yet: fall back to the shared debug key so sideloaded updates still install
             mkdir -p ~/.android && cp tools/debug.keystore ~/.android/debug.keystore
@@ -67,6 +78,12 @@ jobs:
         with:
           name: PolyglotGameMaster-apk
           path: PolyglotGameMaster.apk
+
+      - uses: actions/upload-artifact@v4
+        if: hashFiles('PolyglotGameMaster.aab') != ''
+        with:
+          name: PolyglotGameMaster-aab
+          path: PolyglotGameMaster.aab
 
       - name: Publish as the "latest" download
         if: github.ref == 'refs/heads/main'
