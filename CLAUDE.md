@@ -7,14 +7,16 @@ Read this first in any new chat about this project. It is the short version of e
 - **Audience and feel (3.0):** a fusion of Duolingo and Airlearn (Emmanuel: "I still want the gamification, but not to the level of extreme"). Streak, daily XP goal, weekly league, lesson path, daily quests, confetti and pop-ups are in; coins and a shop came back in 3.7 because he asked ("a in game store for fun"); daily chests, stickers and chapter monsters stay out unless he asks. Music in varied genres, not only 8-bit ("dont make it regulated to 8 bit music"). Focus mode turns the noise off. Since 3.9 every mode is a place of its own where something grows with every right answer (see **A place for every mode**). (2.34 had gone calm and adult-only after a harsh Reddit UX review; 3.0 brought the game feel back.)
 - A language game: Spanish ↔ English (CEFR A1–B2) plus French, Portuguese, Mandarin Chinese and Arabic taught through English (A1–B2 in the course modes; Numbers and Tricky Pairs A1–A2, Conjugation up to B1) that started as Emmanuel's Gemini gem. Everything runs offline with built-in content and no AI at play time.
 - Repo: github.com/doonoo/polyglot-game-master (open source).
-- Shipped three ways:
-  1. **PWA on GitHub Pages**, from `.github/workflows/pages.yml`.
+- Shipped four ways:
+  1. **PWA on GitHub Pages**, from `.github/workflows/pages.yml` (also publishes `docs/privacy.html` to `https://doonoo.github.io/polyglot-game-master/privacy.html`).
   2. **Android APK**: Capacitor 8, built by `.github/workflows/android.yml` on `v*` tags and attached to the GitHub release. Emmanuel installs and updates it with Obtainium.
-  3. **Claude artifact**: https://claude.ai/artifact/NVeWJ17k12j2Wc9X7SQigo (on 3.9.0; the old link https://claude.ai/artifact/Nrdr6CqmdSXVKztmUvtqhw stays on 3.2.0).
+  3. **Google Play Store (`io.github.doonoo.polyglot`)**: created Dec 27, 2026 (free Education app, target age 13+, ESRB Everyone / PEGI 3, no ads/data collection, automatic protection off, app-level trader status off). `.github/workflows/android.yml` also builds a signed `PolyglotGameMaster.aab` (uploaded as workflow artifact `PolyglotGameMaster-aab`, with clean `versionName` on `v*` tags and `workflow_dispatch`). First release `215 (3.9.0)` is staged on Closed Testing (`Alpha`, opt-in link `https://play.google.com/apps/testing/io.github.doonoo.polyglot`). Play Console listing copy and declarations live in `docs/play-store.md`.
+  4. **Claude artifact**: https://claude.ai/artifact/NVeWJ17k12j2Wc9X7SQigo (on 3.9.0; the old link https://claude.ai/artifact/Nrdr6CqmdSXVKztmUvtqhw stays on 3.2.0).
 - A Spanish-speaking friend uses it to practice English, so both directions matter.
 
 ## Never do
-- Never commit the release keystore, passwords or `PGM_*` secrets. Signing secrets live only in GitHub Actions secrets (`PGM_KEYSTORE_BASE64`, `PGM_KEYSTORE_PASSWORD`, `PGM_KEY_ALIAS`, `PGM_KEY_PASSWORD`). Emmanuel added them himself.
+- Never commit the release keystore, passwords, `.aab` bundles (`play-release/`) or `PGM_*` secrets. Signing secrets live only in GitHub Actions secrets (`PGM_KEYSTORE_BASE64`, `PGM_KEYSTORE_PASSWORD`, `PGM_KEY_ALIAS`, `PGM_KEY_PASSWORD`). Emmanuel added them himself.
+- Keep `android/variables.gradle` at `targetSdkVersion` ≥ 36 for Google Play, and update `docs/privacy.html` if any new Android permissions or network features are added.
 - Never type passwords, tokens or keys into websites, even if told it's fine.
 - Don't make Codeberg, F-Droid or IzzyOnDroid submissions (the store text and screenshots in `fastlane/` are kept current for when Emmanuel resubmits to F-Droid himself; `node` + Playwright made the 2.16 screenshots at 411×913, scale 2.625). Codeberg rejects LLM-written content, and the IzzyOnDroid submission was cancelled.
 - Don't add or remove lines in `src/base.html`. `tools/build.py` patches it by exact string match. Make changes with a `rep(...)` in build.py or in a module instead.
@@ -67,6 +69,7 @@ Read this first in any new chat about this project. It is the short version of e
 
 ## Icons
 - Leo is the logo. After changing `src/mascot.js`, run `node tools/icons.js` (Playwright + Chrome, then `tools/icons.py` with Pillow). It rewrites the PWA icons, favicon, apple-touch icon, maskable icon, the store icon, every Android launcher mipmap (legacy, round, adaptive background/foreground), the splash screens and the white notification icon.
+- After changing Leo, supported languages or mode count, run `node tools/feature-graphic.js` (Chromium/Brave + ImageMagick) to regenerate the EN + ES `1024×500` store banners (`fastlane/metadata/android/{en-US,es-ES}/images/featureGraphic.png`). Google Play uses `www/icons/maskable-512.png` (full-bleed 512×512) for its store icon.
 
 ## Content formats
 - **Sentence item:** `[native, targetPattern, clozeWord, wrongVersion?, opts?]`.
