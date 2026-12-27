@@ -266,4 +266,5 @@ initMenu();
   const saved = loadSave();
   if(saved){ S = saved; refreshContinue(); }
   wmBoot();
+  if(typeof syncBoot === "function") syncBoot();
 })();

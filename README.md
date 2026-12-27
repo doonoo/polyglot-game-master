@@ -115,9 +115,9 @@ On desktop: the modes, and a Card Clash battle.
 - **Soundtrack in many genres (3.0):** original music made live by the app, so it works offline: lo-fi, café jazz, bossa nova, noir jazz, funk, synth-pop, synthwave, house, salsa, an epic boss theme and the original NES-style 8-bit tunes, with real-sounding instruments (electric piano, vibes, flute, guitar, accordion, synth pads, brushes and hand percussion). Each kind of play has a playlist that changes track as you go. Music is on at a soft volume; pick one track in the 🎛️ panel or leave it on Auto.
 - **Animated:** cards, tiles, pairs, hearts and results all move, and the picture answers you: a flower opens, the train moves on, the foe takes a hit. Combo banners on streaks, a shake on misses, a flashing entrance for bosses, a streak that catches fire, a drifting letter background and pulses in time with the music. Switch it off in the 🎛️ panel; reduce-motion settings are respected.
 - **Keyboard play:** play with just the keyboard. The answer box stays focused, Enter submits and continues, 1–9 picks tiles and options, Alt+A/E/I/O/U/N types á é í ó ú ñ, and **?** shows every shortcut. You can turn it on or off in the 🎛️ panel or with the ⌨️ button on the menu.
-- **Fix my mistakes, phrasebook, stats** and a backup code to move progress between devices.
+- **Fix my mistakes, phrasebook, stats** and universal sync to move progress between devices: save/load a backup file, auto-sync to a file in Google Drive, Syncthing, Dropbox, OneDrive or any local folder (on desktop Chromium and the Android app, with no account or sign-in), or copy a backup code.
 
-Progress is saved on the device only.
+Progress is saved on your device (and optionally to a sync file you choose).
 
 ## Build it yourself
 

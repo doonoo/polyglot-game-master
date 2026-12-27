@@ -1,0 +1,26 @@
+/* ===================== Universal file sync (#backupPanel) ===================== */
+.sy-badge{margin-inline-start:8px;padding:2px 8px;border-radius:999px;font-size:.75rem;font-weight:800;font-family:inherit;background:rgba(46,196,140,.16);color:#1E9E6E;white-space:nowrap}
+.sy-badge.warn{background:rgba(245,166,35,.2);color:#B26A00}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]) .sy-badge{background:rgba(46,196,140,.22);color:#6EE7B7}
+  :root:not([data-theme="light"]) .sy-badge.warn{background:rgba(245,166,35,.24);color:#FCD34D}
+}
+:root[data-theme="dark"] .sy-badge{background:rgba(46,196,140,.22);color:#6EE7B7}
+:root[data-theme="dark"] .sy-badge.warn{background:rgba(245,166,35,.24);color:#FCD34D}
+.sy-box{padding:12px 0;border-bottom:1px solid var(--line)}
+.sy-box:first-child{padding-top:2px}
+.sy-box:last-child{border-bottom:0;padding-bottom:0}
+.sy-h{margin:0 0 4px!important;font-size:.98rem!important;color:var(--ink)!important;display:flex;align-items:center;gap:6px}
+.sy-note{margin:0 0 8px}
+.actions.sy-btns{display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:8px;margin-top:8px}
+.actions.sy-btns button{width:100%}
+.sy-pill{display:flex;align-items:center;gap:8px;padding:8px 12px;border-radius:12px;background:var(--violet-soft);margin:6px 0 8px;font-weight:700;font-size:.92rem;min-width:0}
+.sy-dot{width:10px;height:10px;border-radius:50%;flex:none;background:#2EC48C;box-shadow:0 0 0 3px rgba(46,196,140,.22)}
+.sy-dot.warn{background:#F5A623;box-shadow:0 0 0 3px rgba(245,166,35,.25)}
+.sy-dot.busy{background:var(--violet,#5B3FD9);box-shadow:0 0 0 3px rgba(91,63,217,.22)}
+.sy-file{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;min-width:0;direction:ltr;text-align:start}
+.sy-msg{margin:8px 0 0;min-height:1.1em}
+.sy-conf{margin-top:10px;padding:12px;border-radius:14px;border:2px solid #F5A623;background:rgba(245,166,35,.1)}
+.sy-conf-t{margin:0 0 4px;font-weight:800;font-size:.96rem}
+.sy-conf-d{margin:0 0 6px}
+.sy-code summary{font-size:.95rem}

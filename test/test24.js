@@ -4,7 +4,7 @@ const html = fs.readFileSync(path.join(__dirname, "..", "www", "index.html"), "u
 let fails = 0; const fail = (...a) => { fails++; console.log("FAIL", ...a); };
 // innermost → outermost. Update this (and the map in CLAUDE.md) on purpose when a wrapper is added, removed or moved.
 const EXPECTED = {
-  applyI18n:["chiptune", "voiceprefs", "arcade", "jukebox"],
+  applyI18n:["chiptune", "voiceprefs", "arcade", "jukebox", "sync"],
   applyResult:["island", "practice", "custom", "boss", "gym", "cards", "dialog", "levelup", "story", "world"],
   bossIntro:["boss"],
   cefrOrder:["ennative"],
@@ -50,8 +50,9 @@ const EXPECTED = {
   renderStats:["worldmenu"],
   runJuice:["gym"],
   runTurn:["twoplayer"],
-  save:["twoplayer"],
-  showMenu:["twoplayer", "levelup", "arcade", "store", "world", "worldmenu"],
+  save:["twoplayer", "sync"],
+  saveProfile:["sync"],
+  showMenu:["twoplayer", "levelup", "arcade", "store", "world", "worldmenu", "sync"],
   showOnly:["chiptune", "sfx", "tale"],
   showOver:["custom", "timer", "anim", "juice", "twoplayer", "gym", "cards", "dialog", "leo", "firstrun", "levelup", "arcade", "story", "store", "tale", "world"],
   startNew:["langs", "world"],

@@ -12,7 +12,7 @@
 Object.assign(I18N.en, {
   st_title:"Study tools", st_place:"Find my level", st_place_d:"A few quick questions to see where to start",
   st_notes:"Grammar notes", st_notes_d:"Every lesson's rule, with examples", st_mist_d:"Practise what you got wrong",
-  st_book_d:"Every word and phrase you've met", st_stats_d:"Accuracy by day and by mode", st_backup_d:"Copy your progress with a code",
+  st_book_d:"Every word and phrase you've met", st_stats_d:"Accuracy by day and by mode", st_backup_d:"Sync with a file or backup code",
   st_close:"Close", st_back:"← Back", st_review:"🩹 Review {n} mistakes",
   pl_title:"Find my level", pl_intro:"Up to {n} quick questions, starting easy. Tap Not sure instead of guessing: a good guess only puts you somewhere too hard.",
   pl_go:"Start", pl_q:"Question {n}", pl_mean:"What does this mean?", pl_right:"Which sentence is correct?", pl_unsure:"Not sure",
@@ -26,7 +26,7 @@ Object.assign(I18N.en, {
 Object.assign(I18N.es, {
   st_title:"Herramientas de estudio", st_place:"Encontrar mi nivel", st_place_d:"Unas preguntas rápidas para saber por dónde empezar",
   st_notes:"Apuntes de gramática", st_notes_d:"La regla de cada lección, con ejemplos", st_mist_d:"Practica lo que fallaste",
-  st_book_d:"Todas las palabras y frases que has visto", st_stats_d:"Aciertos por día y por modo", st_backup_d:"Copia tu progreso con un código",
+  st_book_d:"Todas las palabras y frases que has visto", st_stats_d:"Aciertos por día y por modo", st_backup_d:"Sincroniza con un archivo o código",
   st_close:"Cerrar", st_back:"← Volver", st_review:"🩹 Repasar {n} errores",
   pl_title:"Encontrar mi nivel", pl_intro:"Hasta {n} preguntas rápidas, de fácil a difícil. Toca No estoy seguro en vez de adivinar: un acierto por suerte solo te manda a un nivel demasiado difícil.",
   pl_go:"Empezar", pl_q:"Pregunta {n}", pl_mean:"¿Qué significa esto?", pl_right:"¿Qué frase es correcta?", pl_unsure:"No estoy seguro",

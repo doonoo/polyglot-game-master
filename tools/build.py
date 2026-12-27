@@ -202,13 +202,50 @@ A = rep(A, '  <section class="group" id="islandGroup" hidden>', '''  <section cl
   <section class="group" id="islandGroup" hidden>''')
 A = rep(A, '<p class="note" data-i18n="prebuiltTag" style="text-align:center"></p>', """<p class="note" data-i18n="prebuiltTag" style="text-align:center"></p>
   <details class="panel" id="backupPanel" style="margin-top:18px">
-    <summary>💾 <span data-i18n="backup">Move progress to another device</span></summary>
+    <summary>💾 <span data-i18n="backup">Move progress to another device</span><span class="sy-badge" id="syncBadge" hidden></span></summary>
     <div class="panel-body">
-      <p class="note" data-i18n="backupNote"></p>
-      <button class="ghost" id="exportBtn" style="width:100%" data-i18n="exportBtn">Make a backup code</button>
-      <textarea id="backupCode" autocomplete="off" autocapitalize="off" spellcheck="false"></textarea>
-      <div class="actions"><button class="ghost" id="copyBtn" data-i18n="copy">Copy</button><button class="primary" id="importBtn" data-i18n="importBtn">Load this code</button></div>
-      <p class="note" id="backupMsg" aria-live="polite"></p>
+      <div id="syncAutoBox" class="sy-box" hidden>
+        <h4 class="sy-h">☁️ <span data-i18n="sy_autoH">Auto-sync file</span></h4>
+        <p class="note sy-note" data-i18n="sy_autoNote"></p>
+        <div id="syncUnlinked" class="actions sy-btns">
+          <button class="primary" type="button" id="syncNewBtn" data-i18n="sy_new">New sync file</button>
+          <button class="ghost" type="button" id="syncLinkBtn" data-i18n="sy_link">Use existing file</button>
+        </div>
+        <div id="syncLinked" hidden>
+          <div class="sy-pill"><span class="sy-dot" id="syncDot"></span><span class="sy-file" id="syncFileName"></span></div>
+          <div class="actions sy-btns">
+            <button class="primary" type="button" id="syncNowBtn" data-i18n="sy_now">Sync now</button>
+            <button class="ghost" type="button" id="syncOffBtn" data-i18n="sy_off">Disconnect</button>
+          </div>
+        </div>
+        <div id="syncConflict" class="sy-conf" hidden>
+          <p class="sy-conf-t" data-i18n="sy_confT"></p>
+          <p class="note sy-conf-d" id="syncConfDesc"></p>
+          <div class="actions sy-btns">
+            <button class="primary" type="button" id="syncUseFileBtn" data-i18n="sy_useFile">Use file</button>
+            <button class="ghost" type="button" id="syncKeepLocalBtn" data-i18n="sy_keepLocal">Keep this device</button>
+          </div>
+        </div>
+        <p class="note sy-msg" id="syncAutoMsg" aria-live="polite"></p>
+      </div>
+      <div class="sy-box" id="syncFileBox">
+        <h4 class="sy-h">📁 <span data-i18n="sy_fileH">Backup file</span></h4>
+        <p class="note sy-note" data-i18n="sy_fileNote"></p>
+        <div class="actions sy-btns">
+          <button class="ghost" type="button" id="saveFileBtn" data-i18n="sy_save">Save file</button>
+          <button class="ghost" type="button" id="loadFileBtn" data-i18n="sy_load">Load file</button>
+        </div>
+        <input type="file" id="syncFileInput" accept=".json,.txt,application/json,text/plain" hidden>
+        <p class="note sy-msg" id="syncFileMsg" aria-live="polite"></p>
+      </div>
+      <div class="sy-box sy-code">
+        <h4 class="sy-h">🔑 <span data-i18n="sy_codeH">Backup code</span></h4>
+        <p class="note" data-i18n="backupNote"></p>
+        <button class="ghost" id="exportBtn" style="width:100%" data-i18n="exportBtn">Make a backup code</button>
+        <textarea id="backupCode" autocomplete="off" autocapitalize="off" spellcheck="false"></textarea>
+        <div class="actions"><button class="ghost" id="copyBtn" data-i18n="copy">Copy</button><button class="primary" id="importBtn" data-i18n="importBtn">Load this code</button></div>
+        <p class="note" id="backupMsg" aria-live="polite"></p>
+      </div>
     </div>
   </details>""")
 A = rep(A, '<p class="note" data-i18n="prebuiltTag" style="text-align:center"></p>\n  <details class="panel" id="backupPanel"', '<details class="panel" id="backupPanel"')
@@ -444,7 +481,7 @@ body.micok .answrap #answer{padding-right:54px}
 @keyframes micPulse{0%,100%{box-shadow:0 0 0 0 rgba(255,59,92,.55)}50%{box-shadow:0 0 0 12px rgba(255,59,92,0)}}
 body.noanim .answrap .mic.on{animation:none}
 </style>""")
-A = rep(A, "</style>", rd("missions.css") + "\n" + rd("drills.css") + "\n" + rd("tale.css") + "\n" + rd("world.css") + "\n" + rd("world_menu.css") + "\n" + rd("locales.css") + "\n</style>")
+A = rep(A, "</style>", rd("missions.css") + "\n" + rd("drills.css") + "\n" + rd("tale.css") + "\n" + rd("world.css") + "\n" + rd("world_menu.css") + "\n" + rd("locales.css") + "\n" + rd("sync.css") + "\n</style>")
 
 # Keep offline language packs in the page, including Android's bundled copy.
 packs = {c:json.loads(rd("ui/" + c + ".json")) for c in ("ar","zh","fr","pt")}
@@ -453,7 +490,7 @@ if any(set(row) != set(packs) or not all(row.values()) for row in notes.values()
     raise ValueError("Incomplete teaching note translation")
 locale_js = "const UI_NOTES = " + json.dumps(notes, ensure_ascii=False, separators=(",",":")).replace("<", "\\u003c") + ";\n"
 locale_js += "const UI_PACKS = " + json.dumps(packs, ensure_ascii=False, separators=(",",":")).replace("<", "\\u003c") + ";"
-out = "\n".join([A, rd("wrap.js"), "", rd("m1.js"), "", D, rd("content_es.js"), "", rd("content_en.js"), "", rd("content_bank.js"), "", rd("content_b1.js"), "", rd("content_b2.js"), "", rd("content_islands2.js"), "", rd("content_islands3.js"), "", *[rd(f) for f in MORE], rd("gm.js"), "", rd("conj.js"), "", rd("tricky.js"), "", *[rd(f) for f in CEFR if os.path.exists(os.path.join(base, "src", f))], rd("deep_loader.js"), *[rd(f) for f in sorted(os.listdir(os.path.join(base, "src"))) if f.startswith("deep_") and f != "deep_loader.js"], "applyDeep();", rd("features.js"), "", rd("features2.js"), "", rd("features3.js"), "", rd("stories.js"), "", rd("stories2.js"), "", rd("stories3.js"), "", rd("features4.js"), "", rd("island.js"), "", rd("notify.js"), "", rd("practice.js"), "", rd("custom.js"), "", rd("timer.js"), "", rd("boss.js"), "", rd("tips.js"), "", rd("feedback.js"), "", rd("keyboard.js"), "", rd("anim.js"), "", rd("fx.js"), "", rd("voice.js"), "", E, rd("chiptune.js"), "", rd("juice.js"), "", rd("lang_zh.js"), "", rd("lang_zh2.js"), "", *([rd("lang_zh3.js"), ""] if os.path.exists(os.path.join(base, "src", "lang_zh3.js")) else []), rd("lang_ar.js"), "", rd("lang_ar2.js"), "", *([rd("lang_ar3.js"), ""] if os.path.exists(os.path.join(base, "src", "lang_ar3.js")) else []), rd("lang_fr.js"), "", rd("lang_fr2.js"), "", *([rd("lang_fr3.js"), ""] if os.path.exists(os.path.join(base, "src", "lang_fr3.js")) else []), rd("lang_pt.js"), "", rd("lang_pt2.js"), "", *([rd("lang_pt3.js"), ""] if os.path.exists(os.path.join(base, "src", "lang_pt3.js")) else []), *[x for c in ("zh", "ar", "fr", "pt") for n in ("4", "5", "6") if os.path.exists(os.path.join(base, "src", f"lang_{c}{n}.js")) for x in (rd(f"lang_{c}{n}.js"), "")], rd("topic_routes.js"), "", rd("langs.js"), "", rd("langmodes.js"), "", rd("typo.js"), "", rd("mc.js"), "", rd("mcgames.js"), "", rd("mcgames2.js"), "", rd("alts.js"), "", rd("matchall.js"), "", rd("uisize.js"), "", rd("voiceprefs.js"), "", rd("sfx.js"), "", rd("twoplayer.js"), "", rd("gym.js"), "", rd("cards.js"), "", rd("dialog_data.js"), "", *([rd("dialog_data2.js"), ""] if os.path.exists(os.path.join(base, "src", "dialog_data2.js")) else []), rd("dialog_data3.js"), "", rd("dialog.js"), "", rd("menumerge.js"), "", rd("mascot.js"), "", rd("leo.js"), "", rd("firstrun.js"), "", rd("mobile.js"), "", rd("levelup.js"), "", rd("arcade.js"), "", rd("focus.js"), "", rd("input.js"), "", rd("study.js"), "", rd("league.js"), "", rd("path.js"), "", rd("tale_art.js"), "", rd("tale_places.js"), "", rd("tale_places2.js"), "", *[rd(f"tale_data{n}.js") for n in range(1, 5) if os.path.exists(os.path.join(base, "src", f"tale_data{n}.js"))], rd("story.js"), "", rd("jukebox.js"), "", rd("store.js"), "", rd("missions_data.js"), "", rd("missions.js"), "", rd("review.js"), "", rd("drills_data.js"), "", rd("drills.js"), "", rd("tale.js"), "", rd("word_pics.js"), "", rd("world_art.js"), "", rd("world.js"), "", rd("world_modes.js"), "", locale_js, rd("locales.js"), "", rd("ennative_fr.js"), rd("ennative_pt.js"), rd("ennative_zh.js"), rd("ennative_ar.js"), rd("ennative.js"), "", rd("world_menu.js"), "", rd("boot.js"), F]) + "\n"
+out = "\n".join([A, rd("wrap.js"), "", rd("m1.js"), "", D, rd("content_es.js"), "", rd("content_en.js"), "", rd("content_bank.js"), "", rd("content_b1.js"), "", rd("content_b2.js"), "", rd("content_islands2.js"), "", rd("content_islands3.js"), "", *[rd(f) for f in MORE], rd("gm.js"), "", rd("conj.js"), "", rd("tricky.js"), "", *[rd(f) for f in CEFR if os.path.exists(os.path.join(base, "src", f))], rd("deep_loader.js"), *[rd(f) for f in sorted(os.listdir(os.path.join(base, "src"))) if f.startswith("deep_") and f != "deep_loader.js"], "applyDeep();", rd("features.js"), "", rd("features2.js"), "", rd("features3.js"), "", rd("stories.js"), "", rd("stories2.js"), "", rd("stories3.js"), "", rd("features4.js"), "", rd("island.js"), "", rd("notify.js"), "", rd("practice.js"), "", rd("custom.js"), "", rd("timer.js"), "", rd("boss.js"), "", rd("tips.js"), "", rd("feedback.js"), "", rd("keyboard.js"), "", rd("anim.js"), "", rd("fx.js"), "", rd("voice.js"), "", E, rd("chiptune.js"), "", rd("juice.js"), "", rd("lang_zh.js"), "", rd("lang_zh2.js"), "", *([rd("lang_zh3.js"), ""] if os.path.exists(os.path.join(base, "src", "lang_zh3.js")) else []), rd("lang_ar.js"), "", rd("lang_ar2.js"), "", *([rd("lang_ar3.js"), ""] if os.path.exists(os.path.join(base, "src", "lang_ar3.js")) else []), rd("lang_fr.js"), "", rd("lang_fr2.js"), "", *([rd("lang_fr3.js"), ""] if os.path.exists(os.path.join(base, "src", "lang_fr3.js")) else []), rd("lang_pt.js"), "", rd("lang_pt2.js"), "", *([rd("lang_pt3.js"), ""] if os.path.exists(os.path.join(base, "src", "lang_pt3.js")) else []), *[x for c in ("zh", "ar", "fr", "pt") for n in ("4", "5", "6") if os.path.exists(os.path.join(base, "src", f"lang_{c}{n}.js")) for x in (rd(f"lang_{c}{n}.js"), "")], rd("topic_routes.js"), "", rd("langs.js"), "", rd("langmodes.js"), "", rd("typo.js"), "", rd("mc.js"), "", rd("mcgames.js"), "", rd("mcgames2.js"), "", rd("alts.js"), "", rd("matchall.js"), "", rd("uisize.js"), "", rd("voiceprefs.js"), "", rd("sfx.js"), "", rd("twoplayer.js"), "", rd("gym.js"), "", rd("cards.js"), "", rd("dialog_data.js"), "", *([rd("dialog_data2.js"), ""] if os.path.exists(os.path.join(base, "src", "dialog_data2.js")) else []), rd("dialog_data3.js"), "", rd("dialog.js"), "", rd("menumerge.js"), "", rd("mascot.js"), "", rd("leo.js"), "", rd("firstrun.js"), "", rd("mobile.js"), "", rd("levelup.js"), "", rd("arcade.js"), "", rd("focus.js"), "", rd("input.js"), "", rd("study.js"), "", rd("league.js"), "", rd("path.js"), "", rd("tale_art.js"), "", rd("tale_places.js"), "", rd("tale_places2.js"), "", *[rd(f"tale_data{n}.js") for n in range(1, 5) if os.path.exists(os.path.join(base, "src", f"tale_data{n}.js"))], rd("story.js"), "", rd("jukebox.js"), "", rd("store.js"), "", rd("missions_data.js"), "", rd("missions.js"), "", rd("review.js"), "", rd("drills_data.js"), "", rd("drills.js"), "", rd("tale.js"), "", rd("word_pics.js"), "", rd("world_art.js"), "", rd("world.js"), "", rd("world_modes.js"), "", locale_js, rd("locales.js"), "", rd("ennative_fr.js"), rd("ennative_pt.js"), rd("ennative_zh.js"), rd("ennative_ar.js"), rd("ennative.js"), "", rd("world_menu.js"), "", rd("sync.js"), "", rd("boot.js"), F]) + "\n"
 for bad in ["claude.use", "sample.json", "prompt("]:
     assert bad not in out, bad
 # ---- app wrapper: local fonts, installable web app, native text-to-speech ----
