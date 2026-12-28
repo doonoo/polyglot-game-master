@@ -1,25 +1,31 @@
 # PolyMaster
 
-<img src="www/icons/icon-192.png" alt="Leo the lion, the PolyMaster mascot" width="110" align="right">
+[**Play in your browser**](https://doonoo.github.io/polyglot-game-master/) · [**Download for Android**](https://github.com/doonoo/polyglot-game-master/releases/download/latest/PolyglotGameMaster.apk) · [Screenshots](#screenshots) · [Build from source](#build-it-yourself)
 
-Learn **Spanish** (for English speakers), **English** (for Spanish, French, Portuguese, Chinese and Arabic speakers), or **French**, **Portuguese**, **Mandarin Chinese** and **Arabic** (for English speakers) with mini-games.
-Free, open source, works offline. No account, no ads, no tracking.
+Build a sentence to battle the Grammar Troll, conjugate verbs to move a train, or help Leo bring color back to a town that lost its words.
 
-**▶ Play now: https://doonoo.github.io/polyglot-game-master/** · **📱 [Android app (APK)](https://github.com/doonoo/polyglot-game-master/releases/download/latest/PolyglotGameMaster.apk)**
+**Free and open source.** Play offline after the first load. No account, ads or tracking.
 
-### Learn English in four more languages
-
-Pick **English** under **Learning**, then **French**, **Portuguese**, **Chinese** or **Arabic** under **I speak** (the welcome screen has a button for each too). The interface switches to your language and the whole game plays English through it: every mode, Stories included, alone or with two players, A1 to B2 (about 540 sentences per language, most with a typical learner mistake to catch, plus English grammar lessons). Number Cruncher, Conjugation Station and Tricky Pairs explain English in your language too.
-
-### Interface languages
-
-Choose **App language** on the welcome screen or main menu. English, Spanish, Arabic, Simplified Chinese, French and Portuguese are available offline. The four new translations cover menus, instructions and feedback across all 12 modes. Arabic uses a right-to-left layout. Changing the interface to one of these four languages preserves your study pair. Lesson explanations, grammar notes, mistake tips and review notes follow the interface language. Examples and answers keep their course languages. The translations are machine-assisted. Corrections are welcome.
+<p align="center">
+  <a href="https://doonoo.github.io/polyglot-game-master/"><img src="docs/polymaster-preview.webp" width="465" alt="Play PolyMaster. Preview of Card Clash, sentence practice, Number Cruncher, Leo’s Shop and the mode selection screen."></a>
+</p>
 
 ## Trailer
 
-[![Watch the trailer (1 minute)](docs/trailer-poster.jpg)](https://doonoo.github.io/polyglot-game-master/trailer.mp4)
+[Download the 16-second preview (MP4)](https://github.com/doonoo/polyglot-game-master/raw/refs/heads/main/docs/polymaster-preview.mp4) · [Watch the one-minute gameplay tour](https://doonoo.github.io/polyglot-game-master/trailer.mp4)
 
-A one-minute look at PolyMaster, filmed from the real app: tap mini-games, feedback on every miss, Story Mode's illustrated scenes, Leo's Shop, choosing your songs, Mandarin with pinyin and the game modes, with music from the app's own soundtrack. It was filmed before version 3.9, so the modes and the menu look different now: see the pictures below.
+The short preview uses screenshots from version 3.9. The longer tour shows an earlier menu and includes gameplay footage and music.
+
+## Choose a language
+
+| If you speak | You can learn |
+| --- | --- |
+| English | Spanish, French, Portuguese, Mandarin Chinese or Arabic |
+| Spanish, French, Portuguese, Chinese or Arabic | English |
+
+Set **Learning** to the language you want to practice and **I speak** to the language you know. Pick **Story Mode** to start with Leo, or open your level card and choose **Find my level** if you already know the basics.
+
+**App language** controls the menus, instructions and explanations. English, Spanish, French, Portuguese, Simplified Chinese and Arabic are available offline. Arabic uses a right-to-left layout. Examples and answers stay in the course languages. The translations are machine-assisted, and corrections are welcome.
 
 ## Screenshots
 
