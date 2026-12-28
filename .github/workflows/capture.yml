@@ -1,0 +1,30 @@
+name: Record PolyMaster gameplay
+on:
+  push:
+    branches: [media/record-polymaster]
+permissions:
+  contents: read
+jobs:
+  record:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Prepare isolated video capture
+        run: |
+          npm install --prefix "$RUNNER_TEMP/rec" --ignore-scripts --no-audit --no-fund playwright@1.56.1
+          "$RUNNER_TEMP/rec/node_modules/.bin/playwright" install chromium --only-shell
+          python3 tools/build.py
+      - name: Record Story Mode and original soundtracks
+        run: NODE_PATH="$RUNNER_TEMP/rec/node_modules" node tools/record-polymaster.cjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PolyMaster-gameplay-and-music
+          path: takes/
+          retention-days: 7
+          if-no-files-found: error
