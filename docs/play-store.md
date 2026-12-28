@@ -11,6 +11,24 @@ Every push to `main`, `v*` tag, or manual run of **Actions → Android APK & AAB
 - Or download the latest artifact from the command line:
   `gh run download -R doonoo/polyglot-game-master -n PolyglotGameMaster-aab`
 
+## Automatic updates (closed test)
+
+Every `v*` tag also sends its signed bundle to the closed test (track `alpha`), with the release notes from `fastlane/metadata/android/{en-US,es-ES}/changelogs/`. This is the `play` job in `.github/workflows/android.yml`. To send a build without a new version, run **Actions → Android APK & AAB → Run workflow** and tick the Google Play box. Without the key below, the job only leaves a warning. Google may review an update before testers get it.
+
+One-time setup, on a computer:
+
+1. In [Google Cloud](https://console.cloud.google.com/projectcreate), create a project (any name). With it selected, open the [Google Play Android Developer API](https://console.cloud.google.com/apis/library/androidpublisher.googleapis.com) and choose **Enable**.
+2. Open [Service accounts](https://console.cloud.google.com/iam-admin/serviceaccounts) and choose **Create service account**. Name it `play-upload`, give it no roles, and copy its email address.
+3. Open that account, then **Keys → Add key → Create new key → JSON**. A `.json` file downloads. It is a password: never commit, send or share it.
+4. In [Play Console](https://play.google.com/console), open **Users and permissions → Invite new users** and paste the email address. Under **App permissions**, add PolyMaster and tick only **Release apps to testing tracks** (plus **View app information**, if it isn't ticked already). Send the invite.
+5. On GitHub, open the [new secret page](https://github.com/doonoo/polyglot-game-master/settings/secrets/actions/new). Name: `PLAY_SERVICE_ACCOUNT_JSON`. Secret: the whole text of the `.json` file, from `{` to `}`. Save it, then delete the file.
+
+If the upload fails:
+
+- **"Only releases with status draft may be created on draft app"**: Google hasn't published the first closed-test release yet. Wait for that, then use **Re-run failed jobs**.
+- **"The caller does not have permission"**: check step 4. New permissions can take a while to work.
+- **"Version code … has already been used"**: that build is already on Google Play.
+
 ## 2. Privacy policy URL
 
 Published via GitHub Pages from `docs/privacy.html`:
