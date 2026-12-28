@@ -1,20 +1,28 @@
 # PolyMaster
 
-[**Play in your browser**](https://doonoo.github.io/polyglot-game-master/) · [**Download for Android**](https://github.com/doonoo/polyglot-game-master/releases/download/latest/PolyglotGameMaster.apk) · [Screenshots](#screenshots) · [Build from source](#build-it-yourself)
+[**Play in your browser**](https://doonoo.github.io/polyglot-game-master/) · [**Join the Google Play beta**](#google-play-beta) · [Download the Android APK](https://github.com/doonoo/polyglot-game-master/releases/download/latest/PolyglotGameMaster.apk) · [Screenshots](#screenshots) · [Build from source](#build-it-yourself)
 
 Build a sentence to battle the Grammar Troll, conjugate verbs to move a train, or help Leo bring color back to a town that lost its words.
 
 **Free and open source.** Play offline after the first load. No account, ads or tracking.
 
-<p align="center">
-  <a href="https://doonoo.github.io/polyglot-game-master/"><img src="docs/polymaster-preview.webp" width="465" alt="Play PolyMaster. Preview of Card Clash, sentence practice, Number Cruncher, Leo’s Shop and the mode selection screen."></a>
-</p>
-
 ## Trailer
 
-[Download the 16-second preview (MP4)](https://github.com/doonoo/polyglot-game-master/raw/refs/heads/main/docs/polymaster-preview.mp4) · [Watch the one-minute gameplay tour](https://doonoo.github.io/polyglot-game-master/trailer.mp4)
+[![Watch the PolyMaster gameplay trailer with music](docs/trailer-poster.jpg)](https://doonoo.github.io/polyglot-game-master/trailer.mp4)
 
-The short preview uses screenshots from version 3.9. The longer tour shows an earlier menu and includes gameplay footage and music.
+[**▶ Watch gameplay with sound · 1 minute**](https://doonoo.github.io/polyglot-game-master/trailer.mp4)
+
+See a Spanish practice round, bring a town back to life in Story Mode and try Mandarin with pinyin. The music comes from the game. The trailer shows an earlier menu. [See the updated screenshots](#screenshots).
+
+## Google Play beta
+
+**Have an Android phone?** I’m looking for people to play PolyMaster over two weeks and tell me where they get stuck. Try a lesson, come back another day and check that your progress is still there.
+
+1. **[Request an invite from u/YahIsWithMe99 on Reddit](https://www.reddit.com/user/YahIsWithMe99/)**. Start a private chat and send “PolyMaster beta” with the email you use for Google Play. Please keep your email out of public comments and GitHub issues.
+2. **After I confirm you’re on the list**, [opt in to the closed test](https://play.google.com/apps/testing/io.github.doonoo.polyglot) with that same Google account.
+3. [Install PolyMaster from Google Play](https://play.google.com/store/apps/details?id=io.github.doonoo.polyglot) and stay opted in for at least **14 consecutive days**. Playing in the browser or downloading the APK alone won’t enroll you.
+
+[Share feedback or report a bug](https://github.com/doonoo/polyglot-game-master/issues). Include your Android version, the language you chose and what happened.
 
 ## Choose a language
 
