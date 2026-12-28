@@ -18,9 +18,13 @@ See a Spanish practice round, bring a town back to life in Story Mode and try Ma
 
 **Have an Android phone?** I’m looking for people to play PolyMaster over two weeks and tell me where they get stuck. Try a lesson, come back another day and check that your progress is still there.
 
-1. **[Request an invite from u/YahIsWithMe99 on Reddit](https://www.reddit.com/user/YahIsWithMe99/)**. Start a private chat and send “PolyMaster beta” with the email you use for Google Play. Please keep your email out of public comments and GitHub issues.
-2. **After I confirm you’re on the list**, [opt in to the closed test](https://play.google.com/apps/testing/io.github.doonoo.polyglot) with that same Google account.
-3. [Install PolyMaster from Google Play](https://play.google.com/store/apps/details?id=io.github.doonoo.polyglot) and stay opted in for at least **14 consecutive days**. Playing in the browser or downloading the APK alone won’t enroll you.
+**Use the same Google account for all three steps.** You don’t need to send me your email.
+
+1. **[Join the PolyMaster Android Beta Google Group](https://groups.google.com/g/polymaster-android-beta)**. Sign in, choose **Join group** and confirm. If you’re already a member, continue to step 2.
+2. **[Opt in on Google Play](https://play.google.com/apps/testing/io.github.doonoo.polyglot)**. Choose **Become a tester**. Joining the group alone doesn’t enroll you.
+3. **[Install PolyMaster from Google Play](https://play.google.com/store/apps/details?id=io.github.doonoo.polyglot)**. Please stay in the group and keep the test active for **14 consecutive days**. Playing in the browser or installing the standalone APK doesn’t count toward the Play test.
+
+If Google Play says the test is unavailable, check that your Play Store account matches the one you used to join the group. New group access can take time to go live while Google reviews the change. Try the opt-in link again later.
 
 [Share feedback or report a bug](https://github.com/doonoo/polyglot-game-master/issues). Include your Android version, the language you chose and what happened.
 
