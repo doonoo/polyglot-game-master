@@ -145,13 +145,17 @@ document.addEventListener("keydown", e => {
   }
   if(e.altKey) return;
 
+  // a round built from tiles: the text box is out of sight (wdBuilds) or, in Story Mode, does not have the focus after a tap
+  const build = inGame && kbShown($("tiles")) && /^(words|letters)$/.test($("tiles").dataset.mode) && !kbShown($("islHide"));
+
   // Shift+Enter: give up (twice, so it can't happen by accident)
-  if(e.key === "Enter" && e.shiftKey && (tg.id === "answer" || tg.id === "quizAnswer")){
+  if(e.key === "Enter" && e.shiftKey && (tg.id === "answer" || tg.id === "quizAnswer" || (build && !typing))){
     e.preventDefault();
+    if(e.repeat) return;
     const now = Date.now();
     if(now - kbGiveUpAt < 2500){
       kbGiveUpAt = 0;
-      if(tg.id === "answer") submit(true); else $("quizSkip").click();
+      if(tg.id !== "quizAnswer") submit(true); else $("quizSkip").click();
     } else { kbGiveUpAt = now; toast(t("kbGiveUp")); }
     return;
   }
@@ -190,6 +194,13 @@ document.addEventListener("keydown", e => {
 
   if(typing) return;
   const act = document.activeElement;
+
+  // Enter after placing tiles or choosing an option hands the answer in. A tile reached with Tab is still placed by Enter.
+  if(e.key === "Enter" && ((build && picked.length) || (inQuiz && $("quizAnswer").value)) && (!kbClickable(act) || act.matches(".tile.used, .tile.sel, .tile:disabled"))){
+    e.preventDefault();
+    if(!e.repeat){ if(build) submit(false); else checkQ(false); }
+    return;
+  }
 
   // Enter / Space: the main button of whatever is on screen
   const story = kbShown($("storyPage"));

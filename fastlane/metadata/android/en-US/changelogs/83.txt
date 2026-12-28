@@ -1,0 +1,1 @@
+Keyboard fix: Enter now submits your answer when you build it from tiles (Syntax Scramble, Card Clash, Dialogues, Story Mode and the review quiz). Shift+Enter twice gives up there too.

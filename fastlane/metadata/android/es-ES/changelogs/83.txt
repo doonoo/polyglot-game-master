@@ -1,0 +1,1 @@
+Arreglo del teclado: Intro ya envía la respuesta cuando la formas con fichas (Revoltijo de sintaxis, cartas, diálogos, modo historia y repaso). Mayús+Intro dos veces también sirve ahí para rendirte.
