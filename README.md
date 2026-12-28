@@ -1,8 +1,8 @@
 # PolyMaster
 
-[**Play in your browser**](https://doonoo.github.io/polyglot-game-master/) · [**Join the Google Play beta**](#google-play-beta) · [Download the Android APK](https://github.com/doonoo/polyglot-game-master/releases/download/latest/PolyglotGameMaster.apk) · [Screenshots](#screenshots) · [Build from source](#build-it-yourself)
+[**Play in your browser**](https://doonoo.github.io/polyglot-game-master/) · [**Join the Google Play beta**](#google-play-beta) · [Download the Android APK](https://github.com/doonoo/polyglot-game-master/releases/download/latest/PolyglotGameMaster.apk) · [Screenshots](#screenshots) · [What's inside](#whats-inside) · [Build from source](#build-it-yourself)
 
-Build a sentence to battle the Grammar Troll, conjugate verbs to move a train, or help Leo bring color back to a town that lost its words.
+Build a sentence to battle the Grammar Troll, conjugate verbs to move a train, or help Leo bring color back to a town that lost its words. PolyMaster teaches six languages, from A1 to B2, through 13 kinds of play.
 
 **Free and open source.** Play offline after the first load. No account, ads or tracking.
 
@@ -41,7 +41,7 @@ Set **Learning** to the language you want to practice and **I speak** to the lan
 
 ## Screenshots
 
-New in 3.9: every mode has a place of its own, and what you get right shows there. In the menu each mode is a picture: tap it, press Play. From left to right: the menu, the modes, Story Mode's card with its chapters, and Find my level.
+Every mode has a place of its own, and what you get right shows there. In the menu each mode is a picture: tap it, press Play. From left to right: the menu, the modes, Story Mode's card with its chapters, and Find my level.
 
 <img src="docs/screenshots/phones-start.png" alt="Four phone screenshots: the PolyMaster menu with a Start card that shows the next chapter of the story, the daily goal, the streak and the league; a grid of pictures, one for each mode, such as Practice in Leo's garden and Conjugation Station with its train; the open Story Mode card with a Play button and its chapters, one finished and in color, one under way and three still gray; and the Find my level quiz asking what a Spanish sentence means">
 
@@ -61,7 +61,7 @@ All of it works in every course: a French dialogue, Tricky Pairs in Mandarin wit
 
 <img src="docs/screenshots/phones-courses.png" alt="Four phone screenshots: Nia the rabbit asks a question in French with a Show the meaning link, and your reply is asked for in English; a Mandarin Spot the Mistake round with pinyin under each sentence; an Arabic Number Pick round with 18 in Western and Arabic digits; and a Portuguese Meaning Match round under a wall of six photos">
 
-Story Mode (pictures from 3.8): Leo meets Nia in a town that has lost its color and its words, you put a missing word back, every right answer brings some color back, and the stage is won. Nothing in the scenes is translated until you ask.
+Story Mode: Leo meets Nia in a town that has lost its color and its words, you put a missing word back, every right answer brings some color back, and the stage is won. Nothing in the scenes is translated until you ask.
 
 <img src="docs/screenshots/phones-story.png" alt="Four phone screenshots of one Spanish stage: Leo the lion introduces himself in a gray town next to Nia, a gray rabbit, with a Show the meaning link under the line; your own line with a gap and three words to choose from; a round with the picture above the question half in color; and the Stage clear page in full color with three stars and the sentences you won back">
 
@@ -87,55 +87,69 @@ On desktop: the modes, and a Card Clash battle.
 
 ## What's inside
 
-- **🏡 A place for every mode (new in 3.9):** what you get right shows where you play. Practice waters Leo's garden, Lexicon Onslaught fills a photo wall, Number Cruncher runs a market stall with price tags, clocks and calendar pages, Conjugation Station takes the train from stop to stop, Tricky Pairs lights lanterns in the woods, Island Hopper furnishes an island, Grammar Gym puts plates on the bar, Survivor climbs a mountain, Card Clash is fought in an arena, Dialogues happen at the café, the market or on the train, Pattern drills fill a wire with singing birds, and Sandbox builds a castle. You play in rounds of ten right answers, with up to three stars and a page that lists what is worth another look (Grammar Gym, Card Clash and Dialogues have an end of their own). A new rule or a set of new words gets a page before its first question. A right answer is one line and the next question is already there; a miss stops and explains. You can leave a mode and go on later: each one except Sandbox keeps your place for every course and level.
-- **🖼️ A menu of pictures:** tap a mode to see what it is and how far you are, choose a level and press Play. What comes next is the game's business. If you want to choose it yourself (one island, one conversation, one stage of the story, one pattern, one grammar point), open **Sandbox**.
-- **🗺️ Story Mode:** one long illustrated story that teaches the whole course. The Silence has taken the words and the colors of a small town, and Leo the lion and Nia, the rabbit who delivers the mail, go after it: 20 chapters in four seasons, A1 to B2, in all six languages. A stage opens with a short scene where one word is missing from your own line. The scene speaks only the language you learn, so you can try to understand it yourself: tap **Show the meaning** for one line, or the **EN** switch at the top (your own language) to see every translation. Then the stage teaches one lesson: the rule and four sentences on one page, an easy tap round to meet each sentence, and rounds where you build it, fill it in, fix it or write it. A sentence you miss comes back a little later. Every right answer brings some color back, and each chapter ends in a finale against the Silence. You have 3 hearts, and the ones you keep become ⭐. There is nothing to pick: press Play and the next stage begins. You can read finished chapters again from the menu, have the scenes read aloud (each character has its own voice), or turn the scenes off. With two players, stages play without scenes, in the place where the chapter happens.
-- **[🔀 Branching scenes in Dialogues](https://doonoo.github.io/polyglot-game-master/#missions)** give you eight everyday conversations in each of the six courses, with two per level from A1 to B2. Pick either opening reply, then listen or read to work out what to say next. Try [finding a lost item](https://doonoo.github.io/polyglot-game-master/#missions/es/lost) or [sorting out a restaurant bill](https://doonoo.github.io/polyglot-game-master/#missions/es/bill) in Spanish. You can resume a conversation later or play both endings. The game brings one after every two ordinary talks, and in Sandbox you can choose any of them.
-- **[🔄 Pattern drills](https://doonoo.github.io/polyglot-game-master/#drills)** build automatic sentences. Learn one sentence at a time: type it three times, then type it from its meaning, and it joins your queue. The next sentence changes one part. Then you go through the whole queue mixed up, and a speed round follows. A missed sentence comes back until you get it right. There are ten patterns of eight sentences in each of the six courses, A1 to B2. The game picks the pattern, the stage and the speed for you: weak and due patterns first, then the next new one, with a faster clock each time you clear a speed round. To choose yourself, open **Choose a pattern drill** in Sandbox. Prefer talking? Switch from Type to Speak on any card, with or without a microphone, and the game remembers it.
-- **Phrasebook review** saves your three replies when you finish a branching scene. Review them right away, or open the Phrasebook to practice up to five cards at a time. Search or choose Tricky to narrow the set. A missed card comes back once that round. Cards you remember return after 1, 3, 7, 14, 30 and then 60 days. Extra practice before a card is due won't delay its next review. Progress stays on your device and travels with your backup code.
+### 13 ways to play
 
-- **👂 Listen & Pick:** in review, some Meaning Match rounds hide the sentence and play it aloud; pick what it means (👁 Show the text is always there). You can switch it off in the 🎛️ panel or under More options.
-- **🧭 Study tools:** tap your level card in the menu. **Find my level** asks a few quick questions from the course itself (what does this mean, which sentence is correct) and suggests where to start, so you don't have to sit through A1 if you're past it. **Grammar notes** lists every lesson's rule by level with examples and a search box. Fix my mistakes, the phrasebook, stats with your trophies, and the progress backup are there too.
-- **Game feel, not clutter (3.0):** a daily XP goal ring, a 🔥 streak with ❄️ streak freezes, a weekly league against offline rivals (Bronze to Diamond, top 5 move up, bottom 5 move down), daily quests, confetti and celebration pop-ups. Somewhere between Duolingo and Airlearn.
-- **Clear start and 🧘 Focus mode:** a Start / Continue button right under the title, a guided first lesson (understand, recognise, then write), and a Focus mode that turns off music, motion and reward pop-ups for a quiet screen.
-- **Full CEFR levels (A1 to B2):** every level covers grammar, everyday topics (food, home, travel, work, health, media, society...) and communication (introducing yourself, ordering, directions, invitations, opinions, complaints, formal emails...). Story Mode teaches the lessons; Practice is pure practice: no rule cards, a different starting lesson and order every run (the ones you cleared in Story Mode first), an easy tap round for a lesson you haven't met yet, each lesson brought back until you recall it twice, harder games once you know it, and verb, tricky-pair and number drills mixed in at random (about one round in five, never in streaks). Survivor, Number Cruncher, Conjugation Station and Tricky Pairs also change their order from run to run. In the last three, a point counts as learned after three right answers, so its rule is used before the next one comes. Across runs the game serves the sentences you saw least recently first, so replaying a level doesn't repeat the same lines. The results page shows how many of the level's lessons are in bloom and how many are still growing.
-- **🎧 Choose your songs (3.7):** preview every song, switch off the ones you don't like, then let each mode pick from the rest, shuffle your favourites everywhere, or repeat a single song.
-- **🛍️ Leo's Shop (3.7):** learning earns coins (right answers, stars, the daily goal, new levels) to spend on outfits for Leo, animated worlds, six extra songs, confetti shapes and streak freezes. Try anything on before buying, with one item 30% off each day. Play coins only: no real money, no random boxes, and Focus mode hides it.
-- **8-bit sound effects:** NES-style effects built from the same chip voices as the soundtrack: a stage-clear fanfare when you beat a level, a game-over tune when you lose, and sounds for combos, lost hearts, stars, unlocks, tiles, matched pairs, badges, loot and every part of a boss fight. The 🔊 sound switch turns them off.
-- **Six languages:** Spanish and English both ways (more than 2,200 sentences each), plus French, Portuguese, Mandarin Chinese and Arabic as full courses taught through English (levels A1–B2, 50 lessons and about 540 sentences each, most with a real learner mistake to spot in Error Hunter; Number Cruncher and Tricky Pairs go up to A2, Conjugation Station up to B1). Every mode works in every language, fitted to it: Numbers use each language's own number words, clock and money; Conjugation Station drills real French, Portuguese and Arabic verb tables (in Mandarin, whose verbs don't change, it becomes **Measure Words**: 个, 本, 张… plus the particles 了 and 过); Tricky Pairs covers each language's classic confusions (tu/vous, ser/estar, 不/没, هذا/هذه); plus Lexicon Onslaught (vocab), Island Hopper (six islands each), Story Mode, Grammar Gym, Card Clash, Dialogues, Sandbox and two stories per language. Mandarin shows pinyin and Arabic shows transliteration; you can tap tiles or type in plain letters (Chinese ignores tones and spaces, Arabic ignores vowel marks), and Arabic is laid out right to left.
-- **🦁 Leo:** a lion mascot and app icon. Leo sits on the main menu (tap him for a hello in another language), cheers on right answers, winks at small typos, looks sad on misses and shows up on the end screen.
-- **Multiple-choice mini-games:** 🔘 Quick Pick (pick the right translation), 💡 Meaning Match (pick what it means), ✅ Right or Wrong (is this sentence correct?) and 🔎 Spot the Mistake (find the sentence with the error) rotate in with the typing games in Practice, Survivor, Lexicon Onslaught, Island Hopper, Conjugation Station, Tricky Pairs and Sandbox. After a Right or Wrong or Spot the Mistake answer, the card shows the sentence with the mistake crossed out and the correct version highlighted.
-- **More tap mini-games:** 🧩 Gap Fill (pick the missing word), 🔀 Order Up (pick the sentence in the right order), ⚖️ Meaning Check (does it mean this?), 🔢 Number Pick and 🔣 Number Match (digits ↔ words) in Numbers, and 👤 Who's Doing It? and 🕵️ Tense Detective (who does it, which tense) in Conjugation. They play in every language.
-- **Made for phones:** the answer box, the accent keys of your course and Submit sit in a bar at the bottom of the screen, so you never scroll to answer. Words you put in order go into a row of their own, and one tap takes a word back. When the keyboard opens or your phone's text is very large, the picture makes room for the question. Trophies, new levels and finds wait for the results page instead of popping up over the question.
-- **🔘 Multiple choice:** under **More options** on the menu, switch the answer mode from Type to Multiple choice and every round gives 4 answers to tap (keys 1-4 on a computer). Works in every mode, every language and in 2-player games. Wrong options are near misses (the classic learner mistake, a swapped word, a wrong ending) and are checked so only one answer is ever right.
-- **🔍 Display size:** make the whole app bigger or smaller (70% to 150%) from the 🔍 button on the menu or the A−/A+ row in the game's 🎛️ settings. It stacks on top of your phone's own text size.
-- **Other right answers count:** a normal alternative phrase is accepted ("Adiós, nos vemos" for "Adiós, hasta luego", "Thanks" for "Thank you"), and the game still shows the phrase the lesson is practising. Tap **My answer was right** once and that answer is accepted for that question from then on.
-- **Typo allowance:** a one-letter slip in a typed answer still counts and shows the right spelling. Wrong endings, real words and the planted mistake in Error Hunter don't count as typos, and Survivor, Tricky Pairs and boss fights stay strict.
-- **👥 Two players in every mode:** under **More options** on the menu, switch from 1 player to 2 players and any mode becomes a hot-seat game on one phone or one computer. Each player picks their own course and level, so a Spanish learner and an English learner can play each other. Turns alternate after each answer; each player keeps their own hearts, streak, XP, bosses, island and clock. Practice-style modes run a set number of turns each, Survivor is last one standing, Island Hopper is a race to finish. Both play in the mode's place, each with a lion in their own colors and a picture of their own, and the score stands in one line under the top bar. On phones a pass-the-phone screen hides the next question between turns; on a computer Enter moves things along. At the end both lions stand there, the winner with a crown. The single-player game and stats are left untouched.
-- **Stories:** 32 short bilingual stories (A1 to B2) for the Spanish and English courses, and two each for French, Portuguese, Mandarin and Arabic, with comprehension questions and audio.
-- **Daily quests and a daily challenge**, streaks, XP and trophies.
-- **🔔 Reminders:** an optional daily reminder so you don't lose your streak. The Android app uses real notifications that fire even when it's closed; the web app reminds you while it's open (and in the background in installed Chrome or Edge, where supported).
-- **Game modes:** Practice (with a "Stay on this level" switch), Story Mode, Survivor, Number Cruncher, Lexicon Onslaught, Island Hopper (25 islands of phrases about your own life for Spanish and English, six for each other language; the game sails on to the next one), Conjugation Station, Tricky Pairs (ser/estar, por/para, este/esto/aquel…), Grammar Gym, Card Clash, Dialogues and Pattern drills, plus Sandbox.
-- **Dialogues:** short real-life conversations (a café, meeting someone, a taxi, your family, the market, the bus stop, a phone call, weekend plans, a restaurant, directions, buying clothes, a train ticket, free time, a party invitation, viewing a flat, lost luggage, the doctor, a hotel, a phone repair, renting a car, a cooking class, a job interview, a complaint, a noisy neighbour, working from home, a work meeting, giving advice, talking about a film), seven per level from A1 to B2, in all six languages, three or four replies each. Each run plays two of the level's scenes, the ones you played least recently first. A reply you miss comes back for a second try at the end of its scene. Each talk opens with the place and what it is about. The other person speaks in chat bubbles (with pinyin or transliteration for Mandarin and Arabic, 🔊 to hear them, and **Show the meaning** when you want it); you answer each line by typing it or, in multiple choice, picking it among a planted learner mistake and other replies. **Earlier** shows the talk so far. Some replies come as **Build It** (put the reply together from word tiles, with a trap tile) or **Gap Fill** (pick the missing word, usually the one learners get wrong).
-- **Listening:** tap 🔊 to hear any sentence with the device's own text-to-speech voices.
-- **Dictation (where supported):** a 🎤 button in the answer box lets you say your answer instead of typing it.
-- **Idioms and slang:** everyday idioms (B1), body and animal idioms (B2), and regional slang (B2). For Spanish that means Mexico, Spain, Argentina, Colombia and the Caribbean; for English, the US and the UK. There is also an Island Hopper island of sayings.
-- **Level Up:** every finished round earns up to three ⭐ (at most one miss for three, at most three misses for two). Lifetime XP raises your player level, and stars give each mode a rank, shown on its card in the menu. Trophies are kept for good and stand with your stats.
-- **Card Clash 🃏:** a card battle. Each turn deals a hand of word cards for a sentence, with decoys mixed in (including words from real learner mistakes). Play them in order to attack. The number on a card is what it is worth: longer sentences and right answers in a row hit harder, and reusing a word from the last sentence gives a **Linked!** bonus. Beat three foes with five hearts.
-- **Easy start:** the first time you open the app, pick a course and one button starts Story Mode (or take Find my level first, or turn on Focus mode). A "Start here" badge marks it on the menu until your first game is done.
-- **Grammar Gym:** a curated grammar workout (ser vs estar, the preterite, French reflexive verbs, Mandarin's 了…): each one leads with your weakest point (misses in Practice, Survivor and Sandbox count too), then the next grammar points in the course, plus one you already know for review; do well and the next workout moves on. Auto picks the level you're working on, or you choose the level. Each point opens with its rule on a page, then grammar-focused games test it; misses come back until you get them right. The end screen rates every point (✅ solid, 🟡 getting there, 🔴 needs work). To choose exact points yourself, use Sandbox. French, Portuguese, Mandarin and Arabic have their own grammar lessons for it (avoir and the subjunctive, por and para, 的 / 把 / 被, the article ال and the dual…), each sentence paired with a real learner mistake.
-- **Meaning on every answer:** the answer card always shows what the answer means in your own language (sentences, words, numbers, verb forms, dialogue replies), even on the folded phone card.
-- **Arcade high scores:** every mode except Story Mode keeps its own top 10 on your device (plus a ⏱️ Time Attack board), with 3-letter initials like an old arcade cabinet. Scores are the run's XP (right answers in Time Attack). Make the board and the end screen flashes NEW HIGH SCORE; endless modes like Practice are entered when you go back to the menu, and two-player games enter both names. Open them from 🏆 Scores in the menu.
-- **Sandbox (formerly Custom Game):** customize everything. Pick content (grammar, topics, communication, verbs, tricky pairs, numbers, vocabulary), levels and mini-games, then set hearts, rounds, a per-question timer, strict accents, hints and re-asking misses. Quick picks and saved presets included. **📍 Pick exactly what to drill** lets you pick single course lessons, verb drills (one tense or verb group), number skills (telling the time, prices…), tricky pairs and vocabulary topics from any level, and play a run made only of those. You can also set the answer style (type, multiple choice or mixed), shuffled or course order, short or long sentences, how often misses come back, a per-question timer or a Clock style, and switch typo allowance, also-right answers, lesson cards, the hint button and grammar tips on or off.
-- **Boss battles:** in Practice, Survivor, Number Cruncher, Lexicon Onslaught, Island Hopper and Tricky Pairs every second round ends with a boss that has 3–4 health against your 2-hit shield. It only uses what you've learned, gives no hints, counts accents, runs on a clock, and ends with a two-sentence final blow. Lose and it comes back at the end of the next round.
-- **The Clock:** add a timer to any mode. Relaxed, Brisk or Blitz give each question a countdown with bonus XP for quick answers; Time Attack gives you 60 seconds for the whole run, +5 s for every right answer and −3 s for every miss.
-- **Match Madness everywhere it fits:** the tap-the-pairs board comes up in Lexicon Onslaught, Practice (the lesson's words, once you've met the lesson), Island Hopper (short phrases), Number Cruncher (numbers written out ↔ digits) and Conjugation Station (who ↔ verb form, with persons that share a form on one row). It grows with you: 4 rows at A1, one more per level and a bonus row on a hot streak, up to 8.
-- **Soundtrack in many genres (3.0):** original music made live by the app, so it works offline: lo-fi, café jazz, bossa nova, noir jazz, funk, synth-pop, synthwave, house, salsa, an epic boss theme and the original NES-style 8-bit tunes, with real-sounding instruments (electric piano, vibes, flute, guitar, accordion, synth pads, brushes and hand percussion). Each kind of play has a playlist that changes track as you go. Music is on at a soft volume; pick one track in the 🎛️ panel or leave it on Auto.
-- **Animated:** cards, tiles, pairs, hearts and results all move, and the picture answers you: a flower opens, the train moves on, the foe takes a hit. Combo banners on streaks, a shake on misses, a flashing entrance for bosses, a streak that catches fire, a drifting letter background and pulses in time with the music. Switch it off in the 🎛️ panel; reduce-motion settings are respected.
-- **Keyboard play:** play with just the keyboard. The answer box stays focused, Enter submits and continues, 1–9 picks tiles and options, Alt+A/E/I/O/U/N types á é í ó ú ñ, and **?** shows every shortcut. You can turn it on or off in the 🎛️ panel or with the ⌨️ button on the menu.
-- **Fix my mistakes, phrasebook, stats** and universal sync to move progress between devices: save/load a backup file, auto-sync to a file in Google Drive, Syncthing, Dropbox, OneDrive or any local folder (on desktop Chromium and the Android app, with no account or sign-in), or copy a backup code.
+Every mode has a place of its own, and what you get right shows there. In most modes a round is ten right answers, worth up to three stars. Leave when you like: most modes keep your place.
 
-Progress is saved on your device (and optionally to a sync file you choose).
+| Mode | What you do |
+| --- | --- |
+| 🗺️ **Story Mode** | Follow Leo the lion and Nia the rabbit through 20 illustrated chapters, A1 to B2, and win back the words and colors the Silence took from their town. This is where the lessons are taught. |
+| 🌻 **Practice** | Water Leo's garden. Pure practice in a different order every run, with verbs, numbers and tricky pairs mixed in. |
+| 💬 **Dialogues** | Keep a real conversation going at a café, a hotel, the doctor's or a job interview. There are 28 talks, plus branching scenes where your first reply decides what happens. |
+| 🃏 **Card Clash** | Build sentences from a hand of word cards to beat three foes. |
+| 🖼️ **Lexicon Onslaught** | Fill a photo wall with new words. |
+| 🏝️ **Island Hopper** | Furnish an island with phrases about your own life until you know them by heart. |
+| 🏷️ **Number Cruncher** | Run a market stall: numbers, prices, dates and the time. |
+| 🚂 **Conjugation Station** | Conjugate verbs to move the train. In Mandarin, whose verbs don't change, it becomes Measure Words. |
+| 🏮 **Tricky Pairs** | Light lanterns in the woods by telling apart ser/estar, por/para, tu/vous, 不/没 and more. |
+| 🏋️ **Grammar Gym** | Lift a workout picked for you: your weakest point, the next ones in the course and a review. |
+| ⛰️ **Survivor** | Climb a mountain with three hearts, no hints and strict grading. |
+| 🐦 **Pattern drills** | Type one sentence until it sticks, change one part, then race the clock. Speaking works too. |
+| 🏖️ **Sandbox** | Set every rule yourself, or pick exactly what to drill. |
+
+The game decides what comes next. To choose one lesson, island, conversation, story stage or pattern yourself, open Sandbox.
+
+You can also jump straight to the [branching scenes](https://doonoo.github.io/polyglot-game-master/#missions) (try [a lost item](https://doonoo.github.io/polyglot-game-master/#missions/es/lost) or [a restaurant bill](https://doonoo.github.io/polyglot-game-master/#missions/es/bill) in Spanish) or to the [pattern drills](https://doonoo.github.io/polyglot-game-master/#drills).
+
+### Six courses, A1 to B2
+
+| Course | Lessons | Sentences |
+| --- | --- | --- |
+| Spanish, English | More than 110 each | More than 2,300 each |
+| French, Portuguese (Brazil), Mandarin Chinese, Arabic | 50 each | About 540 each |
+
+- Lessons cover grammar, everyday topics and communication, from introducing yourself to formal emails. Spanish and English also have idioms and regional slang.
+- Every mode works in every course. In French, Portuguese, Mandarin and Arabic, Number Cruncher and Tricky Pairs go up to A2 and Conjugation Station up to B1.
+- Mandarin shows pinyin and Arabic shows transliteration. Tap tiles or type in plain letters.
+- There are 32 bilingual stories with questions for Spanish and English, and two for each of the other four languages.
+
+### Made for learning
+
+- **You decide when to see the translation.** Story Mode speaks only the language you're learning. Tap **Show the meaning** for one line, or switch translations on for all of them.
+- **A miss is explained.** You see what went wrong, the meaning and, where one fits, a grammar tip. Missed questions come back later.
+- **Other right answers count.** Common alternatives are accepted and small typos are forgiven, except where grading is strict. If the game gets it wrong, tap **My answer was right**.
+- **More than 20 mini-games** rotate through the modes: translate, unscramble, fill the gap, spot the mistake, match pairs and more. In many modes every second round ends with a boss.
+- **Study tools:** Find my level, grammar notes with search, Fix my mistakes, a phrasebook with spaced review, and your stats.
+- **Listening and speaking:** hear any sentence with your device's voices, and dictate answers where your device supports it.
+
+### Play it your way
+
+- **Type or tap:** switch any mode to multiple choice.
+- **Two players** on one phone or computer, in every mode. Each player picks their own course and level.
+- **The Clock:** add a countdown, or see how far you get in a 60-second Time Attack.
+- **Phone or keyboard:** on a phone the answer bar stays within reach. On a computer you can play without a mouse; press **?** for the shortcuts.
+- **Display size** from 70% to 150%, and a **Focus mode** that turns off music, motion and reward pop-ups.
+
+### Reasons to come back
+
+- A daily XP goal, streaks with freezes, daily quests, trophies, optional reminders and a weekly league against offline rivals.
+- **Leo's Shop:** right answers earn coins for outfits, animated worlds and songs. Play coins only, no real money.
+- **An original soundtrack** from lo-fi and jazz to salsa and 8-bit. Choose which songs play.
+- **Arcade high scores:** a top 10 on your device for every mode except Story Mode and Pattern drills.
+
+### Your progress stays yours
+
+Progress is saved on your device. To move it, save a backup file or copy a backup code. The Android app and desktop Chrome or Edge can also keep a sync file up to date in a folder you choose, such as Google Drive, Dropbox or Syncthing. PolyMaster itself never asks for an account. Read the [privacy policy](https://doonoo.github.io/polyglot-game-master/privacy.html).
 
 ## Build it yourself
 
@@ -157,10 +171,12 @@ cd android && ./gradlew assembleRelease
 
 To regenerate the app icon and splash screens from `assets/`, run `npx @capacitor/assets generate --android`.
 
-Store listing text and screenshots for F-Droid live in `fastlane/metadata/android/`.
+Store listing text and screenshots live in `fastlane/metadata/android/`.
 
-GitHub Actions does all of this on every push to `main`:
-`android.yml` builds the APK and attaches it to the **latest** release, `pages.yml` publishes the web app, and `test.yml` runs the tests. Pushing a `v*` tag (or creating a release for one) also builds the APK for that version's own release, which is what Obtainium follows.
+GitHub Actions does the rest:
+
+- **Every push to `main`** builds the APK and attaches it to the **latest** release (`android.yml`), publishes the web app (`pages.yml`) and runs the tests (`test.yml`).
+- **Every `v*` tag** (or a release created for one) gets its own release with the APK, which is what Obtainium follows. The same run sends the app bundle to the Google Play closed test. See [`docs/play-store.md`](docs/play-store.md).
 
 ### Project layout
 
@@ -174,6 +190,10 @@ GitHub Actions does all of this on every push to `main`:
 | `www/` | The finished web app (also what the Android app loads) |
 | `www/native-tts.js` | Gives the Android/iOS app access to the phone's text-to-speech |
 | `assets/` | Icon and splash images for the app |
+| `src/ui/` | The interface in French, Portuguese, Chinese and Arabic |
+| `android/` | The Android app (Capacitor) |
+| `fastlane/` | Store text, screenshots and release notes |
+| `docs/` | Trailer, screenshots, privacy policy and Google Play notes |
 | `test/` | Automated tests (jsdom) |
 
 ### Signing
