@@ -3,10 +3,10 @@ const fs = require("fs"), path = require("path");
 const { JSDOM } = require("jsdom");
 const html = fs.readFileSync(path.join(__dirname, "..", "www", "index.html"), "utf8");
 let fails = 0; const fail = (...a) => { fails++; if(fails < 40) console.log("FAIL", ...a); };
-function boot(lang){
+function boot(lang, place){
   const errors = [];
   const dom = new JSDOM(html, {runScripts:"dangerously", pretendToBeVisual:true, url:"https://example.test/",
-    beforeParse(w){ w.__PGM_TEST = true; w.matchMedia = () => ({matches:true, addEventListener(){}, removeEventListener(){}}); w.scrollTo = () => {};
+    beforeParse(w){ w.__PGM_TEST = true; if(place) w.__WD_FORCE = true; w.matchMedia = () => ({matches:true, addEventListener(){}, removeEventListener(){}}); w.scrollTo = () => {};
       w.HTMLElement.prototype.scrollIntoView = function(){}; Object.defineProperty(w.navigator, "language", {value:lang, configurable:true});
       w.addEventListener("error", e => errors.push(e.error || e.message)); }});
   dom.errors = errors; return dom;
@@ -133,6 +133,62 @@ for(const lang of ["en", "es"]){
   if(w.localStorage.getItem("pgm-kb") !== "off") fail(lang, "toggle not saved");
   if(dom.errors.length) fail(lang, "errors", dom.errors.slice(0, 3));
   console.log(lang, "keyboard ok", JSON.stringify(did));
+}
+/* 3.9.1: a tile round in a place of its own has no text box on screen, so Enter has to work without one; the review quiz too */
+{
+  const dom = boot("en", true), w = dom.window, d = w.document, P = w.__pgm, $ = id => d.getElementById(id);
+  const key = (k, o, el) => (el || d.body).dispatchEvent(new w.KeyboardEvent("keydown", Object.assign({key:k, bubbles:true, cancelable:true}, o)));
+  const on = () => { for(let k = 0; k < 6; k++){ if($("tale") && !$("tale").hidden) d.querySelector("#tale .tl-next").click(); else if($("wdStop") && !$("game").hidden) $("wdStop").firstChild.click(); else return; } };
+  const free = () => { if(d.activeElement && d.activeElement !== d.body) d.activeElement.blur(); };
+  const cfg = P.curCfg(); for(const k in cfg.sources) cfg.sources[k] = k === "g"; cfg.levels = ["A1"];
+  for(const g in cfg.games) cfg.games[g] = g === "Syntax Scramble";
+  cfg.hearts = 0; cfg.rounds = 0; cfg.timer = 0;
+  P.profile.custom = cfg;
+  for(const mode of [9, 11]){      // Syntax Scramble, and the hand of Card Clash
+    w.__pickMode(mode); P.setup.mode = mode; $("startBtn").click();
+    for(const how of ["body", "used tile", "give up"]){
+      for(let k = 0; k < 30; k++){ on(); if($("wdPlay")) break; $("giveUpBtn").click(); }
+      if(!$("wdPlay")){ fail("no tile round in mode", mode); break; }
+      const n = P.S.stats.answered, tile = i => d.querySelector(`#tiles .tile[data-i="${i}"]`);
+      free(); key("Enter");
+      if(P.S.stats.answered !== n) fail(mode, "Enter without a tile should do nothing");
+      tile(0).focus(); key("Enter", {}, tile(0));
+      if(P.S.stats.answered !== n) fail(mode, "Enter on a tile reached with Tab should not submit");
+      tile(0).click(); tile(1).click(); free();
+      key("Enter", {repeat:true});
+      if(P.S.stats.answered !== n) fail(mode, "a held Enter should not submit");
+      if(how === "used tile"){ tile(1).focus(); key("Enter", {}, tile(1)); }
+      else if(how === "body") key("Enter");
+      else { key("Enter", {shiftKey:true}); if(P.S.stats.answered !== n) fail(mode, "gave up on the first Shift+Enter"); key("Enter", {shiftKey:true}); }
+      if(P.S.stats.answered !== n + 1) fail(mode, how, "Enter did not hand in the tiles");
+    }
+    on(); $($("over").hidden ? "menuBtn" : "overMenuBtn").click();
+  }
+  // Story Mode keeps the text box; after a tap on a tile Enter hands in all the same
+  w.__pickMode(16); P.setup.mode = 16; $("startBtn").click();
+  let story = false;
+  for(let k = 0; k < 400 && !story; k++){
+    if(!$("over").hidden){ $("restartBtn").click(); continue; }
+    if($("game").hidden) break;
+    if(!$("tiles").hidden && $("tiles").dataset.mode === "words"){
+      const n = P.S.stats.answered; d.querySelector("#tiles .tile[data-i]").click(); free(); key("Enter");
+      if(P.S.stats.answered !== n + 1) fail("Story Mode: Enter did not hand in the tiles");
+      story = true;
+    } else {
+      const ch = P.S.current.challenge;
+      if(ch.k === "p") for(const l of [...d.querySelectorAll('#pairs .pr[data-side="l"]')]){ l.click(); d.querySelector(`#pairs .pr[data-side="r"][data-pi="${l.dataset.pi}"]`).click(); }
+      else { $("answer").value = Array.isArray(ch.opts) ? ch.opts.find(o => P.gradeLocal(P.S, ch, o, false).correct) : P.variantsOf(ch)[0]; $("submitBtn").click(); }
+    }
+  }
+  if(!story) fail("no tile round in Story Mode");
+  if($("menu").hidden) $($("over").hidden ? "menuBtn" : "overMenuBtn").click();
+  // Fix my mistakes: tiles, then Enter
+  P.profile.mistakes = P.profile.mistakes.filter(m => m.ch.game === "Syntax Scramble").slice(0, 1);
+  if(!P.profile.mistakes.length) fail("no scramble among the mistakes");
+  $("mistakesBtn").click();
+  if($("quizBuild").hidden) fail("no tiles in the review quiz");
+  else { d.querySelector("#quizBuild [data-bi]").click(); free(); key("Enter"); if($("quizFeedback").hidden) fail("Enter did not hand in the quiz tiles"); }
+  if(dom.errors.length) fail("script error", dom.errors.join(" // "));
 }
 console.log(fails ? fails + " FAILURES" : "ALL TESTS PASSED");
 process.exit(fails ? 1 : 0);
