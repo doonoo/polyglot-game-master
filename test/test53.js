@@ -30,7 +30,7 @@ setTimeout(() => {
     start(tgt, nat, level);
     const at = `${tgt}/${nat} ${level}`, S = P.S; made[at] = 0;
     const words = w.__custom.customVocab(code, level).map(e => String(e[code]).split("|")[0]);
-    for(let i = 0; i < 150; i++){
+    for(let i = 0; i < words.length; i++){
       const st = JSON.parse(JSON.stringify(S)); st.seenW = words; st.srs = []; st.mc = false;
       const ch = O.genVocab(st, {kind:"vocab", key:words[i % words.length], game:"Odd One Out"}).challenge;
       if(ch.game !== "Odd One Out") continue;
@@ -43,6 +43,19 @@ setTimeout(() => {
       if(new Set(four.map(x => O.oddMeaning(e(x)))).size !== 4) fail(at, "two words mean the same", ch.target);
       if(!ch.why || /undefined/.test(ch.why + ch.hint)) fail(at, "explanation", ch.why);
       if(process.env.SHOW && i % 25 === 0) console.log(at, "|", ch.target, "|", ch.wk, "|", ch.why);
+    }
+    made[at] = Math.round(made[at] * 100 / words.length);
+    if(made[at] < 25) fail(at, "too few words for the game", made[at]);
+  }
+  /* ---------- the B1 / B2 words of more_vocab.js are in every course, with a name and a group ---------- */
+  for(const [tgt, nat, code] of COURSES){
+    start(tgt, nat, "B1");
+    for(const lv of ["B1", "B2"]){
+      const more = w.__custom.customVocab(code, lv).filter(e => /^mv_/.test(e.cat));
+      if(more.length < 36) fail(tgt, nat, lv, "only", more.length, "of the 40 new words");
+      for(const e of more) if(!O.oddGroup(e)) fail("no group for", e.en);
+      const items = w.__custom.ptItems("vocab", code, lv).filter(x => /^mv_/.test(x.t));
+      if(items.length !== 5 || items.some(x => /^mv_|undefined/.test(x.label))) fail(tgt, nat, lv, "topics", items.map(x => x.label));
     }
   }
   /* ---------- Sandbox with only this game and only vocab gets it at every level ---------- */
@@ -58,7 +71,7 @@ setTimeout(() => {
       if(!P.S.judgement || !P.S.judgement.correct) { fail("sandbox", tgt, nat, level, "the right word was refused", ch.target, ch.wk); break; }
     }
   }
-  console.log("rounds out of 150:", JSON.stringify(made));
+  console.log("words that can be the odd one out, %:", JSON.stringify(made));
   for(const [tgt, nat] of COURSES) for(const lv of ["A1", "A2"]) if(!made[`${tgt}/${nat} ${lv}`]) fail("never dealt", tgt, nat, lv);
   if(errs.length) fail("page errors", errs.slice(0, 3));
   console.log(bad ? `FAILED: ${bad}` : "test53 OK");

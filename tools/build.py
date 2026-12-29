@@ -6,7 +6,7 @@ src = open(sys.argv[1] if len(sys.argv) > 1 else os.path.join(base, "src", "base
 def seg(a, b):
     return "\n".join(src[a - 1:b])
 
-MORE = [f for f in ["more_es1.js","more_es2.js","more_en1.js","more_en2.js","more_bank.js","more_bank2.js"] if os.path.exists(os.path.join(base, "src", f))]
+MORE = [f for f in ["more_es1.js","more_es2.js","more_en1.js","more_en2.js","more_bank.js","more_bank2.js","more_vocab.js"] if os.path.exists(os.path.join(base, "src", f))]
 
 def rd(n):
     return open(os.path.join(base, "src", n), encoding="utf-8").read().rstrip("\n")

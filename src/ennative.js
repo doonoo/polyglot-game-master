@@ -393,6 +393,11 @@ for(const c of ENX){
       ENXM[c][k] = e;
     }
   });
+  const shown = new Set([...seenLocal].map(x => first(x).toLowerCase()));
+  for(const e of moreVocab(c, (t, en) => seenEn.has(en.toLowerCase()) || shown.has(t.toLowerCase()))){
+    (ENXV[c][e.lv] = ENXV[c][e.lv] || []).push(e);
+    ENXM[c][first(e.en).toLowerCase()] = e;
+  }
 }
 for(const lv of Object.keys(VLIST)){
   const base = {v:VLIST[lv]};
