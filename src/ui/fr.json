@@ -1454,6 +1454,9 @@
     "sy_badgeWarn": "Sync"
   },
   "labels": {
+    "Drinks": "Boissons",
+    "Numbers": "Nombres",
+    "Law and justice": "Loi et justice",
     "Lost and found": "Objets trouvés",
     "Find something you left at the station.": "Retrouvez un objet oublié à la gare.",
     "You recognize it. Confirm the color.": "C'est bien à vous. Confirmez la couleur.",

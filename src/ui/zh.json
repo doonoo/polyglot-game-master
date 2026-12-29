@@ -1454,6 +1454,9 @@
     "sy_badgeWarn": "同步"
   },
   "labels": {
+    "Drinks": "饮料",
+    "Numbers": "数字",
+    "Law and justice": "法律与司法",
     "Lost and found": "失物招领",
     "Find something you left at the station.": "找回你落在车站的东西。",
     "You recognize it. Confirm the color.": "是你的。确认一下颜色。",

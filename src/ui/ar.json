@@ -1454,6 +1454,9 @@
     "sy_badgeWarn": "مزامنة"
   },
   "labels": {
+    "Drinks": "المشروبات",
+    "Numbers": "الأرقام",
+    "Law and justice": "القانون والعدالة",
     "Lost and found": "المفقودات",
     "Find something you left at the station.": "ابحث عن شيء نسيته في المحطة.",
     "You recognize it. Confirm the color.": "إنه لك. أكّد اللون.",
