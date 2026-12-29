@@ -197,7 +197,9 @@ generate = wrap("generate", "custom", generate, orig => function(st, plan){
     const tgt = LANG_CODE[st.target], list = customVocab(tgt, plan.lv) || customVocab(tgt, "A1") || VLIST.A1;
     // retry inside the picked words (a picked vocab topic), else anywhere in the level
     const cb = customCombos(st.custom, st.target).find(c => c.src === plan.src && c.lv === plan.lv);
-    const vpool = cb && cb.pt ? cb.idxs.map(i => list[i]).filter(Boolean) : list;
+    let vpool = cb && cb.pt ? cb.idxs.map(i => list[i]).filter(Boolean) : list;
+    // only some words can be the odd one out (odd_groups.js): draw from those
+    if(plan.game === "Odd One Out"){ const fit = vpool.filter(e => Object.keys(oddSets(e, list.filter(x => x.cat !== e.cat))).length); if(fit.length) vpool = fit; }
     m.seenW = list.slice(0, 240).map(e => first(e[tgt]));   // the whole level, so Odd One Out / Match Madness have other topics to mix in
     let e = list[plan.idx] || pick(vpool);
     for(let k = 0; k < 15; k++){

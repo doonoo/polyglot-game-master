@@ -64,6 +64,11 @@ for(const code of XLM_CODES){
       VMAP[code][first(e[code]).toLowerCase()] = e;
     }
   });
+  const known = new Set(Object.values(VMAP[code]).map(e => first(e.en).toLowerCase()));
+  for(const e of moreVocab(code, (t, en) => VMAP[code][t.toLowerCase()] || known.has(en.toLowerCase()))){
+    (XLV[code][e.lv] = XLV[code][e.lv] || []).push(e);
+    VMAP[code][first(e[code]).toLowerCase()] = e;
+  }
 }
 genVocab = wrap("genVocab", "langmodes", genVocab, orig => function(st){
   const code = xlmCode(st && st.target);

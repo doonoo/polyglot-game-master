@@ -682,10 +682,9 @@ function genVocab(st, plan){
     res.lesson = {title:CATS[entry.cat][nat], body:L.vrev, words:[]};
   }
   const k = key(entry), m = mean(entry), core = coreWord(k, tgt);
-  // Odd One Out needs three already-taught words from one other category
   const known = [...new Set(taught.concat(st.srs.map(x => x.k)).map(x => x.toLowerCase()))].map(x => VMAP[tgt][x]).filter(e => e && e.cat !== entry.cat);
-  const byCat = {}; for(const e of known) (byCat[e.cat] = byCat[e.cat] || []).push(e);
-  const oddCats = Object.keys(byCat).filter(c => byCat[c].length >= 3);
+  // Odd One Out needs three already-taught words that share a group this word is clearly not in (odd_groups.js)
+  const odd = oddSets(entry, known), oddCats = Object.keys(odd);
   const games = ["Classic Mine", "Reverse Mine"];
   if(!/\s/.test(core) && core.length >= 4) games.push("Syntax Scramble");
   if(oddCats.length) games.push("Odd One Out");
@@ -706,8 +705,8 @@ function genVocab(st, plan){
     ch.k = "p"; ch.acc = ["✓"]; ch.target = ch.pairs.map(p => p[0]).join(" · "); ch.answerKey = ch.pairs.map(p => p[0] + " = " + p[1]).join(" · ");
     task = ch.pairs.length >= 6 ? L.vMatch2 : L.vMatch;
   } else {
-    const oc = pick(oddCats), others = shuffle(byCat[oc]).slice(0, 3).map(key);
-    task = L.vOdd; ch.target = shuffle(others.concat(k)).join("  ·  "); ch.hint = L.hOdd(CATS[oc][nat]);
+    const oc = pick(oddCats), others = shuffle(odd[oc]).slice(0, 3).map(key);
+    task = L.vOdd; ch.target = shuffle(others.concat(k)).join("  ·  "); ch.hint = L.hOdd(ODD_GROUPS[oc][nat === "es" ? 1 : 0]);
     ch.why = `${ch.hint} (${others.map(x => tgt === "zh" ? xlSpace(x) : x).join(", ")})`;      // what the other three have in common
   }
   if(plan.boss) ch.hint = "";
