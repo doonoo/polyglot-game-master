@@ -51,7 +51,7 @@ function cLenPick(st, plan){
       ((con && con.it) || []).forEach((it, i) => {
         if(!cLens.has(it)) cLens.set(it, [cCount(it[0]), cCount(it[1])]);
         const [a, b] = cLens.get(it), T = canon(it[1]);
-        const plays = base === "Syntax Scramble" ? b >= 3 && T.split(" ").length <= 10 : base === "Error Hunter" ? !!it[3] : base === "Cloze Combat" ? !!(it[2] && blank(T, it[2])) : base === "Word Duel" ? !!(it[2] && duelOpts(con, it)) : true;
+        const plays = base === "Syntax Scramble" ? b >= 3 && T.split(" ").length <= 10 : base === "Error Hunter" ? !!it[3] : base === "Cloze Combat" ? !!(it[2] && blank(T, it[2])) : base === "Word Duel" ? !!(it[2] && fairDuel(con, it, LANG_CODE[st.target], LANG_CODE[st.native])) : true;
         all.push({src:c.src, lv:c.lv, idx, i, key:it[1], n:long ? -b : Math.max(a, b), plays, at:itSeen(it[1])});
       });
     }
