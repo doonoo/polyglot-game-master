@@ -20,7 +20,7 @@ setTimeout(() => {
     const key = x => P.norm(x, code, strict), all = P.variantsOf({acc:[ch.acc[1]], k:"s", al:code}).map(key), right = x => P.gradeLocal(P.S, ch, x, false).correct;
     if(!right(P.first(ch.acc[0]))) fail(at, ch.game, "the lesson's own word is wrong", ch.target, ch.acc[0]);
     for(const o of ch.opts || []) if(all.includes(key(ch.target.replace("___", o))) && !right(o)) fail(at, ch.game, "a choice that fits is marked wrong", ch.target, o);
-    if(ch.game === "Gap Fill" && ch.opts.filter(right).length !== 1) fail(at, "not one right choice", ch.target, ch.opts);
+    if(ch.opts && ch.opts.filter(right).length !== 1) fail(at, "not one right choice", ch.target, ch.opts);
   };
   for(const [tgt, nat, code] of COURSES) for(const level of ["A1", "A2", "B1", "B2"]){
     const at = `${tgt}/${nat} ${level}`;

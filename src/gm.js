@@ -599,6 +599,13 @@ function gapWords(it, tgt, nat){
   }
   return out.join("|");
 }
+/* The duel's choices without the other words that fit too (Who / Whom did you see?): one right answer, or no duel (3.9.3) */
+function fairDuel(c, it, tgt, nat){
+  const all = duelOpts(c, it); if(!all) return null;
+  const k = x => norm(x, tgt, true), also = new Set(gapWords(it, tgt, nat).split("|").map(k)); also.delete(k(it[2]));
+  const o = all.filter(x => !also.has(k(x)));
+  return o.length > 1 ? o : null;
+}
 function genSentence(st, plan, c, review, res){
   const nat = LANG_CODE[st.native], tgt = LANG_CODE[st.target], L = GMT[nat], surv = st.mode === 3;
   const recent = new Set(st.recentK || []);
@@ -615,7 +622,7 @@ function genSentence(st, plan, c, review, res){
   if(plan.only != null){ const own = combos.filter(x => x.it === c.it[plan.only]); if(own.length){ combos = own; recent.clear(); } }
   if(st.mode === 8){
     combos = combos.filter(x => x.g === "Classic Mine" || x.g === "Error Hunter" || x.g === "Cloze Combat");
-    for(const it of c.it) if(it[2] && duelOpts(c, it) && blank(canon(it[1]), it[2])) combos.push({g:"Word Duel", it});
+    for(const it of c.it) if(it[2] && fairDuel(c, it, tgt, nat) && blank(canon(it[1]), it[2])) combos.push({g:"Word Duel", it});
   }
   let pool = combos.filter(x => !recent.has(x.g + "|" + x.it[1]));
   if(!pool.length) pool = combos;
@@ -643,7 +650,7 @@ function genSentence(st, plan, c, review, res){
   else if(sel.g === "Cloze Combat"){ task = L.tCloze(N); ch.target = blank(T, it[2]); ch.acc = [gapWords(it, tgt, nat), it[1]]; ch.hint = L.hLetter(it[2].charAt(0), it[2].length); }
   else if(sel.g === "Word Duel"){
     task = withMean(L, L.tDuel, N); ch.target = blank(T, it[2]); ch.acc = [gapWords(it, tgt, nat), it[1]];
-    ch.opts = shuffle(duelOpts(c, it));
+    ch.opts = shuffle(fairDuel(c, it, tgt, nat));
   }
   else { task = surv ? L.tErrS : L.tErr(N); ch.target = it[3].replace(/^~/, ""); ch.hint = L.hTopic(c.t); }
   if(c.island && review && sel.g === "Classic Mine") ch.hint = L.hWords(T.split(" ").length);
