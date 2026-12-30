@@ -1,0 +1,1 @@
+Fairer questions: when you pick the missing word, choose between two look-alikes or put words in order, the game now tells you what the sentence should mean. When two words fit a gap, both are accepted.

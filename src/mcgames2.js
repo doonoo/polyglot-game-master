@@ -62,7 +62,7 @@ function mg2Gap(st, ch){
   }
   mcBuild(st, ch);                       // built as Cloze Combat, so the answer is the missing word
   if(!Array.isArray(ch.opts) || ch.opts.some(o => /\s/.test(o) !== /\s/.test(first(ch.acc[0])))){ delete ch.opts; return false; }
-  ch.game = "Gap Fill"; ch.task = mg2T(st).gap;
+  ch.game = "Gap Fill"; ch.task = withMean(GMT[LANG_CODE[st.native]] || GMT.en, mg2T(st).gap, ch.mean);   // several words can fit a gap: the meaning says which (3.9.3)
   return true;
 }
 function mg2Order(st, ch){
@@ -78,7 +78,7 @@ function mg2Order(st, ch){
   for(let i = 0; i < 12; i++) cands.push(capF(shuffle(low)));
   const wr = mg2Wrongs(st, ch, right, shuffle(cands.slice(0, low.length - 1)).concat(cands.slice(low.length - 1)), 3);
   if(wr.length < 2) return false;
-  ch.game = "Order Up"; ch.task = mg2T(st).ord;
+  ch.game = "Order Up"; ch.task = withMean(GMT[LANG_CODE[st.native]] || GMT.en, mg2T(st).ord, ch.mean);
   ch.opts = shuffle([right].concat(wr)); ch.hint = "";
   return true;
 }

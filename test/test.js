@@ -201,7 +201,7 @@ function play(lang, mode, level, turns, wrongRate, opts){
       const btns = [...tilesEl.querySelectorAll(".tile[data-i]")], used = new Set();
       let seq;
       if(ch.game === "Odd One Out") seq = [ch.wk];
-      else if(ch.game === "Word Duel") seq = [ch.acc[0].toLowerCase()];
+      else if(ch.game === "Word Duel") seq = [P.first(ch.acc[0]).toLowerCase()];
       else if(ch.k === "w") seq = ch.wk.replace(/^(el|la|los|las|to) /i, "").split("");
       else seq = ch.answerKey.split(" ").map(bare).filter(Boolean);
       d.getElementById("answer").value = "";
@@ -350,7 +350,7 @@ for(const lang of ["en", "es"]){
     const it = P.Q.items[P.Q.i];
     if(k === 2){ d.getElementById("quizSkip").click(); }
     else {
-      if(it.ch.game === "Word Duel"){ const btn = [...d.querySelectorAll("#quizOpts [data-qo]")].find(x => x.dataset.qo.toLowerCase() === it.ch.acc[0].toLowerCase()); if(!btn) fail("duel option missing"); else btn.click(); }
+      if(it.ch.game === "Word Duel"){ const btn = [...d.querySelectorAll("#quizOpts [data-qo]")].find(x => x.dataset.qo.toLowerCase() === P.first(it.ch.acc[0]).toLowerCase()); if(!btn) fail("duel option missing"); else btn.click(); }
       else d.getElementById("quizAnswer").value = P.variantsOf(it.ch)[0];
       d.getElementById("quizSubmit").click();
     }

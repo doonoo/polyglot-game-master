@@ -5696,6 +5696,37 @@ function duelOpts(c, it){
   if(!c.o.some(x => x.toLowerCase() === it[2].toLowerCase())) return null;
   return [...new Set(c.o.map(x => x.charAt(0).toUpperCase() + x.slice(1)))];
 }
+/* What a round that shows only words has to say: without the meaning "Está en la ___" takes la esquina and la farmacia,
+   and you / are / tired is a statement and a question (3.9.3) */
+const withMean = (L, task, N) => N ? String(task).replace(/\s*:\s*$/, ".").replace(/\s*：\s*$/, "。") + " " + L.hMeans(N) : task;
+/* The course's sentences by what they mean, so that a gap can look up other ways to say the same prompt */
+const SAME_MEANING = new WeakMap();
+function sameMeaning(N, tgt, nat){
+  const C = COURSE[tgt]; if(!C) return [];
+  if(!SAME_MEANING.has(C)){
+    const m = new Map();
+    for(const lv in C) for(const L of C[lv]) for(const it of L.it || []) for(const v of expand(it[0])){
+      const k = norm(tidy(v), nat, false), l = m.get(k); if(!l) m.set(k, [it[1]]); else if(!l.includes(it[1])) l.push(it[1]);
+    }
+    SAME_MEANING.set(C, m);
+  }
+  return SAME_MEANING.get(C).get(norm(N, nat, false)) || [];
+}
+/* Every word that fits the gap: the lesson's own first, then what its other readings have in the same place
+   (El trabajo está [hecho|terminado]), then what the course's other sentences with this meaning have there
+   (Dime / Dígame la verdad). Never the planted mistake. One pattern, for ch.acc[0]: read it with first(). */
+function gapWords(it, tgt, nat){
+  const cz = it[2], shown = blank(canon(it[1]), cz); if(!shown) return cz;
+  const key = a => norm(a.join(" "), tgt, false), toks = shown.split(" "), at = toks.findIndex(x => x.includes("___"));
+  const pre = key(toks.slice(0, at)), post = key(toks.slice(at + 1)), after = toks.length - at - 1, out = [cz], seen = new Set([key([cz])]);
+  const slip = it[3] ? key([it[3].replace(/^~/, "")]) : "";
+  for(const v of variantsOf({acc:[it[1], ...sameMeaning(canon(it[0]), tgt, nat)], k:"s", al:tgt})){
+    const w = v.split(" "), mid = w.slice(at, w.length - after).join(" ").replace(/^[¿¡"“«(]+|[.,!?;:"”»)。？！，؟،]+$/g, "");
+    if(w.length <= at + after || !mid || key(w.slice(0, at)) !== pre || key(w.slice(w.length - after)) !== post || key([v]) === slip || seen.has(key([mid]))) continue;
+    seen.add(key([mid])); out.push(mid);
+  }
+  return out.join("|");
+}
 function genSentence(st, plan, c, review, res){
   const nat = LANG_CODE[st.native], tgt = LANG_CODE[st.target], L = GMT[nat], surv = st.mode === 3;
   const recent = new Set(st.recentK || []);
@@ -5736,12 +5767,11 @@ function genSentence(st, plan, c, review, res){
   let task;
   if(sel.g === "Classic Mine"){ task = L.tMine(LN[nat][st.target]); ch.target = N; ch.hint = L.hStart(T.split(" ")[0].replace(/^[¿¡]/, ""), T.split(" ").length); }
   else if(sel.g === "Reverse Mine"){ task = L.tRev(LN[nat][st.native]); ch.target = T; ch.acc = [it[0]]; ch.al = nat; ch.answerKey = N; ch.cw = []; }
-  else if(sel.g === "Syntax Scramble"){ task = L.tScr; ch.target = scramble(T, tgt); ch.hint = L.hMeans(N); }
-  else if(sel.g === "Cloze Combat"){ task = L.tCloze(N); ch.target = blank(T, it[2]); ch.acc = [it[2], it[1]]; ch.hint = L.hLetter(it[2].charAt(0), it[2].length); }
+  else if(sel.g === "Syntax Scramble"){ task = withMean(L, L.tScr, N); ch.target = scramble(T, tgt); ch.hint = L.hStart(T.split(" ")[0].replace(/^[¿¡]/, ""), T.split(" ").length); }
+  else if(sel.g === "Cloze Combat"){ task = L.tCloze(N); ch.target = blank(T, it[2]); ch.acc = [gapWords(it, tgt, nat), it[1]]; ch.hint = L.hLetter(it[2].charAt(0), it[2].length); }
   else if(sel.g === "Word Duel"){
-    task = L.tDuel; ch.target = blank(T, it[2]); ch.acc = [it[2], it[1]];
+    task = withMean(L, L.tDuel, N); ch.target = blank(T, it[2]); ch.acc = [gapWords(it, tgt, nat), it[1]];
     ch.opts = shuffle(duelOpts(c, it));
-    ch.hint = L.hMeans(N);
   }
   else { task = surv ? L.tErrS : L.tErr(N); ch.target = it[3].replace(/^~/, ""); ch.hint = L.hTopic(c.t); }
   if(c.island && review && sel.g === "Classic Mine") ch.hint = L.hWords(T.split(" ").length);
@@ -20998,7 +21028,7 @@ tileItems = wrap("tileItems", "langs", tileItems, orig => function(ch){
     return {mode:"words", items, keepScreen:true};
   }
   if(ch.game === "Cloze Combat"){
-    const cz = ch.acc[0];
+    const cz = expand(ch.acc[0])[0];   // every word that fits, the lesson's own first
     return {mode:"pick", items:xlShuf([cz].concat(xlExtra(ch.al, [cz], 3))), keepScreen:true};
   }
   return base;
@@ -22279,7 +22309,7 @@ function mg2Gap(st, ch){
   }
   mcBuild(st, ch);                       // built as Cloze Combat, so the answer is the missing word
   if(!Array.isArray(ch.opts) || ch.opts.some(o => /\s/.test(o) !== /\s/.test(first(ch.acc[0])))){ delete ch.opts; return false; }
-  ch.game = "Gap Fill"; ch.task = mg2T(st).gap;
+  ch.game = "Gap Fill"; ch.task = withMean(GMT[LANG_CODE[st.native]] || GMT.en, mg2T(st).gap, ch.mean);   // several words can fit a gap: the meaning says which (3.9.3)
   return true;
 }
 function mg2Order(st, ch){
@@ -22295,7 +22325,7 @@ function mg2Order(st, ch){
   for(let i = 0; i < 12; i++) cands.push(capF(shuffle(low)));
   const wr = mg2Wrongs(st, ch, right, shuffle(cands.slice(0, low.length - 1)).concat(cands.slice(low.length - 1)), 3);
   if(wr.length < 2) return false;
-  ch.game = "Order Up"; ch.task = mg2T(st).ord;
+  ch.game = "Order Up"; ch.task = withMean(GMT[LANG_CODE[st.native]] || GMT.en, mg2T(st).ord, ch.mean);
   ch.opts = shuffle([right].concat(wr)); ch.hint = "";
   return true;
 }

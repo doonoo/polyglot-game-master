@@ -135,7 +135,7 @@ tileItems = wrap("tileItems", "langs", tileItems, orig => function(ch){
     return {mode:"words", items, keepScreen:true};
   }
   if(ch.game === "Cloze Combat"){
-    const cz = ch.acc[0];
+    const cz = expand(ch.acc[0])[0];   // every word that fits, the lesson's own first
     return {mode:"pick", items:xlShuf([cz].concat(xlExtra(ch.al, [cz], 3))), keepScreen:true};
   }
   return base;
